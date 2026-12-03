@@ -154,6 +154,9 @@ static class UsbBattery
             var notes = new List<string>();
             if (log != null)   // tamanhos dos relatórios (entrada/saída/recurso) de cada coleção: só descrição, nada enviado
                 notes.Add("relatórios: " + string.Join(", ", list.Select(c => $"{c.UsagePage:X2}:{c.Usage:X2}={c.InLen}/{c.OutLen}/{c.FeatLen}")));
+            if (log != null)   // coleções de fabricante: os números de relatório (só a descrição do Windows)
+                foreach (var c in list.Where(c => c.UsagePage >= 0xFF00))
+                    try { notes.Add($"    {c.UsagePage:X2}:{c.Usage:X2} números: {ReportIdList(c.Path)}"); } catch { }
             string kind = KindFromUsages(list);
             int found = result.Count;
 
@@ -195,6 +198,8 @@ static class UsbBattery
             log?.Add(head);
             if (log != null) foreach (var n in notes) log.Add("    " + n);
         }
+        // Controles compatíveis com Xbox (sem fio ou pelo receptor): a bateria vem da própria API XInput do Windows
+        try { result.AddRange(XInputPads(log)); } catch (Exception e) { log?.Add("XInput: erro " + e.GetType().Name); }
         return result.OrderBy(d => d.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
@@ -555,24 +560,39 @@ static class UsbBattery
             // Fontes (MIT): https://github.com/HarukaYamamoto0/attack-shark-x11-driver (docs/messages/battery-status.md) e
             // https://gitlab.com/kxinha/Attack-Shark-Battery-KDE (README). Só lê; nunca escreve nada nesse receptor
             // (o mesmo projeto avisa que o relatório 0x10 reinicia o mouse no modo de gravação).
-            case (0x1D57, 0xFA60):
-                pct = ReadUnsolicited(list.FirstOrDefault(c => c.UsagePage == 0x0A && c.Usage == 0x00), 3500, r => ParseAttackShark(r), notes, "Attack Shark");
+            // ATK X6 (receptor Beken 1D57:FA61, "USB Gaming Mouse"): mesmo fabricante do chip; testa a mesma escuta (só lê).
+            case (0x1D57, 0xFA60 or 0xFA61):
+            {
+                // Byte 1 = código do modelo: 0x55 (X11) manda a porcentagem; os outros mandam dezenas (ver ParseAttackShark).
+                // Os bytes da mensagem vão para o diagnóstico, para calibrar com o que o usuário mandar.
+                byte[]? frame = null;
+                string what = first.Pid == 0xFA61 ? "ATK" : "Attack Shark";
+                pct = ReadUnsolicited(list.FirstOrDefault(c => c.UsagePage == 0x0A && c.Usage == 0x00), 3500, r =>
+                {
+                    if (r.Length >= 5 && r[0] == 0x03 && r[2] is 0x40 or 0x41) frame ??= r[..5];
+                    return ParseAttackShark(r);
+                }, notes, what);
+                if (frame != null) notes.Add($"{what}: mensagem de bateria {Convert.ToHexString(frame)}" +
+                    (frame[1] == 0x55 ? " (X11, porcentagem)" : frame[4] <= 10 ? " (dezenas: ×10)" : " (escala desconhecida)"));
+                if (first.Pid == 0xFA61 && name is "USB Gaming Mouse" or "") name = "Mouse ATK";
                 if (name == "2.4G Wireless Device") name = "Attack Shark";
                 kind = "mouse";
                 break;
+            }
 
-            // Ajazz AJ179 (receptor XCTECH 249A:5C2F, cabo 248A:5C2E). Interface 2 (MI_02), sem número de relatório,
+            // Mouses Ajazz (AJ179, AJ139 Pro e outros; receptor XCTECH 249A:5C2F, cabo 248A:5C2E). Interface 2 (MI_02), sem número de relatório,
             // 32 bytes de entrada e saída. Pedido "info" 0x10 (só leitura): 10 00 00 00 … soma; resposta: [0]=0x10,
             // [1]=0 (ok; 2 = mouse dormindo), [12]=carregando, [13]=bateria %, [14]=conectado. Também manda sozinho
             // C0 <online> <bateria %>. Fonte: https://github.com/Rockeyxx/aj179-linux (MIT, docs/PROTOCOL.md, src/protocol.c).
             case (0x249A, 0x5C2F) or (0x248A, 0x5C2E):
             {
                 var c = list.FirstOrDefault(x => x.Path.Contains("&mi_02", StringComparison.OrdinalIgnoreCase) && x.InLen == 33 && x.OutLen == 33);
-                if (c == null) { notes.Add("AJ179: canal de configuração (MI_02, 32 bytes) não encontrado"); break; }
+                if (c == null) { notes.Add("Ajazz: canal de configuração (MI_02, 32 bytes) não encontrado"); break; }
                 var req = new byte[33];   // [0] = número do relatório (0 = sem número); depois os 32 bytes
                 req[1] = 0x10;            // comando "info"; seq, tamanho e soma ficam 0
-                pct = Ask(c, req, 1500, r => ParseAj179(r), notes, "AJ179");
-                if (name is "Wireless-Receiver" or "") name = "Ajazz AJ179";
+                pct = Ask(c, req, 1500, r => ParseAj179(r), notes, "Ajazz");
+                // O receptor serve a vários modelos e não diz qual: "Mouse Ajazz" (pelo cabo, o mouse diz o próprio nome)
+                if (first.Pid == 0x5C2F || name is "Wireless-Receiver" or "") name = "Mouse Ajazz";
                 kind = "mouse";
                 break;
             }
@@ -589,6 +609,24 @@ static class UsbBattery
                 req[0] = 0x08; req[1] = 0x04; req[16] = 0x49;
                 pct = Ask(c, req, 1200, r => ParseAtk(r), notes, "ATK");
                 kind = "mouse";
+                break;
+            }
+
+            // SteelSeries Arctis Nova Pro Wireless (base 1038:12E0; "X" 12E5). Interface 4, pedido de status 31 bytes
+            // 06 B0 00…; resposta: [6] = nível 0–8 (→ 0–100%), [15] = 0x01 headset desligado, 0x02 carregando no cabo.
+            // Fonte: HeadsetControl (https://github.com/Sapd/HeadsetControl, GPL-3.0,
+            // lib/devices/steelseries_arctis_nova_pro_wireless.hpp), só como referência dos bytes.
+            // Só na coleção da interface 4 com relatório de saída de 31 bytes que declara o número 0x06.
+            case (0x1038, 0x12E0 or 0x12E5):
+            {
+                var c = list.FirstOrDefault(x => x.Path.Contains("&mi_04", StringComparison.OrdinalIgnoreCase) && x.OutLen == 31 && x.InLen >= 16
+                                                 && OutputReportIds(x.Path).Contains((byte)0x06));
+                if (c == null) { notes.Add("Arctis: canal da interface 4 (31 bytes, relatório 06) não encontrado"); break; }
+                var req = new byte[31];
+                req[0] = 0x06; req[1] = 0xB0;
+                pct = Ask(c, req, 1500, r => ParseArctisNovaPro(r), notes, "Arctis Nova Pro");
+                if (name.Length == 0 || name.Contains("Base Station", StringComparison.OrdinalIgnoreCase)) name = "Arctis Nova Pro";
+                kind = "headphones";
                 break;
             }
 
@@ -662,8 +700,13 @@ static class UsbBattery
         return Math.Min(Math.Min(level, 10) * 10 + 5, 100);
     }
 
+    // O X11 (código 0x55 no byte 1) manda a porcentagem 0–100 (documentado). Outros modelos no mesmo receptor mandam
+    // dezenas (0–10): dois relatos batem (8 na mensagem = 80% no app do fabricante; 9 = 90%), então valor ≤ 10 vira ×10
+    // (precisão de 10%). Valor > 10 com outro código: escala desconhecida (null → "ainda não suportada").
     internal static int? ParseAttackShark(byte[] r) =>
-        r.Length >= 5 && r[0] == 0x03 && (r[2] is 0x40 or 0x41) && r[4] <= 100 ? r[4] : null;   // 03 xx 01 00 00 = falha do rádio: ignora
+        r.Length < 5 || r[0] != 0x03 || r[2] is not (0x40 or 0x41) ? (int?)null   // 03 xx 01 00 00 = falha do rádio: ignora
+        : r[1] == 0x55 ? (r[4] <= 100 ? r[4] : (int?)null)
+        : r[4] <= 10 ? r[4] * 10 : (int?)null;
 
     internal static int? ParseAj179(byte[] w)
     {
@@ -676,9 +719,45 @@ static class UsbBattery
 
     internal static int? ParseAtk(byte[] r) => r.Length >= 7 && r[0] == 0x08 && r[1] == 0x04 && r[6] <= 100 ? r[6] : null;
 
+    // Arctis: [0]=0x06 e [1]=0xB0 (a resposta do pedido), [6] = 0–8, [15] = 0x01 desligado
+    internal static int? ParseArctisNovaPro(byte[] r) =>
+        r.Length >= 16 && r[0] == 0x06 && r[1] == 0xB0 && r[15] != 0x01 && r[6] <= 8 ? (int)Math.Round(r[6] * 100 / 8.0) : null;
+
     internal static int? ParseProX2(byte[] r) =>
         r.Length >= 13 && r[0] == 0x51 && r[1] == 0x0B && r[8] == 0x04 && r[10] <= 100 ? r[10] : null;
 
+
+    // Diagnóstico: números de relatório de entrada/saída/recurso que uma coleção declara (só lê a descrição do Windows,
+    // nada é enviado). Serve para achar o canal certo de marcas novas (ex.: ATK 8K Nano, 30/11).
+    static string ReportIdList(string path)
+    {
+        using var h = OpenRead(path);
+        if (h == null || !HidD_GetPreparsedData(h, out var pp)) return "(não leu)";
+        try
+        {
+            string Ids(int type) => string.Join(" ", ValueCaps(pp, type).Select(v => v.ReportId).Concat(ButtonReportIds(pp, type))
+                .Distinct().OrderBy(x => x).Select(x => x.ToString("X2")));
+            return $"entrada [{Ids(HidP_Input)}] saída [{Ids(HidP_Output)}] recurso [{Ids(HidP_Feature)}]";
+        }
+        finally { HidD_FreePreparsedData(pp); }
+    }
+
+    static List<byte> ButtonReportIds(IntPtr pp, int type)
+    {
+        var ids = new List<byte>();
+        if (HidP_GetCaps(pp, out var caps) != HIDP_STATUS_SUCCESS) return ids;
+        ushort n = type == HidP_Feature ? caps.NumberFeatureButtonCaps : type == HidP_Output ? caps.NumberOutputButtonCaps : caps.NumberInputButtonCaps;
+        if (n == 0) return ids;
+        var buf = Marshal.AllocHGlobal(72 * n);   // HIDP_BUTTON_CAPS: 72 bytes; ReportID no byte 2
+        try
+        {
+            if (HidP_GetButtonCaps(type, buf, ref n, pp) != HIDP_STATUS_SUCCESS) return ids;
+            for (int i = 0; i < n; i++) ids.Add(Marshal.ReadByte(buf + 72 * i, 2));
+        }
+        finally { Marshal.FreeHGlobal(buf); }
+        return ids;
+    }
+    [DllImport("hid.dll")] static extern int HidP_GetButtonCaps(int type, IntPtr caps, ref ushort len, IntPtr pp);
     // Números dos relatórios de saída que a coleção declara (só lê a descrição do Windows, nada é enviado)
     static HashSet<byte> OutputReportIds(string path)
     {
@@ -690,6 +769,39 @@ static class UsbBattery
         return ids;
     }
 
+
+    // ---------- controles compatíveis com Xbox (XInput) ----------
+    // XInputGetBatteryInformation (xinput1_4.dll, Windows 8+), só leitura, para os 4 lugares de controle. Tipo da bateria:
+    // 0 = desconectado, 1 = com fio (sem bateria: não aparece), 2/3 = pilha/recarregável, 0xFF = desconhecido.
+    // Nível: 0 vazio, 1 baixo, 2 médio, 3 cheio (o XInput só dá essas 4 faixas). Roda junto com a conferência dos
+    // receptores (a cada 2 min e quando um aparelho USB entra ou sai); nada novo fica rodando.
+    // Referência: https://learn.microsoft.com/windows/win32/api/xinput/nf-xinput-xinputgetbatteryinformation
+    static List<WirelessDevice> XInputPads(List<string>? log)
+    {
+        var found = new List<WirelessDevice>();
+        string lang = AppSettings.Current.Language;
+        for (uint i = 0; i < 4; i++)
+        {
+            XINPUT_BATTERY_INFORMATION b;
+            try { if (XInputGetBatteryInformation(i, 0 /* BATTERY_DEVTYPE_GAMEPAD */, out b) != 0) continue; }
+            catch (DllNotFoundException) { log?.Add("XInput: xinput1_4.dll não encontrado"); break; }
+            catch (EntryPointNotFoundException) { break; }
+            if (b.BatteryType == 0) continue;   // ninguém nesse lugar
+            log?.Add($"- XInput controle {i + 1}: tipo {b.BatteryType} nível {b.BatteryLevel}" + (b.BatteryType is 1 or 0xFF ? " (com fio ou sem bateria: não aparece)" : ""));
+            if (b.BatteryType is 1 or 0xFF) continue;
+            int pct = ParseXInputLevel(b.BatteryLevel);
+            string name = Strings.Get(lang, "xinputPad") + (i > 0 ? $" {i + 1}" : "");
+            found.Add(new WirelessDevice($"usb:xinput:{i}", name, pct, "gamepad"));
+        }
+        return found;
+    }
+
+    // Faixas do XInput → porcentagem aproximada (baixo = 20%, para o aviso de bateria fraca chegar)
+    internal static int ParseXInputLevel(byte level) => level switch { 0 => 5, 1 => 20, 2 => 60, _ => 100 };
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct XINPUT_BATTERY_INFORMATION { public byte BatteryType, BatteryLevel; }
+    [DllImport("xinput1_4.dll")] static extern int XInputGetBatteryInformation(uint userIndex, byte devType, out XINPUT_BATTERY_INFORMATION info);
     // ---------- sem fio ou com fio? (só para o diagnóstico e para o "bateria ainda não suportada") ----------
 
     static readonly string[] WirelessWords = { "wireless", "2.4g", "receiver", "dongle", "nano", "lightspeed", "unifying", "bolt", "rf ", "sem fio" };

@@ -1222,3 +1222,190 @@ html.rtl-text :is(p, span, b, small, label, h1, h2, h3, li, button, output, .lab
 /* na ilha o texto fica colado no ícone, à esquerda, como o resto do layout */
 html.rtl-text .island :is(p, span, b, small, label, li, div) { text-align: left; }
 html.rtl-text input[type="text"], html.rtl-text input:not([type]) { unicode-bidi: plaintext; text-align: start; }
+
+/* =========================================================
+   0.11.0
+   ========================================================= */
+/* Abrir com clique: a ilha fechada mostra a mãozinha */
+html.open-click .island.closed, html.open-click .island.idle { cursor: pointer; }
+
+/* Visual mais limpo (Configurações → Ilha → Visual da ilha fechada) */
+html.look-nowave .mini .wave { display: none !important; }
+html.look-nowave .mini-right .mini-wx b { display: inline !important; }   /* sem a onda, o clima volta a ter a temperatura */
+html.look-nobatt #miniBattery { display: none !important; }
+html.look-noclock .island.music-playing .mini .clock { display: none; }
+/* sem a hora, cada lado continua na sua coluna (senão a direita cairia na coluna do meio) */
+html.look-noclock .mini-left { grid-column: 1; }
+html.look-noclock .mini-right { grid-column: 3; }
+
+/* Tecla de mídia com a música conhecida: capa | música e artista | tocar/pausar (mesma faixa de 270 × 50 do indicador) */
+.noticebar.media-osd { gap: 10px; padding: 0 14px 0 12px; }
+.noticebar.media-osd .notice-icon { width: 30px; height: 30px; flex: none; }
+.noticebar.media-osd .notice-icon img { width: 30px; height: 30px; border-radius: 6px; object-fit: cover; }
+.noticebar.media-osd .notice-icon svg { width: 20px; height: 20px; }
+.noticebar.media-osd .notice-text { display: grid; flex: 1 1 auto; min-width: 0; gap: 1px; align-items: initial; }
+.noticebar.media-osd .notice-text b { overflow: hidden; text-overflow: ellipsis; font-size: 12.5px; font-weight: 600; }
+.noticebar.media-osd .notice-text span { color: var(--subtext); font-size: 11.5px; font-variant-numeric: normal; }
+.noticebar.media-osd .osd-bar { display: none; }
+.notice-media-ico { flex: none; display: grid; place-items: center; width: 20px; height: 20px; }
+.notice-media-ico[hidden] { display: none; }
+.notice-media-ico svg { width: 18px; height: 18px; }
+.noticebar.media-osd .notice-icon img, .noticebar.media-osd .notice-media-ico { animation: media-osd-in .45s var(--spring, ease) both; }
+@keyframes media-osd-in { from { opacity: 0; transform: scale(.8); } }
+html.lite .noticebar.media-osd .notice-icon img, html.lite .noticebar.media-osd .notice-media-ico { animation: none; }
+
+/* ---------- Adendo 0.11.0 (feedbacks de 26 a 29/11) ---------- */
+/* S1: botão "–" (esconder por 10 s) junto da engrenagem/monitor. No Vidro, a barra de abas abre mais espaço à esquerda
+   (14 + 3 botões de 22 + 2 vãos de 2 = 84 px; com 2 botões, 60 px) */
+:root[data-skin="glass"] .full .tabbar { padding-left: 64px; }
+:root[data-skin="glass"] .full:has(#monBtn:not([hidden])) .tabbar { padding-left: 92px; }
+
+/* S2: páginas com ícones (Configurações → Ilha → Visual). Mesma faixa de 18 px das bolinhas; a gota some */
+html.nav-icons .dots { position: relative; gap: 2px; }
+html.nav-icons .dots-goo { display: none !important; }
+.nav-ico {
+  position: relative; z-index: 1; display: grid; place-items: center; width: 24px; height: 18px; padding: 0; border: 0;
+  border-radius: 6px; background: none; color: var(--text); opacity: .38; cursor: pointer; transition: opacity .25s ease;
+}
+.nav-ico:hover { opacity: .7; }
+.nav-ico.on { opacity: 1; }
+.nav-ico svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.nav-ico.on svg { transform: scale(1.06); }
+.nav-ico svg { transition: transform .3s var(--soft-spring); }
+/* destaque do atual: pílula clarinha (cor do texto do tema, bem fraca) que desliza até o ícone */
+.nav-pill { position: absolute; left: 0; top: 0; width: 24px; height: 18px; border-radius: 6px; background: var(--text); opacity: .13; pointer-events: none; }
+.nav-pill.ready { transition: transform .45s var(--soft-spring); }
+:root.lite .nav-pill, :root.lite .nav-ico, :root.lite .nav-ico svg { transition: none !important; }
+
+/* S4: ilha escondida mostrando só a hora (peek): a data curta ao lado ("seg 30"); a hora aparece mesmo com
+   "esconder a hora quando toca música". O encaixe dos aparelhos é refeito pelo JS (fitMiniDevices) */
+.island.peek .clock::after { content: attr(data-date); margin-left: 6px; font-weight: 500; font-size: .86em; color: var(--subtext); letter-spacing: 0; }
+html.look-noclock .island.peek.music-playing .mini .clock { display: block; }
+/* Espiada rápida: a onda e o contador de tarefas saem para a data caber; os lados ficam do tamanho do que têm e a
+   hora + data usam o meio (sem passar por cima de nada); se ainda faltar espaço, a data termina em "…" */
+.island.peek .mini { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 8px; }
+.island.peek .mini .wave, .island.peek .mini-todo { display: none !important; }
+.island.peek .clock { grid-column: 2; justify-self: center; min-width: 0; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.island.peek .mini-left { grid-column: 1; }
+.island.peek .mini-right { grid-column: 3; }
+/* Ilha fechada apertada à esquerda (island.js, fitMiniDevices): o contador de tarefas sai para não ficar embaixo da hora */
+.mini.mini-tight .mini-todo { display: none !important; }
+
+/* ---------- Mascote da água (0.11.0; island.js, "Mascote da água") ----------
+   Mora no lugar da garrafinha (caixa 44 × 34: a página Água não cresce). Pixel art do MASCOT_PX com rostos extras.
+   Os rostos são quadros inteiros (step-end, como o mascote de sempre); corpo, gotas e confete andam com curvas suaves.
+   Humores: .mood-thirsty / ok / happy / veryhappy / champion. Eventos: .wm-sip (gole), .wm-ue, .wm-cheer (meta), .wm-swap. */
+.wm-box { flex: none; display: grid; place-items: center; width: 44px; height: 34px; }
+.wmascot { width: 44px; height: 34px; overflow: visible; }
+.wmascot g, .wmascot rect { transform-box: fill-box; }
+.wmascot .px-body { animation: none; }   /* sem o pulinho do ciclo de 9 s do mascot.css */
+.wmascot .wm-all { transform-origin: 50% 100%; }
+.wmascot .we, .wmascot .wmo, .wmascot .wm-cheeks, .wmascot .wm-sweat,
+.wmascot .wm-drop, .wmascot .wm-heart, .wmascot .wm-confetti rect { opacity: 0; }
+.wmascot .wmo, .wmascot .wm-cheeks { transition: opacity .35s ease; }
+.wmascot .we { animation-duration: 5s; animation-iteration-count: infinite; animation-timing-function: step-end; }
+
+/* Com sede: pálpebras caídas, boca seca, gotinha de suor escorrendo devagar; pisca bem devagar */
+.wmascot.mood-thirsty .we-sleepy { opacity: 1; animation-name: wm-sleepy; animation-duration: 6s; }
+.wmascot.mood-thirsty .we-blink { animation-name: wm-sleepy-blink; animation-duration: 6s; }
+.wmascot.mood-thirsty .wmo-dry { opacity: 1; }
+.wmascot.mood-thirsty .wm-sweat { opacity: 1; transform-origin: 50% 0; animation: wm-sweat 3.2s cubic-bezier(.5, 0, .7, 1) infinite; }
+@keyframes wm-sleepy { 0%, 86% { opacity: 1; } 87% { opacity: 0; } 93%, 100% { opacity: 1; } }
+@keyframes wm-sleepy-blink { 0%, 86% { opacity: 0; } 87% { opacity: 1; } 93%, 100% { opacity: 0; } }
+@keyframes wm-sweat { 0% { opacity: 0; transform: translateY(-.5px); } 20% { opacity: 1; } 75% { opacity: 1; transform: translateY(1.5px); } 100% { opacity: 0; transform: translateY(2.5px); } }
+
+/* Ok: olhos normais, pisca em etapas (meio → fechado → meio) */
+.wmascot.mood-ok .we-open { opacity: 1; animation-name: wm-open; }
+.wmascot.mood-ok .we-half, .wmascot.mood-happy .we-half { animation-name: wm-half; }
+.wmascot.mood-ok .we-blink, .wmascot.mood-happy .we-blink { animation-name: wm-blink; }
+@keyframes wm-open  { 0%, 60% { opacity: 1; } 61% { opacity: 0; } 64.6%, 100% { opacity: 1; } }
+@keyframes wm-half  { 0%, 61% { opacity: 0; } 61.1% { opacity: 1; } 62.2% { opacity: 0; } 63.4% { opacity: 1; } 64.6%, 100% { opacity: 0; } }
+@keyframes wm-blink { 0%, 62.2% { opacity: 0; } 62.3% { opacity: 1; } 63.4%, 100% { opacity: 0; } }
+
+/* Feliz: sorriso, ^ ^ de vez em quando, balança de leve */
+.wmascot.mood-happy .we-open { opacity: 1; animation-name: wm-open-some; }
+.wmascot.mood-happy .we-happy { animation-name: wm-happy-some; }
+.wmascot.mood-happy .wmo-smile { opacity: 1; }
+.wmascot.mood-happy .wm-all { animation: wm-sway 3.4s ease-in-out infinite; }
+@keyframes wm-happy-some { 0%, 20% { opacity: 1; } 21%, 100% { opacity: 0; } }
+@keyframes wm-open-some { 0%, 20% { opacity: 0; } 21%, 60% { opacity: 1; } 61% { opacity: 0; } 64.6%, 100% { opacity: 1; } }
+@keyframes wm-sway { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-3deg); } 75% { transform: rotate(3deg); } }
+
+/* Muito feliz: ^ ^ quase sempre, bochechas, pulinhos pequenos (amassa ao cair) */
+.wmascot.mood-veryhappy .we-happy, .wmascot.mood-champion .we-happy { opacity: 1; animation-name: wm-happy-most; }
+.wmascot.mood-veryhappy .we-open, .wmascot.mood-champion .we-open { animation-name: wm-open-few; }
+.wmascot.mood-veryhappy .wmo-smile, .wmascot.mood-champion .wmo-smile,
+.wmascot.mood-veryhappy .wm-cheeks, .wmascot.mood-champion .wm-cheeks { opacity: 1; }
+.wmascot.mood-veryhappy .wm-all { animation: wm-hop 1.6s cubic-bezier(.3, .7, .4, 1) infinite; }
+@keyframes wm-happy-most { 0%, 78% { opacity: 1; } 79%, 92% { opacity: 0; } 93%, 100% { opacity: 1; } }
+@keyframes wm-open-few { 0%, 78% { opacity: 0; } 79%, 92% { opacity: 1; } 93%, 100% { opacity: 0; } }
+@keyframes wm-hop {
+  0%, 46%, 100% { transform: translateY(0) scale(1, 1); }
+  10% { transform: translateY(0) scale(1.06, .92); }
+  22% { transform: translateY(-1.4px) scale(.97, 1.04); }
+  36% { transform: translateY(0) scale(1.05, .94); }
+}
+
+/* Campeão (meta batida): tudo do "muito feliz", balançando de leve */
+.wmascot.mood-champion .wm-all { animation: wm-sway 4s ease-in-out infinite; }
+/* Temas de inverno: o gorro já ocupa o alto da cabeça */
+
+/* Troca de humor: amassa e volta (em vez de trocar o rosto de uma vez) */
+.wmascot.wm-swap .px-body { transform-origin: 50% 100%; animation: wm-swap .45s cubic-bezier(.3, 1.4, .5, 1); }
+@keyframes wm-swap { 0% { transform: scale(1.08, .88); } 55% { transform: scale(.96, 1.05); } 100% { transform: scale(1); } }
+
+/* Gole (+1 copo): inclina para trás, a gotinha cai na boca ("o"), fecha ^ ^, sorri e sobe um coraçãozinho */
+.wmascot.wm-sip .we { animation: none !important; opacity: 0 !important; }
+.wmascot.wm-sip .we-happy { opacity: 1 !important; }
+.wmascot.wm-sip .wmo { animation: none; opacity: 0; transition: none; }
+.wmascot.wm-sip .wmo-o { animation: wm-sip-o 1.1s step-end both; }
+.wmascot.wm-sip .wmo-smile { animation: wm-sip-smile 1.1s step-end both; }
+.wmascot.wm-sip .wm-sweat { opacity: 0; animation: none; }
+.wmascot.wm-sip .wm-all { animation: wm-sip 1.1s cubic-bezier(.4, 0, .3, 1) both; }
+.wmascot.wm-sip .wm-drop { animation: wm-drop 1.1s cubic-bezier(.55, 0, .9, .5) both; }
+.wmascot.wm-sip .wm-heart { transform-origin: 50% 100%; animation: wm-heart 1.1s cubic-bezier(.2, .7, .4, 1) both; }
+@keyframes wm-sip { 0% { transform: rotate(0); } 28%, 52% { transform: rotate(-9deg) translateY(-.4px); } 78% { transform: rotate(2deg); } 100% { transform: rotate(0); } }
+@keyframes wm-drop { 0% { opacity: 0; transform: translate(-1.5px, 0); } 8% { opacity: 1; } 40% { opacity: 1; transform: translate(-1.5px, 10px); } 44%, 100% { opacity: 0; transform: translate(-1.5px, 10px); } }
+@keyframes wm-sip-o { 0%, 12% { opacity: 0; } 13%, 48% { opacity: 1; } 49%, 100% { opacity: 0; } }
+@keyframes wm-sip-smile { 0%, 48% { opacity: 0; } 49%, 100% { opacity: 1; } }
+@keyframes wm-heart { 0%, 45% { opacity: 0; transform: translate(0, 1px) scale(.6); } 58% { opacity: 1; transform: translate(.4px, -.5px) scale(1); }
+                      100% { opacity: 0; transform: translate(-.6px, -5px) scale(1); } }
+
+/* Tirou um copo: "ué" rápido (um olho fechado, boca torta, cabeça de lado) */
+.wmascot.wm-ue .we, .wmascot.wm-ue .wmo { animation: none !important; opacity: 0 !important; transition: none; }
+.wmascot.wm-ue .we-ue, .wmascot.wm-ue .wmo-ue { opacity: 1 !important; }
+.wmascot.wm-ue .wm-all { animation: wm-ue .7s cubic-bezier(.3, 1.3, .5, 1) both; }
+@keyframes wm-ue { 0% { transform: rotate(0); } 30%, 70% { transform: rotate(7deg); } 100% { transform: rotate(0); } }
+
+/* Meta batida: três pulos com amassado, ^ ^ e confete de gotas em dois estouros */
+.wmascot.wm-cheer .we, .wmascot.wm-party .we { animation: none !important; opacity: 0 !important; }
+.wmascot.wm-cheer .we-happy, .wmascot.wm-party .we-happy,
+.wmascot.wm-cheer .wmo-smile, .wmascot.wm-cheer .wm-cheeks { opacity: 1 !important; }
+.wmascot.wm-cheer .wmo:not(.wmo-smile), .wmascot.wm-cheer .wm-sweat { opacity: 0 !important; animation: none; }
+.wmascot.wm-cheer .wm-all { animation: wm-cheer-hop .85s cubic-bezier(.3, .7, .4, 1) 3 both; }
+.wmascot.wm-cheer .wm-confetti rect { animation: wm-confetti 1.25s cubic-bezier(.2, .8, .4, 1) var(--d) 2 both; }
+.wmascot.wm-party .wm-all { animation: wm-cheer-hop .85s cubic-bezier(.3, .7, .4, 1) infinite; }
+.wmascot.wm-party .wm-confetti rect { animation: wm-confetti 1.7s cubic-bezier(.2, .8, .4, 1) var(--d) infinite both; }
+@keyframes wm-cheer-hop {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  12% { transform: translateY(0) scale(1.1, .88); }
+  40% { transform: translateY(-3px) scale(.95, 1.07); }
+  70% { transform: translateY(0) scale(1.08, .9); }
+  85% { transform: translateY(0) scale(.98, 1.02); }
+}
+@keyframes wm-confetti {
+  0% { opacity: 0; transform: translate(0, 0) scale(.5); }
+  12% { opacity: 1; transform: translate(calc(var(--dx) * .35), calc(var(--dy) * .35)) scale(1); }
+  55% { opacity: 1; transform: translate(var(--dx), var(--dy)) rotate(90deg); }
+  100% { opacity: 0; transform: translate(calc(var(--dx) * 1.15), calc(var(--dy) + 7px)) rotate(180deg); }
+}
+/* "Meta batida!" no lugar do título por um instante (mesmo lugar; volta sozinho) */
+.water-text b.wm-title { animation: greet-in .9s var(--spring) both; }
+
+/* Aviso "watergoal" (meta batida com a ilha fechada): o mascote comemorando no lugar do ícone */
+.noticebar[data-kind="watergoal"] .notice-icon { width: 38px; height: 30px; overflow: visible; }
+.noticebar[data-kind="watergoal"] .notice-icon .wmascot { width: 38px; height: 30px; }
+
+/* Modo leve / reduzir movimento: só o rosto de cada humor, parado */
+:root.lite .wmascot *, :root.lite .water-text b.wm-title { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) { .wmascot *, .water-text b.wm-title { animation: none !important; transition: none !important; } }

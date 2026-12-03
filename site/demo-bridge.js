@@ -40,7 +40,8 @@
 
   // ---------- Estado "do Windows" ----------
   const settings = { theme: 'dark', autostart: true, glass: true, lite: false, language: L, skin: SKIN,
-                     hotkey: { mods: 3, key: 86 } };   // Ctrl+Alt+V
+                     hotkey: { mods: 3, key: 86 },   // Ctrl+Alt+V
+                     mixerOrder: [], mixerHidden: [] };   // 0.11.0: ordem e linhas ocultas (a demo guarda só enquanto a página está aberta)
   const model = {
     master: { volume: 0.72, muted: false },
     mic: {
@@ -193,6 +194,7 @@
       }
       case 'setTheme': settings.theme = m.mode; break;
       case 'setLanguage': settings.language = m.lang; break;
+      case 'setMixerLayout': settings.mixerOrder = m.order || []; settings.mixerHidden = m.hidden || []; break;   // arrastou/ocultou uma linha
       case 'setAutostart': settings.autostart = m.enabled; break;
       case 'setLightMode':
         settings.lite = m.enabled;

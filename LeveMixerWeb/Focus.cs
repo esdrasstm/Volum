@@ -54,6 +54,13 @@ static class Pomodoro
 
     public static int TotalSec => Current == Phase.Idle ? S.FocusMin * 60 : s_totalSec;
 
+    // Ciclos de foco completos hoje (Configurações → Bem-estar); zera quando o dia vira (só em memória)
+    static int s_today;
+    static string s_todayDay = "";
+    public static int CyclesToday { get { RollToday(); return s_today; } }
+    static void RollToday() { var d = DateTime.Now.ToString("yyyy-MM-dd"); if (d != s_todayDay) { s_todayDay = d; s_today = 0; } }
+    static void CountToday() { RollToday(); s_today++; }
+
     public static void Start() => Begin(Phase.Focus);
 
     public static void Pause()
@@ -135,6 +142,7 @@ static class Pomodoro
     static void EndFocus(bool notify)
     {
         Done++;
+        CountToday();
         bool longBreak = Done >= Math.Max(1, S.LongBreakEvery);
         if (longBreak) Done = 0;
         Begin(longBreak ? Phase.Long : Phase.Short);

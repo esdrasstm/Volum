@@ -116,6 +116,9 @@ static class Strings
         //                 pt                          en                           es
         ["autostart"] = new[] { "Iniciar com o Windows", "Start with Windows", "Iniciar con Windows" },
         ["exit"]      = new[] { "Sair", "Exit", "Salir" },
+        ["trayOutput"]   = new[] { "Saída de áudio", "Audio output", "Salida de audio" },
+        ["trayNoOutput"] = new[] { "Nenhuma saída de áudio", "No audio output", "Ninguna salida de audio" },
+        ["xinputPad"]    = new[] { "Controle", "Controller", "Mando" },
         ["settings"]  = new[] { "Configurações", "Settings", "Configuración" },
         // Travar o teclado para limpar (menu da bandeja e aviso na tela)
         ["kbLock"]    = new[] { "Travar teclado para limpar", "Lock keyboard to clean", "Bloquear teclado para limpiar" },
@@ -171,6 +174,8 @@ static class Strings
         ["hiEvening"]     = new[] { "Boa noite!", "Good evening!", "¡Buenas noches!" },
         // Lembrete de água (aviso na tela). {0} = quanto falta, {1} = meta do dia
         ["waterTitle"] = new[] { "Hora de beber água", "Time to drink water", "Hora de tomar agua" },
+        ["waterGoalTitle"] = new[] { "Meta de água batida!", "Water goal reached!", "¡Meta de agua cumplida!" },
+        ["waterGoalText"]  = new[] { "{0} hoje", "{0} today", "{0} hoy" },
         ["waterLeft"]  = new[] { "Faltam {0} para a meta de hoje ({1})", "{0} left to today's goal ({1})", "Faltan {0} para la meta de hoy ({1})" },
         ["waterDrank"] = new[] { "Bebi um copo", "I drank a glass", "Tomé un vaso" },
         ["waterLeftShort"] = new[] { "Faltam {0}", "{0} to go", "Faltan {0}" },   // aviso curto, na ilha
@@ -536,6 +541,97 @@ static class IconFactory
 {
     [DllImport("user32.dll")]
     static extern bool DestroyIcon(IntPtr handle);
+
+    /// <summary>Ícone da bandeja escolhido em Configurações (TrayIcon): "default" (o logo), "mascot" (o mascote em
+    /// pixel, mesmo desenho do MASCOT_PX do shared.js) ou "speaker" (alto-falante de traço). Desenhado no tamanho
+    /// que o Windows usa na bandeja (16/20/24/32 px conforme a escala), para o pixel art não borrar.</summary>
+    public static System.Drawing.Icon Create(string style)
+    {
+        int size = Math.Clamp(System.Windows.Forms.SystemInformation.SmallIconSize.Width, 16, 64);
+        return style switch
+        {
+            "mascot" => ToIcon(Mascot(size)),
+            "speaker" => ToIcon(Speaker(size)),
+            _ => Create(),
+        };
+    }
+
+    // Mascote: as mesmas linhas do M_FACE + olhos "open" do shared.js (16×10 quadradinhos)
+    static readonly string[] Face =
+    {
+        "..WWWWWWWWWWWW..", ".WWWWWWWWWWWWWW.", "WWWWWWWWWWWWWWWW", "WWWWWWWWWWWWWWWW", "WWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWWWWWWW", "WWWWWWWWWWWWWWWW", "WWWWWWWWWWWWWWWW", "SWWWWWWWWWWWWWWS", ".SSSSSSSSSSSSSS.",
+    };
+    static readonly string[] Eyes = { "...aa......aa...", "...bb......bb...", "...cc......cc...", "...dd......dd..." };   // linhas 2 a 5
+
+    static System.Drawing.Color Pal(char c) => c switch
+    {
+        'W' => System.Drawing.Color.FromArgb(0xf9, 0xf9, 0xf9), 'S' => System.Drawing.Color.FromArgb(0xc9, 0xce, 0xd6),
+        'a' => System.Drawing.Color.FromArgb(0x00, 0x2e, 0x5f), 'b' => System.Drawing.Color.FromArgb(0x0d, 0x40, 0x77),
+        'c' => System.Drawing.Color.FromArgb(0x3d, 0x6a, 0x99), _ => System.Drawing.Color.FromArgb(0xa9, 0xc0, 0xd9),
+    };
+
+    static System.Drawing.Bitmap Mascot(int size)
+    {
+        var bmp = new System.Drawing.Bitmap(size, size);
+        int cell = Math.Max(1, size / 16);                       // quadradinho inteiro: o pixel art fica nítido
+        int ox = (size - 16 * cell) / 2, oy = (size - 10 * cell) / 2;
+        using var g = System.Drawing.Graphics.FromImage(bmp);
+        g.Clear(System.Drawing.Color.Transparent);
+        // contorno escuro em volta (o mascote é branco: não some na barra de tarefas clara)
+        using (var edge = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(200, 9, 9, 9)))
+            for (int y = 0; y < 10; y++)
+                for (int x = 0; x < 16; x++)
+                    if (Face[y][x] != '.') g.FillRectangle(edge, ox + x * cell - 1, oy + y * cell - 1, cell + 2, cell + 2);
+        for (int y = 0; y < 10; y++)
+            for (int x = 0; x < 16; x++)
+            {
+                char ch = y is >= 2 and <= 5 && Eyes[y - 2][x] != '.' ? Eyes[y - 2][x] : Face[y][x];
+                if (ch == '.') continue;
+                using var b = new System.Drawing.SolidBrush(Pal(ch));
+                g.FillRectangle(b, ox + x * cell, oy + y * cell, cell, cell);
+            }
+        return bmp;
+    }
+
+    // Alto-falante de traço (como os ícones da interface: traço 1,6 numa caixa de 24), branco no círculo preto do logo
+    static System.Drawing.Bitmap Speaker(int size)
+    {
+        var bmp = new System.Drawing.Bitmap(size, size);
+        float k = size / 24f;
+        using var g = System.Drawing.Graphics.FromImage(bmp);
+        g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+        g.Clear(System.Drawing.Color.Transparent);
+        using (var bg = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(255, 9, 9, 9))) g.FillEllipse(bg, 0, 0, size - 1, size - 1);
+        using (var ring = new System.Drawing.Pen(System.Drawing.Color.FromArgb(70, 255, 255, 255), 1f)) g.DrawEllipse(ring, 0.5f, 0.5f, size - 2, size - 2);
+        using var pen = new System.Drawing.Pen(System.Drawing.Color.White, Math.Max(1.2f, 1.8f * k))
+        {
+            StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round,
+            LineJoin = System.Drawing.Drawing2D.LineJoin.Round,
+        };
+        // corpo: retângulo + cone
+        var body = new[] { new System.Drawing.PointF(5.5f * k, 9.5f * k), new(8.5f * k, 9.5f * k), new(12.5f * k, 6f * k),
+                           new(12.5f * k, 18f * k), new(8.5f * k, 14.5f * k), new(5.5f * k, 14.5f * k) };
+        g.DrawPolygon(pen, body);
+        // ondas
+        g.DrawArc(pen, 11.5f * k, 9f * k, 4.5f * k, 6f * k, -55, 110);
+        g.DrawArc(pen, 11.5f * k, 6.5f * k, 8f * k, 11f * k, -55, 110);
+        return bmp;
+    }
+
+    static System.Drawing.Icon ToIcon(System.Drawing.Bitmap bmp)
+    {
+        using (bmp)
+        {
+            IntPtr h = bmp.GetHicon();
+            try
+            {
+                using var tmp = System.Drawing.Icon.FromHandle(h);
+                return (System.Drawing.Icon)tmp.Clone();
+            }
+            finally { DestroyIcon(h); }
+        }
+    }
 
     public static System.Drawing.Icon Create()
     {

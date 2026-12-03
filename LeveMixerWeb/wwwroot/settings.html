@@ -1,6 +1,8 @@
 <!DOCTYPE html>
-<!-- Janela de configurações do Volum (aberta pela engrenagem do mixer ou pelo menu da bandeja).
-     Usa os mesmos controles do style.css (seletor, chave, botão de atalho, − / +) e o layout do settings.css. -->
+<!-- Janela de configurações do Volum (aberta pela engrenagem do mixer ou pelo menu da bandeja). Desenho da "variante C"
+     (dez/2026): menu lateral com cabeçalho do Volum, busca, itens com subitens e rodapé (Apoiar/Sobre); barra de cima com
+     recolher o menu, o caminho e o mascote; cada página com um cartão de destaque (branco quente, número em Sora Light).
+     Os controles mantêm os mesmos ids de antes (settings.js) e mandam as mesmas mensagens ao C# (SettingsForm.cs). -->
 <html lang="pt-BR" data-theme="system" data-scheme="dark">
 <head>
   <meta charset="utf-8">
@@ -12,491 +14,667 @@
   <link rel="stylesheet" href="skins.css">
 </head>
 <body class="settings-page">
+<div class="app" id="app">
 
-  <!-- Menu de seções -->
-  <nav class="nav" aria-label="Seções">
-    <div class="nav-brand">
-      <svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15.5" fill="#090909" stroke="#fff" stroke-opacity=".27"/><g stroke="#fff" stroke-width="2.5" stroke-linecap="round"><line x1="9" y1="7" x2="9" y2="25"/><line x1="16" y1="7" x2="16" y2="25"/><line x1="23" y1="7" x2="23" y2="25"/></g><g fill="#fff"><circle cx="9" cy="20" r="3.5"/><circle cx="16" cy="11" r="3.5"/><circle cx="23" cy="17" r="3.5"/></g></svg>
-      <span data-i18n="settings">Configurações</span>
+  <!-- ================= Menu lateral ================= -->
+  <aside class="rail" aria-label="Seções" data-i18n-aria="settings">
+    <!-- Cabeçalho: logo, nome, versão e um menu pequeno (abrir o mixer, abrir a ilha, procurar atualização) -->
+    <div class="ws">
+      <button class="ws-btn" id="wsBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="wsMenu">
+        <span class="ws-logo" aria-hidden="true"><svg viewBox="0 0 32 32"><g stroke="#fff" stroke-width="2.5" stroke-linecap="round"><line x1="9" y1="7" x2="9" y2="25"/><line x1="16" y1="7" x2="16" y2="25"/><line x1="23" y1="7" x2="23" y2="25"/></g><g fill="#fff"><circle cx="9" cy="20" r="3.5"/><circle cx="16" cy="11" r="3.5"/><circle cx="23" cy="17" r="3.5"/></g></svg></span>
+        <span class="ws-text"><b>Volum</b><small id="wsVer"></small></span>
+        <svg class="ws-chev ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10l4 4 4-4"/></svg>
+      </button>
+      <div class="ws-menu" id="wsMenu" role="menu" hidden>
+        <button role="menuitem" data-act="openMixer"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span data-i18n="wsMixer">Abrir o mixer</span></button>
+        <button role="menuitem" data-act="openIsland"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8.5" width="18" height="7" rx="3.5"/></svg><span data-i18n="wsIsland">Abrir a ilha</span></button>
+        <div class="ws-sep"></div>
+        <button role="menuitem" data-act="checkUpdate"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4h-4"/></svg><span data-i18n="updCheck">Procurar atualização</span></button>
+      </div>
     </div>
 
-    <button class="nav-item" data-page="general" aria-current="page">
-      <svg class="ico" data-anim="gear" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
-      <span data-i18n="pageGeneral">Geral</span>
-    </button>
-    <button class="nav-item" data-page="shortcut">
-      <svg class="ico" data-anim="keys" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="3"/><path class="a-keys" d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01" stroke-width="2.2"/><path class="a-space" d="M8.5 14h7"/></svg>
-      <span data-i18n="pageShortcut">Atalho</span>
-    </button>
-    <button class="nav-item" data-page="themes">
-      <svg class="ico" data-anim="palette" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.7-.9 1.4-1.8l-.4-1.1a1.6 1.6 0 0 1 1.5-2.1H17a4 4 0 0 0 4-4C21 6.7 17 3 12 3z"/><path class="a-dots" d="M7.5 11.5h.01M10 7.5h.01M14.5 7.5h.01M17 11h.01" stroke-width="2.4"/></svg>
-      <span data-i18n="pageThemes">Temas</span>
-    </button>
-    <button class="nav-item" data-page="island">
-      <svg class="ico" data-anim="pill" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="8" rx="4"/></svg>
-      <span data-i18n="pageIsland">Ilha</span>
-    </button>
-    <button class="nav-item" data-page="focus">
-      <svg class="ico" data-anim="timer" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path class="a-hand" d="M12 9v4l2.5 2"/><path class="a-button" d="M9.5 2.5h5"/></svg>
-      <span data-i18n="pageFocus">Foco</span>
-    </button>
-    <button class="nav-item" data-page="water">
-      <svg class="ico" data-anim="drop" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8c3.7 4.3 6.6 8 6.6 11.4a6.6 6.6 0 0 1-13.2 0C5.4 10.8 8.3 7.1 12 2.8z"/></svg>
-      <span data-i18n="pageWater">Água</span>
-    </button>
-    <button class="nav-item" data-page="agenda">
-      <svg class="ico" data-anim="cal" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17"/><path class="a-ring1" d="M8 3v4"/><path class="a-ring2" d="M16 3v4"/></svg>
-      <span data-i18n="calTitle">Agenda</span>
-    </button>
-    <button class="nav-item" data-page="weather">
-      <svg class="ico" data-anim="wx" viewBox="0 0 24 24" aria-hidden="true"><path class="a-rays" d="M8 2.8v1.4M3.3 4.7l1 1M1.8 9.3h1.4M12.7 4.7l-1 1"/><path d="M4.7 12a3.6 3.6 0 0 1 6.8-3.9"/><path class="a-cloud" d="M9 20h8.5a3.5 3.5 0 0 0 .5-6.96A5 5 0 0 0 8.4 13.8 3.1 3.1 0 0 0 9 20z"/></svg>
-      <span data-i18n="wxTitle">Clima</span>
-    </button>
-    <button class="nav-item" data-page="support">
-      <svg class="ico" data-anim="heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.1A4.4 4.4 0 0 1 12 7.3a4.4 4.4 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/></svg>
-      <span data-i18n="pageSupport">Apoiar</span>
-    </button>
-    <button class="nav-item" data-page="about">
-      <svg class="ico" data-anim="info" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path class="a-stem" d="M12 11v5" stroke-width="2"/><path class="a-idot" d="M12 7.8v.01" stroke-width="2"/></svg>
-      <span data-i18n="pageAbout">Sobre</span>
-    </button>
-  </nav>
+    <nav class="nav" id="nav">
+      <button class="nav-search" id="searchBtn" aria-haspopup="dialog" aria-controls="searchPop">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
+        <span data-i18n="search">Buscar</span><kbd>Ctrl K</kbd>
+      </button>
+      <button class="nav-item" data-page="general" aria-current="page">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/></svg>
+        <span data-i18n="pageGeneral">Geral</span>
+      </button>
 
-  <main class="pages">
+      <div class="nav-label" data-i18n="navSettings">Ajustes</div>
+      <button class="nav-item has-sub" data-page="island" aria-expanded="false">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8.5" width="18" height="7" rx="3.5"/></svg>
+        <span data-i18n="pageIsland">Ilha</span><i class="nav-dot" id="navIslandDot"></i>
+        <svg class="nav-chev ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5 15 12l-5.5 5.5"/></svg>
+      </button>
+      <div class="nav-sub" role="group"><div>
+        <button class="nav-subitem" data-sub="island:place" data-i18n="tabPlace">Lugar</button>
+        <button class="nav-subitem" data-sub="island:behavior" data-i18n="tabBehavior">Comportamento</button>
+        <button class="nav-subitem" data-sub="island:alerts" data-i18n="tabAlerts">Avisos</button>
+        <button class="nav-subitem" data-sub="island:look" data-i18n="tabLook">Visual</button>
+        <button class="nav-subitem" data-sub="island:pages" data-i18n="tabPages">Páginas</button>
+      </div></div>
+      <button class="nav-item" data-page="mixer">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+        <span data-i18n="pageMixer">Mixer</span><b class="nav-count" id="cntMixer"></b>
+      </button>
 
-    <!-- Geral -->
-    <section class="page" id="page-general">
-      <h1 data-i18n="pageGeneral">Geral</h1>
-      <div class="group">
-        <div class="label" data-i18n="theme">Tema</div>
-        <div class="segmented" id="themeSeg" role="radiogroup" aria-label="Tema" data-i18n-aria="theme">
-          <button data-value="system" role="radio" aria-checked="true" data-i18n="system">Sistema</button>
-          <button data-value="dark"   role="radio" aria-checked="false" data-i18n="dark">Escuro</button>
-          <button data-value="light"  role="radio" aria-checked="false" data-i18n="light">Claro</button>
-        </div>
+      <div class="nav-label" data-i18n="navFeatures">Recursos</div>
+      <button class="nav-item has-sub" data-page="wellbeing" aria-expanded="false">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c0-8 5-13.5 14-14-.3 9-6 14-14 14z"/><path d="M5 19c3-4 6-6.5 9.5-8.5"/></svg>
+        <span data-i18n="pageWellbeing">Bem-estar</span><b class="nav-count" id="cntWellbeing"></b>
+        <svg class="nav-chev ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5 15 12l-5.5 5.5"/></svg>
+      </button>
+      <div class="nav-sub" role="group"><div>
+        <button class="nav-subitem" data-sub="wellbeing:pomodoro" data-i18n="pomoTitle">Pomodoro</button>
+        <button class="nav-subitem" data-sub="wellbeing:water" data-i18n="pageWater">Água</button>
+        <button class="nav-subitem" data-sub="wellbeing:standup" data-i18n="standShort">Levantar</button>
+      </div></div>
+      <button class="nav-item has-sub" data-page="connections" aria-expanded="false">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3.5v4M15 3.5v4M6.5 7.5h11V11a5.5 5.5 0 0 1-11 0zM12 16.5v4"/></svg>
+        <span data-i18n="pageConnections">Conexões</span><b class="nav-count" id="cntConnections"></b>
+        <svg class="nav-chev ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5 15 12l-5.5 5.5"/></svg>
+      </button>
+      <div class="nav-sub" role="group"><div>
+        <button class="nav-subitem" data-sub="connections:agenda" data-i18n="calTitle">Agenda</button>
+        <button class="nav-subitem" data-sub="connections:weather" data-i18n="wxTitle">Clima</button>
+        <button class="nav-subitem" data-sub="connections:devices" data-i18n="tabDevices">Aparelhos</button>
+      </div></div>
+      <button class="nav-item" data-page="appearance">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.8-.8 1.8-1.7 0-1.3-1.3-1.6-1.3-2.8 0-1 .8-1.6 1.8-1.6h2.2A4 4 0 0 0 20.5 10c0-3.6-3.8-6.5-8.5-6.5z"/><circle cx="7.8" cy="11" r="1"/><circle cx="10.5" cy="7.3" r="1"/><circle cx="15" cy="7.6" r="1"/></svg>
+        <span data-i18n="pageAppearance">Aparência</span><b class="nav-count" id="cntAppearance"></b>
+      </button>
+    </nav>
 
-        <!-- Os nomes dos idiomas ficam sempre no próprio idioma -->
-        <div class="label label-gap" data-i18n="language">Idioma</div>
-        <div class="lang-grid" id="langSeg" role="radiogroup" aria-label="Idioma" data-i18n-aria="language"></div>
+    <div class="rail-foot">
+      <button class="foot-card" id="footCard">
+        <span class="foot-top"><span id="footTitle" data-i18n="water">Água hoje</span><b id="footPct"></b></span>
+        <i class="foot-bar"><i id="footBar"></i></i>
+      </button>
+      <div class="foot-nav">
+        <button class="nav-item" data-page="support">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.6 4.2 4.2 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></svg>
+          <span data-i18n="pageSupportFull">Apoiar o Volum</span>
+        </button>
+        <button class="nav-item" data-page="about">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8v.01"/></svg>
+          <span data-i18n="pageAbout">Sobre</span>
+        </button>
       </div>
+    </div>
+  </aside>
 
-      <div class="group">
-        <div class="setting-row">
-          <span class="setting-text" data-i18n="autostart">Iniciar com o Windows</span>
-          <label class="switch">
-            <input id="autostart" type="checkbox">
-            <span></span>
-          </label>
-        </div>
-        <div class="setting-row">
-          <span class="setting-text">
-            <span data-i18n="lite">Modo leve</span>
-            <small data-i18n="liteHint">Sem vidro e animações; usa menos memória</small>
-          </span>
-          <label class="switch">
-            <input id="lite" type="checkbox">
-            <span></span>
-          </label>
-        </div>
-      </div>
-    </section>
+  <!-- ================= Conteúdo ================= -->
+  <div class="content">
+    <header class="topbar">
+      <button class="collapse-btn" id="collapseBtn" aria-pressed="false">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9.5 4.5v15M15.5 10l-2 2 2 2"/></svg>
+      </button>
+      <nav class="path" id="path" aria-label="Caminho"></nav>
+      <span class="top-mascot" id="topMascot" aria-hidden="true"></span>
+    </header>
 
-    <!-- Atalho para abrir o mixer (ex.: no meio de um jogo). Clicar no botão grava um novo -->
-    <section class="page" id="page-shortcut" hidden>
-      <h1 data-i18n="pageShortcut">Atalho</h1>
-      <div class="group">
-        <div class="setting-row">
-          <span class="setting-text">
-            <span data-i18n="hotkey">Atalho para abrir</span>
-            <small id="hotkeyHint">Abre o mixer até no meio de um jogo</small>
-          </span>
-          <button id="hotkeyBtn" class="hotkey-btn">Ctrl + Alt + V</button>
-        </div>
-      </div>
-      <p class="page-note" data-i18n="shortcutHint"></p>
-    </section>
+    <main class="pages" id="main">
 
-    <!-- Temas: visual da ilha e do mixer (o JS monta os cartões com prévia) -->
-    <section class="page" id="page-themes" hidden>
-      <h1 data-i18n="pageThemes">Temas</h1>
-      <p class="page-note" data-i18n="themesHint">Mudam o visual da ilha e do mixer. Mais temas em breve.</p>
-      <!-- Pesquisa sobre os temas: abre a página no site (o C# leva a versão, o tema e o idioma) -->
-      <div class="survey-card">
-        <div><b data-i18n="surveyTitle">O que você está achando dos temas?</b><span data-i18n="surveyText">Conta do que gostou, o que mudaria e o que quer ver. Leva 2 minutos.</span></div>
-        <button class="btn" id="surveyBtn" data-i18n="surveyBtn">Dar minha opinião</button>
-      </div>
-      <div class="skins" id="skinList" role="radiogroup" aria-label="Temas" data-i18n-aria="pageThemes"></div>
-    </section>
+      <!-- ---------- GERAL ---------- -->
+      <section class="page" id="page-general">
+        <header class="page-head"><h1 data-i18n="pageGeneral">Geral</h1></header>
+        <p class="page-sub" data-i18n="subGeneral">Idioma, início com o Windows e atalhos</p>
 
-    <!-- Ilha (estilo Dynamic Island): pílula no topo da tela com o player, a água e os avisos do Volum -->
-    <section class="page" id="page-island" hidden>
-      <h1 data-i18n="pageIsland">Ilha</h1>
-      <div class="group">
-        <div class="setting-row">
-          <span class="setting-text">
-            <span data-i18n="islandToggle">Mostrar a ilha no topo da tela</span>
-            <small data-i18n="islandHint">Passe o mouse para ver a música tocando e a água; os avisos do Volum aparecem nela</small>
-          </span>
-          <label class="switch">
-            <input id="islandOn" type="checkbox">
-            <span></span>
-          </label>
-        </div>
-        <!-- Formato: grudada na borda de cima (com as curvinhas) ou pílula solta, um pouco abaixo do topo -->
-        <div class="label label-gap" data-i18n="islandStyle">Formato</div>
-        <div class="segmented two" id="islandStyleSeg" role="radiogroup" aria-label="Formato" data-i18n-aria="islandStyle">
-          <button data-value="notch" role="radio" aria-checked="true" data-i18n="islandNotch">Grudada no topo</button>
-          <button data-value="float" role="radio" aria-checked="false" data-i18n="islandFloat">Flutuante</button>
-        </div>
-        <!-- Posição: esquerda/centro/direita e em cima/embaixo (embaixo = acima da barra de tarefas, sempre flutuante) -->
-        <div class="label label-gap" data-i18n="islandPos">Posição</div>
-        <div class="segmented" id="posHSeg" role="radiogroup" aria-label="Posição" data-i18n-aria="islandPos">
-          <button data-value="left" role="radio" aria-checked="false" data-i18n="posLeft">Esquerda</button>
-          <button data-value="center" role="radio" aria-checked="true" data-i18n="posCenter">Centro</button>
-          <button data-value="right" role="radio" aria-checked="false" data-i18n="posRight">Direita</button>
-        </div>
-        <div class="segmented two seg-gap" id="posVSeg" role="radiogroup" aria-label="Posição" data-i18n-aria="islandPos">
-          <button data-value="top" role="radio" aria-checked="true" data-i18n="posTop">Em cima</button>
-          <button data-value="bottom" role="radio" aria-checked="false" data-i18n="posBottom">Embaixo</button>
-        </div>
-        <small class="cal-status" id="posNote" data-i18n="posBottomNote" hidden>Embaixo, a ilha fica logo acima da barra de tarefas e usa o formato flutuante</small>
-        <!-- Monitor da ilha: um botão por monitor (só aparece com mais de um) -->
-        <div id="monitorRow" hidden>
-          <div class="label label-gap" data-i18n="islandMonitor">Monitor</div>
-          <div class="segmented dyn" id="monitorSeg" role="radiogroup" aria-label="Monitor" data-i18n-aria="islandMonitor"></div>
-        </div>
-      </div>
-
-      <div class="group">
-        <div class="setting-row">
-          <span class="setting-text">
-            <span data-i18n="osdToggle">Indicadores na ilha</span>
-            <small data-i18n="osdHint">Mostra rapidinho Caps Lock, Num Lock, o volume e o microfone mudo</small>
-          </span>
-          <label class="switch">
-            <input id="osdOn" type="checkbox" checked>
-            <span></span>
-          </label>
-        </div>
-        <div class="setting-row">
-          <span class="setting-text">
-            <span data-i18n="islandTuck">Sair da frente dos apps</span>
-            <small data-i18n="islandTuckHint">Quando uma janela chega no topo da tela (navegador, Figma...), a ilha some para não cobrir abas e menus. Desligado, ela fica sempre à vista</small>
-          </span>
-          <label class="switch">
-            <input id="tuckOn" type="checkbox" checked>
-            <span></span>
-          </label>
-        </div>
-        <div class="setting-row" id="tuckLineRow">
-          <span class="setting-text">
-            <span data-i18n="islandTuckLine">Deixar um tracinho no topo</span>
-            <small data-i18n="islandTuckLineHint">Em vez de sumir de vez, a ilha vira um tracinho que só abre com o mouse parado em cima dele por 3 segundos. Passar o mouse pelas abas não abre nada</small>
-          </span>
-          <label class="switch">
-            <input id="tuckLineOn" type="checkbox">
-            <span></span>
-          </label>
-        </div>
-        <div class="setting-row">
-          <span class="setting-text">
-            <span data-i18n="todoOn">Lista de tarefas</span>
-            <small data-i18n="todoOnHint">Uma página na ilha para anotar tarefas rápidas e riscar o que já fez</small>
-          </span>
-          <label class="switch">
-            <input id="todoOn" type="checkbox" checked>
-            <span></span>
-          </label>
-        </div>
-        <div class="setting-row">
-          <span class="setting-text">
-            <span><span data-i18n="devicesOn">Bateria dos aparelhos</span> <em class="news-soon news-beta" data-i18n="newsBeta">Beta</em></span>
-            <small data-i18n="devicesOnHint">Fone, mouse, teclado e caixinha sem fio: a bateria numa página da ilha e um aviso quando estiver fraca</small>
-          </span>
-          <label class="switch">
-            <input id="devicesOn" type="checkbox" checked>
-            <span></span>
-          </label>
-        </div>
-        <div class="setting-row dev-diag" id="devDiagRow">
-          <span class="setting-text">
-            <small data-i18n="devDiagHint">Seu aparelho sem fio não aparece? Copie o diagnóstico e mande pelo balão de sugestões: assim a gente adiciona a marca dele</small>
-            <span class="upd-status" id="devDiagStatus" aria-live="polite"></span>
-          </span>
-          <button class="btn" id="devDiag" data-i18n="devDiag">Copiar diagnóstico</button>
-        </div>
-        <div class="setting-row">
-          <span class="setting-text">
-            <span data-i18n="otherScreen">Outro monitor em tela cheia</span>
-            <small data-i18n="otherScreenHint">Com um jogo ou vídeo em tela cheia no monitor principal, a ilha vai para o outro monitor</small>
-          </span>
-          <label class="switch">
-            <input id="otherScreenOn" type="checkbox" checked>
-            <span></span>
-          </label>
-        </div>
-      </div>
-
-      <!-- Esconder quando não estiver em uso (para telas OLED). Desligado por padrão: a ideia do Volum é a ilha à vista -->
-      <div class="group">
-        <div class="setting-row">
-          <span class="setting-text">
-            <span data-i18n="autoHide">Esconder quando não estiver em uso</span>
-            <small data-i18n="autoHideHint">Bom para telas OLED: a ilha some depois de um tempo e volta quando você passa o mouse no lugar dela. Avisos continuam aparecendo</small>
-          </span>
-          <label class="switch">
-            <input id="autoHideOn" type="checkbox">
-            <span></span>
-          </label>
-        </div>
-        <div id="autoHideOptions" class="water-options" hidden>
-          <div class="stepper-row">
-            <span data-i18n="autoHideAfter">Esconder depois de</span>
-            <div class="stepper fstep" data-key="autoHideSec" data-unit="sec"><button data-step="-1" aria-label="−">−</button><output></output><button data-step="1" aria-label="+">+</button></div>
-          </div>
-        </div>
-      </div>
-      <!-- Notificações dos outros apps (só na versão da Store: o Windows exige) -->
-      <div class="group">
-        <div class="setting-row">
-          <span class="setting-text">
-            <span data-i18n="appNotesToggle">Notificações dos apps</span>
-            <small id="appNotesHint" data-i18n="appNotesHint">WhatsApp, Discord, e-mail... aparecem na ilha. Ligue o "Não incomodar" do Windows para elas aparecerem só aqui</small>
-          </span>
-          <label class="switch">
-            <input id="appNotesOn" type="checkbox">
-            <span></span>
-          </label>
-        </div>
-      </div>
-
-      <p class="page-note" data-i18n="islandNote"></p>
-    </section>
-
-    <!-- Foco: Pomodoro e lembrete para levantar (aparecem na ilha) -->
-    <section class="page" id="page-focus" hidden>
-      <h1 data-i18n="pageFocus">Foco</h1>
-      <div class="group">
-        <div class="setting-row">
-          <span class="setting-text">
-            <span data-i18n="pomoToggle">Pomodoro na ilha</span>
-            <small data-i18n="pomoHint">Foco e pausas com a contagem na ilha</small>
-          </span>
-          <label class="switch">
-            <input id="pomoOn" type="checkbox">
-            <span></span>
-          </label>
-        </div>
-        <div id="pomoOptions" class="water-options" hidden>
-          <div class="stepper-row">
-            <span data-i18n="pomoFocus">Foco</span>
-            <div class="stepper fstep" data-key="focusMin" data-unit="min"><button data-step="-1" aria-label="−">−</button><output></output><button data-step="1" aria-label="+">+</button></div>
-          </div>
-          <div class="stepper-row">
-            <span data-i18n="pomoShort">Pausa curta</span>
-            <div class="stepper fstep" data-key="shortMin" data-unit="min"><button data-step="-1" aria-label="−">−</button><output></output><button data-step="1" aria-label="+">+</button></div>
-          </div>
-          <div class="stepper-row">
-            <span data-i18n="pomoLong">Pausa longa</span>
-            <div class="stepper fstep" data-key="longMin" data-unit="min"><button data-step="-1" aria-label="−">−</button><output></output><button data-step="1" aria-label="+">+</button></div>
-          </div>
-          <div class="stepper-row">
-            <span data-i18n="pomoEvery">Pausa longa a cada</span>
-            <div class="stepper fstep" data-key="every" data-unit="cycles"><button data-step="-1" aria-label="−">−</button><output></output><button data-step="1" aria-label="+">+</button></div>
-          </div>
-          <div class="stepper-row">
-            <span data-i18n="pomoSound">Som do fim</span>
-            <!-- Ao trocar, o som toca para a pessoa ouvir -->
-            <div class="stepper fstep" data-key="pomoSound" data-unit="sound"><button data-step="-1" aria-label="−">−</button><output></output><button data-step="1" aria-label="+">+</button></div>
-          </div>
-        </div>
-      </div>
-
-
-      <div class="group">
-        <div class="setting-row">
-          <span class="setting-text">
-            <span data-i18n="standToggle">Lembrete para levantar</span>
-            <small data-i18n="standHint">Avisa pela ilha depois de um tempo sentado</small>
-          </span>
-          <label class="switch">
-            <input id="standOn" type="checkbox">
-            <span></span>
-          </label>
-        </div>
-        <div id="standOptions" class="water-options" hidden>
-          <div class="stepper-row">
-            <span data-i18n="standEvery">Avisar depois de</span>
-            <div class="stepper fstep" data-key="standMin" data-unit="time"><button data-step="-1" aria-label="−">−</button><output></output><button data-step="1" aria-label="+">+</button></div>
-          </div>
-          <div class="btn-row inline">
-            <button class="btn" id="standTest" data-i18n="standTest">Testar aviso de levantar</button>
-          </div>
-        </div>
-      </div>
-      <p class="page-note needs-island" data-i18n="needsIsland"></p>
-    </section>
-
-    <!-- Lembrete de água: ligado, mostra as opções (o contador fica no mixer) -->
-    <section class="page" id="page-water" hidden>
-      <h1 data-i18n="pageWater">Água</h1>
-      <div class="group">
-        <div class="setting-row">
-          <span class="setting-text">
-            <span data-i18n="waterReminder">Lembrete de água</span>
-            <small data-i18n="waterHint">Avisa de tempos em tempos e conta o que você bebeu</small>
-          </span>
-          <label class="switch">
-            <input id="waterOn" type="checkbox">
-            <span></span>
-          </label>
-        </div>
-        <div id="waterOptions" class="water-options" hidden>
-          <div class="stepper-row">
-            <span data-i18n="waterGoal">Meta por dia</span>
-            <div class="stepper" data-field="goalMl">
-              <button data-step="-1" aria-label="−">−</button><output></output><button data-step="1" aria-label="+">+</button>
+        <div class="spot-row">
+          <div class="spot">
+            <div class="spot-top"><span class="spot-label" data-i18n="spotOnLabel">Recursos ligados agora</span>
+              <button class="spot-pill" data-go="about"><i></i><span id="spotVer"></span></button></div>
+            <div class="spot-body">
+              <div class="spot-num"><span class="spot-mascot sm" id="genMascot" aria-hidden="true"></span><b class="big" id="spotOn">0</b><span class="spot-sub" id="spotOnSub"></span></div>
+              <div class="feat-grid" id="featGrid"></div>
             </div>
           </div>
-          <div class="stepper-row">
-            <span data-i18n="waterEvery">Lembrar a cada</span>
-            <!-- Livre: digite os minutos (5 a 480) ou use − / + de 5 em 5 -->
-            <div class="stepper stepper-free" data-field="intervalMin">
-              <button data-step="-1" aria-label="−">−</button><label class="free"><input id="waterEvery" type="number"
-                min="5" max="480" step="5" inputmode="numeric"><span>min</span></label><button data-step="1" aria-label="+">+</button>
+          <div class="stat-col">
+            <button class="stat" data-go="wellbeing:water"><span class="stat-label" data-i18n="water">Água hoje</span><b class="mid" id="statWater">—</b><span class="stat-foot"><i class="dot blue"></i><span id="statWaterSub"></span></span></button>
+            <button class="stat" data-go="wellbeing:pomodoro"><span class="stat-label" data-i18n="statFocus">Foco hoje</span><b class="mid"><span id="statFocus">0</span><small data-i18n="statCycles">ciclos</small></b><span class="stat-foot"><span class="tag" id="statFocusTag"></span></span></button>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="setting-row" data-opt="language" data-kw="língua idioma language">
+            <span class="setting-text" data-i18n="language">Idioma</span>
+            <!-- Menu suspenso: o botão mostra o idioma atual; a lista desce com "Automático" + os 16 -->
+            <div class="lang-pick" id="langPick">
+              <button type="button" class="lang-current" id="langBtn" aria-haspopup="listbox" aria-expanded="false" aria-controls="langMenu" aria-label="Idioma" data-i18n-aria="language">
+                <span class="lang-cur-name" id="langCur"></span>
+                <svg class="lang-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg>
+              </button>
+              <ul class="lang-menu" id="langMenu" role="listbox" tabindex="-1" aria-label="Idioma" data-i18n-aria="language" hidden></ul>
             </div>
           </div>
-          <div class="stepper-row">
-            <span data-i18n="waterCup">Tamanho do copo</span>
-            <div class="stepper" data-field="cupMl">
-              <button data-step="-1" aria-label="−">−</button><output></output><button data-step="1" aria-label="+">+</button>
+          <div class="setting-row" data-opt="autostart" data-kw="windows iniciar startup">
+            <span class="setting-text" data-i18n="autostart">Iniciar com o Windows</span>
+            <label class="switch"><input id="autostart" type="checkbox"><span></span></label>
+          </div>
+          <div class="setting-row" data-opt="lite" data-kw="memória leve animação performance">
+            <span class="setting-text"><span data-i18n="lite">Modo leve</span><small data-i18n="liteHint">Sem vidro e animações; usa menos memória</small></span>
+            <label class="switch"><input id="lite" type="checkbox"><span></span></label>
+          </div>
+        </div>
+
+        <h2 class="sec-title" data-i18n="shortcutsTitle">Atalhos</h2>
+        <div class="box">
+          <!-- Atalho para abrir o mixer (ex.: no meio de um jogo). Clicar no botão grava um novo -->
+          <div class="setting-row" data-opt="hotkey" data-kw="atalho teclado mixer ctrl alt hotkey">
+            <span class="setting-text"><span data-i18n="hotkey">Atalho para abrir</span><small id="hotkeyHint">Abre o mixer até no meio de um jogo</small></span>
+            <button id="hotkeyBtn" class="hotkey-btn">Ctrl + Alt + V</button>
+          </div>
+          <div class="setting-row" data-opt="islandHotkey" data-kw="atalho teclado ilha hotkey">
+            <span class="setting-text"><span data-i18n="islandHotkey">Atalho da ilha</span><small id="islandHotkeyHint">Abre e fecha a ilha de qualquer lugar, mesmo escondida</small></span>
+            <button id="islandHotkeyBtn" class="hotkey-btn">—</button>
+          </div>
+        </div>
+        <p class="page-note" data-i18n="shortcutHint"></p>
+      </section>
+
+      <!-- ---------- ILHA ---------- -->
+      <section class="page" id="page-island" hidden>
+        <header class="page-head">
+          <h1 data-i18n="pageIsland">Ilha</h1>
+          <label class="switch switch-lg" data-opt="islandOn" data-kw="mostrar ilha ligar desligar"><input id="islandOn" type="checkbox" aria-label="Mostrar a ilha no topo da tela" data-i18n-aria="islandToggle"><span></span></label>
+        </header>
+        <p class="page-sub" id="islandSub" data-i18n="islandHint">Passe o mouse para ver a música tocando e a água; os avisos do Volum aparecem nela</p>
+
+        <!-- Prévia ao vivo dentro do cartão de destaque: reage a formato, posição, abrir, quando mostrar e visual -->
+        <div class="spot preview" id="islandPreview">
+          <div class="spot-info">
+            <span class="spot-label" data-i18n="pvLabel">Prévia ao vivo</span>
+            <b class="big" id="spotClock">--:--</b>
+            <span class="spot-sub" id="pvSummary"></span>
+          </div>
+          <div class="pv-desk" id="pvDesk">
+            <div class="pv-window" aria-hidden="true"><i></i><i></i><i></i></div>
+            <div class="pv-island" id="pvIsland" tabindex="0" role="button" data-i18n-aria="pvLabel" aria-label="Prévia">
+              <div class="pv-mini"><span class="pv-cover"></span><span class="pv-batt"></span><b class="pv-clock" id="pvClock">--:--</b><span class="pv-wx"></span><span class="pv-wave"><i></i><i></i><i></i><i></i><i></i></span></div>
+              <div class="pv-full">
+                <div class="pv-player"><span class="pv-cover lg"></span><div class="pv-track"><b>Noites de Verão</b><span>Lua Azul</span><i class="pv-bar"><i></i></i></div></div>
+                <div class="pv-nav" id="pvNav"></div>
+              </div>
+            </div>
+            <div class="pv-line"></div>
+            <div class="pv-taskbar" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          </div>
+          <div class="pv-side">
+            <div class="segmented two seg-sm" id="pvSeg" role="radiogroup" aria-label="Prévia">
+              <button data-value="closed" role="radio" aria-checked="true" data-i18n="pvClosed">Fechada</button>
+              <button data-value="open" role="radio" aria-checked="false" data-i18n="pvOpen">Aberta</button>
+            </div>
+            <small class="pv-hint" id="pvHint"></small>
+          </div>
+          <div class="pv-off" id="pvOff"><span data-i18n="islandOffTitle">A ilha está desligada</span><button class="btn" id="pvTurnOn" data-i18n="turnOn">Ligar</button></div>
+        </div>
+
+        <!-- Lugar -->
+        <div class="tab-panel" data-panel="place">
+          <div class="box">
+            <div class="setting-row" data-opt="islandStyle" data-kw="formato notch grudada flutuante">
+              <span class="setting-text" data-i18n="islandStyle">Formato</span>
+              <div class="segmented two" id="islandStyleSeg" role="radiogroup" aria-label="Formato" data-i18n-aria="islandStyle">
+                <button data-value="notch" role="radio" aria-checked="true" data-i18n="islandNotch">Grudada no topo</button>
+                <button data-value="float" role="radio" aria-checked="false" data-i18n="islandFloat">Flutuante</button>
+              </div>
+            </div>
+            <div class="setting-row" data-opt="posH" data-kw="posição esquerda centro direita">
+              <span class="setting-text" data-i18n="islandPos">Posição</span>
+              <div class="segmented" id="posHSeg" role="radiogroup" aria-label="Posição" data-i18n-aria="islandPos">
+                <button data-value="left" role="radio" aria-checked="false" data-i18n="posLeft">Esquerda</button>
+                <button data-value="center" role="radio" aria-checked="true" data-i18n="posCenter">Centro</button>
+                <button data-value="right" role="radio" aria-checked="false" data-i18n="posRight">Direita</button>
+              </div>
+            </div>
+            <div class="setting-row" data-opt="posV" data-kw="em cima embaixo barra de tarefas">
+              <span class="setting-text"><span data-i18n="posVLabel">Altura</span><small id="posNote" data-i18n="posBottomNote" hidden>Embaixo, a ilha fica logo acima da barra de tarefas e usa o formato flutuante</small></span>
+              <div class="segmented two" id="posVSeg" role="radiogroup" aria-label="Posição" data-i18n-aria="islandPos">
+                <button data-value="top" role="radio" aria-checked="true" data-i18n="posTop">Em cima</button>
+                <button data-value="bottom" role="radio" aria-checked="false" data-i18n="posBottom">Embaixo</button>
+              </div>
+            </div>
+            <!-- Monitor da ilha: um botão por monitor (só aparece com mais de um) -->
+            <div class="setting-row" id="monitorRow" data-opt="monitor" data-kw="monitor tela" hidden>
+              <span class="setting-text" data-i18n="islandMonitor">Monitor</span>
+              <div class="segmented dyn" id="monitorSeg" role="radiogroup" aria-label="Monitor" data-i18n-aria="islandMonitor"></div>
+            </div>
+            <div class="setting-row" data-opt="otherScreen" data-kw="tela cheia jogo vídeo outro monitor">
+              <span class="setting-text"><span data-i18n="otherScreen">Outro monitor em tela cheia</span><small data-i18n="otherScreenHint">Com um jogo ou vídeo em tela cheia no monitor principal, a ilha vai para o outro monitor</small></span>
+              <label class="switch"><input id="otherScreenOn" type="checkbox" checked><span></span></label>
             </div>
           </div>
-          <div class="stepper-row">
-            <span data-i18n="waterSound">Tocar som no aviso</span>
-            <label class="switch">
-              <input id="waterSound" type="checkbox" checked>
-              <span></span>
-            </label>
+          <p class="page-note" data-i18n="islandNote"></p>
+        </div>
+
+        <!-- Comportamento -->
+        <div class="tab-panel" data-panel="behavior" hidden>
+          <div class="box">
+            <div class="setting-row stack" data-opt="showMode" data-kw="quando mostrar sempre parada avisos oled esconder">
+              <span class="setting-text" data-i18n="showLabel">Quando mostrar a ilha</span>
+              <div class="choices" id="showSeg" role="radiogroup" aria-label="Quando mostrar a ilha" data-i18n-aria="showLabel">
+                <button data-value="always" role="radio" aria-checked="true"><b data-i18n="showAlways">Sempre</b><small data-i18n="showAlwaysHint"></small></button>
+                <button data-value="idle" role="radio" aria-checked="false"><b data-i18n="showIdle">Esconder quando parada</b><small data-i18n="showIdleHint"></small></button>
+                <button data-value="events" role="radio" aria-checked="false"><b data-i18n="showEvents">Só com avisos</b><small data-i18n="showEventsHint"></small></button>
+              </div>
+            </div>
+            <div id="autoHideOptions" class="setting-row" data-opt="autoHideSec" data-kw="esconder depois segundos" hidden>
+              <span class="setting-text" id="autoHideAfterLabel" data-i18n="autoHideAfter">Esconder depois de</span>
+              <div class="stepper fstep" data-key="autoHideSec" data-unit="sec"><button data-step="-1" aria-label="−">−</button><output></output><button data-step="1" aria-label="+">+</button></div>
+            </div>
+          </div>
+          <div class="box">
+            <div class="setting-row" data-opt="openMode" data-kw="abrir passar mouse clicar clique">
+              <span class="setting-text"><span data-i18n="openLabel">Abrir a ilha</span><small id="openClickNote" data-i18n="openClickHint" hidden></small></span>
+              <div class="segmented two" id="openSeg" role="radiogroup" aria-label="Abrir a ilha" data-i18n-aria="openLabel">
+                <button data-value="hover" role="radio" aria-checked="true" data-i18n="openHover">Passar o mouse</button>
+                <button data-value="click" role="radio" aria-checked="false" data-i18n="openClick">Clicar</button>
+              </div>
+            </div>
+            <div id="hoverOptions" class="setting-row" data-opt="hoverMs" data-kw="esperar abrir demora mouse">
+              <span class="setting-text" data-i18n="hoverWait">Esperar antes de abrir</span>
+              <div class="stepper fstep" data-key="hoverMs" data-unit="ms"><button data-step="-1" aria-label="−">−</button><output></output><button data-step="1" aria-label="+">+</button></div>
+            </div>
+            <div class="setting-row" data-opt="islandHotkeyLink" data-kw="atalho ilha">
+              <span class="setting-text" data-i18n="islandHotkey">Atalho da ilha</span>
+              <button class="link-btn" data-go="general" data-flash="islandHotkey"><span id="islandHotkeyLink"></span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5 15 12l-5.5 5.5"/></svg></button>
+            </div>
+          </div>
+          <div class="box">
+            <div class="setting-row" data-opt="tuck" data-kw="sair da frente janela abas navegador">
+              <span class="setting-text"><span data-i18n="islandTuck">Sair da frente dos apps</span><small data-i18n="islandTuckHint">Quando uma janela chega no topo da tela (navegador, Figma...), a ilha some para não cobrir abas e menus. Desligado, ela fica sempre à vista</small></span>
+              <label class="switch"><input id="tuckOn" type="checkbox" checked><span></span></label>
+            </div>
+            <div class="setting-row nested" id="tuckLineRow" data-opt="tuckLine" data-kw="tracinho risquinho linha">
+              <span class="setting-text"><span data-i18n="islandTuckLine">Deixar um tracinho no topo</span><small data-i18n="islandTuckLineHint">Em vez de sumir de vez, a ilha vira um tracinho que só abre com o mouse parado em cima dele por 3 segundos. Passar o mouse pelas abas não abre nada</small></span>
+              <label class="switch"><input id="tuckLineOn" type="checkbox"><span></span></label>
+            </div>
           </div>
         </div>
-      </div>
-      <div class="btn-row">
-        <button class="btn" id="waterTest" data-i18n="waterTest">Testar aviso</button>
-      </div>
-      <p class="page-note" id="waterToday"></p>
-    </section>
 
-    <!-- Agenda: endereço iCal do Google Agenda ou do Outlook (avisos na ilha) -->
-    <section class="page" id="page-agenda" hidden>
-      <h1 data-i18n="calTitle">Agenda</h1>
-      <div class="group">
-        <div class="setting-row">
-          <span class="setting-text">
-            <span data-i18n="calField">Endereço da agenda (iCal)</span>
-            <small data-i18n="calHint">Cole o endereço iCal (.ics) da sua agenda. No Google Agenda: Configurações → sua agenda → "Endereço secreto no formato iCal". A ilha avisa 10 min antes de cada compromisso</small>
-          </span>
-        </div>
-        <div class="cal-row">
-          <input id="calUrl" class="text-input" type="url" spellcheck="false" autocomplete="off" placeholder="https://calendar.google.com/calendar/ical/...basic.ics">
-          <button class="btn" id="calSave" data-i18n="calSave">Salvar</button>
-        </div>
-        <small class="cal-status" id="calStatus"></small>
-      </div>
-
-      <p class="page-note needs-island" data-i18n="needsIsland"></p>
-    </section>
-
-    <!-- Clima: a pessoa digita a cidade (página na ilha) -->
-    <section class="page" id="page-weather" hidden>
-      <h1 data-i18n="wxTitle">Clima</h1>
-      <div class="group">
-        <div class="setting-row">
-          <span class="setting-text">
-            <span data-i18n="wxField">Sua cidade</span>
-            <small data-i18n="wxHint">Digite a sua cidade para ver o clima e as próximas horas na ilha. Deixe vazio para desligar</small>
-          </span>
-        </div>
-        <div class="cal-row">
-          <input id="wxCity" class="text-input" type="text" spellcheck="false" autocomplete="off" data-i18n-placeholder="wxPlaceholder" placeholder="Ex.: São Paulo">
-          <button class="btn" id="wxSave" data-i18n="calSave">Salvar</button>
-        </div>
-        <small class="cal-status" id="wxStatus"></small>
-      </div>
-
-      <!-- O que aparece na ilha fechada e a unidade da temperatura -->
-      <div class="group">
-        <div class="label" data-i18n="wxShowLabel">Na ilha fechada</div>
-        <div class="segmented" id="wxShowSeg" role="radiogroup" aria-label="Na ilha fechada" data-i18n-aria="wxShowLabel">
-          <button data-value="both" role="radio" aria-checked="true" data-i18n="wxShowBoth">Ícone e temperatura</button>
-          <button data-value="icon" role="radio" aria-checked="false" data-i18n="wxShowIcon">Só o ícone</button>
-          <button data-value="off" role="radio" aria-checked="false" data-i18n="wxShowOff">Nada</button>
-        </div>
-        <div class="label label-gap" data-i18n="wxUnitLabel">Unidade</div>
-        <div class="segmented" id="wxUnitSeg" role="radiogroup" aria-label="Unidade" data-i18n-aria="wxUnitLabel">
-          <button data-value="auto" role="radio" aria-checked="true" data-i18n="wxUnitAuto">Automática</button>
-          <button data-value="c" role="radio" aria-checked="false">Celsius (°C)</button>
-          <button data-value="f" role="radio" aria-checked="false">Fahrenheit (°F)</button>
-        </div>
-      </div>
-
-      <p class="page-note needs-island" data-i18n="needsIsland"></p>
-    </section>
-
-    <!-- Apoiar o Volum (o coração do mixer abre aqui) -->
-    <section class="page" id="page-support" hidden>
-      <h1 data-i18n="pageSupport">Apoiar</h1>
-      <!-- Apoiar o Volum: no Brasil, Pix copia e cola (o C# copia o código); de fora, Ko-fi -->
-      <div class="group">
-        <div class="setting-row">
-          <span class="setting-text">
-            <span data-i18n="supportTitle">Apoiar o Volum ♥</span>
-            <small data-i18n="supportText">O Volum é grátis e vai continuar grátis. Se ele te ajuda, qualquer valor faz diferença.</small>
-          </span>
-        </div>
-        <!-- QR do Pix (só no Brasil): escaneia com o app do banco -->
-        <div class="pix-qr" id="pixQr" hidden>
-          <img src="pix-qr.svg" width="132" height="132" alt="Pix">
-          <small data-i18n="supportQrHint">Abra o app do seu banco, vá em Pix → Pagar com QR Code e aponte a câmera. Você escolhe o valor.</small>
-        </div>
-        <div class="btn-row">
-          <button class="btn primary" id="pixBtn" data-i18n="supportPix" hidden>Copiar código Pix</button>
-          <button class="btn" id="kofiBtn" data-i18n="supportKofi">Apoiar pelo Ko-fi</button>
-        </div>
-        <small class="cal-status" id="pixHint" data-i18n="supportPixHint" hidden>Depois, no app do seu banco: Pix → Pix Copia e Cola, cole o código e escolha o valor.</small>
-      </div>
-
-    </section>
-
-    <!-- Sobre: versão, links e as novidades -->
-    <section class="page" id="page-about" hidden>
-      <h1 data-i18n="pageAbout">Sobre</h1>
-      <div class="group about">
-        <div class="about-head">
-          <svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15.5" fill="#090909" stroke="#fff" stroke-opacity=".27"/><g stroke="#fff" stroke-width="2.5" stroke-linecap="round"><line x1="9" y1="7" x2="9" y2="25"/><line x1="16" y1="7" x2="16" y2="25"/><line x1="23" y1="7" x2="23" y2="25"/></g><g fill="#fff"><circle cx="9" cy="20" r="3.5"/><circle cx="16" cy="11" r="3.5"/><circle cx="23" cy="17" r="3.5"/></g></svg>
-          <div>
-            <div class="about-name">Volum</div>
-            <div class="about-version" id="aboutVersion"></div>
+        <!-- Avisos -->
+        <div class="tab-panel" data-panel="alerts" hidden>
+          <div class="box">
+            <div class="setting-row" data-opt="osd" data-kw="indicadores caps lock num volume brilho mídia windows">
+              <span class="setting-text"><span data-i18n="osdToggle">Indicadores na ilha</span><small data-i18n="osdHint">Mostra rapidinho Caps Lock, Num Lock, o volume e o microfone mudo</small></span>
+              <label class="switch"><input id="osdOn" type="checkbox" checked><span></span></label>
+            </div>
+            <div class="setting-row stack" data-opt="osdKinds" data-kw="caps lock num lock volume brilho mídia carregador saída áudio câmera microfone aparelhos">
+              <span class="setting-text" data-i18n="osdGroup">Avisos na ilha</span>
+              <div class="kinds" id="osdKinds">
+                <label class="kind"><input type="checkbox" data-kind="caps"><span data-i18n="osdkCaps">Caps Lock</span></label>
+                <label class="kind"><input type="checkbox" data-kind="num"><span data-i18n="osdkNum">Num Lock</span></label>
+                <label class="kind"><input type="checkbox" data-kind="volume"><span data-i18n="osdkVolume">Volume</span></label>
+                <label class="kind"><input type="checkbox" data-kind="brightness"><span data-i18n="osdkBright">Brilho</span></label>
+                <label class="kind"><input type="checkbox" data-kind="media"><span data-i18n="osdkMedia">Teclas de mídia</span></label>
+                <label class="kind"><input type="checkbox" data-kind="charger"><span data-i18n="osdkCharger">Carregador</span></label>
+                <label class="kind"><input type="checkbox" data-kind="audioOut"><span data-i18n="osdkAudioOut">Saída de áudio</span></label>
+                <label class="kind"><input type="checkbox" data-kind="privacy"><span data-i18n="osdkPrivacy">Câmera e microfone</span></label>
+                <label class="kind"><input type="checkbox" data-kind="devices"><span data-i18n="osdkDevices">Aparelhos sem fio</span></label>
+              </div>
+              <small class="note" id="osdOffNote" data-i18n="osdOffNote" hidden></small>
+            </div>
+          </div>
+          <div class="box">
+            <div class="setting-row" data-opt="scrollSound" data-kw="som tique rodinha volume">
+              <span class="setting-text"><span data-i18n="scrollSound">Som ao mudar o volume pela ilha</span><small data-i18n="scrollSoundHint">Um tique a cada passo da rodinha do mouse em cima da ilha</small></span>
+              <label class="switch"><input id="scrollSoundOn" type="checkbox" checked><span></span></label>
+            </div>
+            <!-- Notificações dos outros apps (só na versão da Store: o Windows exige) -->
+            <div class="setting-row" data-opt="appNotes" data-kw="notificações whatsapp discord email store">
+              <span class="setting-text"><span data-i18n="appNotesToggle">Notificações dos apps</span><small id="appNotesHint" data-i18n="appNotesHint">WhatsApp, Discord, e-mail... aparecem na ilha. Ligue o "Não incomodar" do Windows para elas aparecerem só aqui</small></span>
+              <label class="switch"><input id="appNotesOn" type="checkbox"><span></span></label>
+            </div>
           </div>
         </div>
-        <div class="upd-row">
-          <button class="btn" id="updBtn" data-i18n="updCheck">Procurar atualização</button>
-          <span class="upd-status" id="updStatus" aria-live="polite"></span>
-        </div>
-        <p class="about-text" data-i18n="aboutText"></p>
-        <div class="btn-row">
-          <button class="btn primary" id="siteBtn" data-i18n="site">Site do Volum</button>
-          <button class="btn" id="feedbackBtn" data-i18n="feedback">Sugestões e bugs</button>
-          <button class="btn" id="githubBtn" data-i18n="github">Código no GitHub</button>
-        </div>
-      </div>
 
-      <div class="group">
-        <div class="label label-gap" data-i18n="newsAgain">O que tem de novo</div>
+        <!-- Visual -->
+        <div class="tab-panel" data-panel="look" hidden>
+          <div class="box">
+            <div class="setting-row" data-opt="navIcons" data-kw="ícones bolinhas páginas">
+              <span class="setting-text"><span data-i18n="navIcons">Páginas com ícones</span><small data-i18n="navIconsHint">Na ilha aberta, ícones no lugar das bolinhas para ver e escolher a página</small></span>
+              <label class="switch"><input id="navIconsOn" type="checkbox" checked><span></span></label>
+            </div>
+            <div class="setting-row" data-opt="hideWave" data-kw="onda som visual limpo">
+              <span class="setting-text" data-i18n="hideWave">Esconder a onda do som</span>
+              <label class="switch"><input id="hideWaveOn" type="checkbox"><span></span></label>
+            </div>
+            <div class="setting-row" data-opt="hideBattery" data-kw="bateria notebook">
+              <span class="setting-text" data-i18n="hideBattery">Esconder a bateria do notebook</span>
+              <label class="switch"><input id="hideBatteryOn" type="checkbox"><span></span></label>
+            </div>
+            <div class="setting-row" data-opt="hideClock" data-kw="hora relógio música capa">
+              <span class="setting-text"><span data-i18n="hideClockPlaying">Esconder a hora quando toca música</span><small data-i18n="hideClockHint">Com música tocando, a ilha fechada mostra só a capa e o que está do lado</small></span>
+              <label class="switch"><input id="hideClockOn" type="checkbox"><span></span></label>
+            </div>
+          </div>
+          <p class="page-note"><span data-i18n="lookToThemes">Cores e enfeites da ilha ficam em</span> <button class="text-link" data-go="appearance" data-i18n="pageAppearance">Aparência</button></p>
+        </div>
+
+        <!-- Páginas da ilha -->
+        <div class="tab-panel" data-panel="pages" hidden>
+          <p class="page-note top" data-i18n="pagesIntro">O que aparece quando a ilha abre. As de Bem-estar e Conexões se ajustam lá.</p>
+          <div class="box list" id="islandPages">
+            <div class="setting-row" data-opt="todo" data-kw="tarefas lista todo">
+              <span class="setting-text"><span data-i18n="todoOn">Lista de tarefas</span><small data-i18n="todoOnHint">Uma página na ilha para anotar tarefas rápidas e riscar o que já fez</small></span>
+              <label class="switch"><input id="todoOn" type="checkbox" checked><span></span></label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- MIXER ---------- -->
+      <section class="page" id="page-mixer" hidden>
+        <header class="page-head"><h1 data-i18n="pageMixer">Mixer</h1></header>
+        <p class="page-sub" data-i18n="subMixer">A ordem, o volume e as linhas que aparecem no mixer</p>
+        <div class="spot mixer-spot">
+          <div class="spot-top"><span class="spot-label" data-i18n="mixerNow">Volume geral agora</span></div>
+          <div class="mixer-body">
+            <div class="spot-num">
+              <b class="big"><span id="spotMaster">—</span><small>%</small></b>
+              <span class="spot-sub" id="spotMixerSub"></span>
+              <button class="btn dark" id="mixerReset" data-opt="mixerReset" data-kw="ordem restaurar linhas padrão" data-i18n="mixerReset">Restaurar ordem</button>
+            </div>
+            <div class="mx-bars" id="mxBars" role="list"></div>
+          </div>
+          <small class="spot-hint" data-i18n="mixerBarsHint">Arraste a barra para mudar o volume e o ícone para mudar a ordem. Botão direito numa linha esconde.</small>
+        </div>
+        <div class="box">
+          <div class="setting-row stack" data-opt="mixerHidden" data-kw="linhas ocultas escondidas mostrar">
+            <span class="setting-text" data-i18n="mixerHidden">Linhas ocultas</span>
+            <ul class="hidden-rows" id="hiddenRows"></ul>
+            <p class="hidden-empty" id="hiddenEmpty"><span class="spot-mascot xs" id="hiddenMascot" aria-hidden="true"></span><span data-i18n="mixerNoneHidden">Nenhuma linha oculta</span></p>
+          </div>
+          <div class="setting-row" data-opt="hotkeyLink" data-kw="atalho mixer">
+            <span class="setting-text" data-i18n="hotkey">Atalho para abrir</span>
+            <button class="link-btn" data-go="general" data-flash="hotkey"><span id="hotkeyLink"></span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5 15 12l-5.5 5.5"/></svg></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- BEM-ESTAR ---------- -->
+      <section class="page" id="page-wellbeing" hidden>
+        <header class="page-head"><h1 data-i18n="pageWellbeing">Bem-estar</h1></header>
+        <p class="page-sub" id="sub-wellbeing"></p>
+        <p class="needs-island" data-i18n="needsIsland"></p>
+
+        <div class="spot water-spot">
+          <div class="spot-top"><span class="spot-label" data-i18n="water">Água hoje</span><span class="spot-pill"><i class="blue"></i><span id="waterNext"></span></span></div>
+          <div class="spot-body">
+            <div class="spot-num"><b class="big" id="spotWater">—</b><span class="spot-sub" id="spotWaterSub"></span>
+              <div class="spot-actions"><button class="btn white" id="cupAdd"></button><button class="btn dark" id="cupMinus" data-i18n-aria="waterMinus" aria-label="−">−</button></div></div>
+            <div class="glass-wrap"><span class="spot-mascot" id="waterMascot" aria-hidden="true"></span><div class="cups" id="cups" aria-hidden="true"></div></div>
+          </div>
+        </div>
+
+        <article class="box feature" id="feat-pomodoro" data-block="pomodoro">
+          <div class="feat-head setting-row" data-opt="pomodoro" data-kw="pomodoro foco timer pausa">
+            <span class="feat-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.8v3.9l2.5 1.6M9.5 2.8h5"/></svg></span>
+            <span class="setting-text"><span data-i18n="pomoToggle">Pomodoro na ilha</span><small data-i18n="pomoHint">Foco e pausas com a contagem na ilha</small></span>
+            <label class="switch"><input id="pomoOn" type="checkbox"><span></span></label>
+          </div>
+          <div id="pomoOptions" class="feat-body" hidden>
+            <div class="setting-row" data-opt="focusMin" data-kw="foco minutos"><span class="setting-text" data-i18n="pomoFocus">Foco</span>
+              <div class="stepper fstep" data-key="focusMin" data-unit="min"><button data-step="-1" aria-label="−">−</button><output></output><button data-step="1" aria-label="+">+</button></div></div>
+            <div class="setting-row" data-opt="shortMin" data-kw="pausa curta"><span class="setting-text" data-i18n="pomoShort">Pausa curta</span>
+              <div class="stepper fstep" data-key="shortMin" data-unit="min"><button data-step="-1" aria-label="−">−</button><output></output><button data-step="1" aria-label="+">+</button></div></div>
+            <details class="more"><summary><span data-i18n="moreOptions">Mais opções</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10l4 4 4-4"/></svg></summary>
+              <div class="setting-row" data-opt="longMin" data-kw="pausa longa"><span class="setting-text" data-i18n="pomoLong">Pausa longa</span>
+                <div class="stepper fstep" data-key="longMin" data-unit="min"><button data-step="-1" aria-label="−">−</button><output></output><button data-step="1" aria-label="+">+</button></div></div>
+              <div class="setting-row" data-opt="every" data-kw="pausa longa a cada ciclos"><span class="setting-text" data-i18n="pomoEvery">Pausa longa a cada</span>
+                <div class="stepper fstep" data-key="every" data-unit="cycles"><button data-step="-1" aria-label="−">−</button><output></output><button data-step="1" aria-label="+">+</button></div></div>
+              <!-- Ao trocar, o som toca para a pessoa ouvir -->
+              <div class="setting-row" data-opt="pomoSound" data-kw="som fim sininho"><span class="setting-text" data-i18n="pomoSound">Som do fim</span>
+                <div class="stepper fstep" data-key="pomoSound" data-unit="sound"><button data-step="-1" aria-label="−">−</button><output></output><button data-step="1" aria-label="+">+</button></div></div>
+            </details>
+          </div>
+        </article>
+
+        <article class="box feature" id="feat-water" data-block="water">
+          <div class="feat-head setting-row" data-opt="water" data-kw="água beber lembrete copo hidratação">
+            <span class="feat-ico water"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2c3.6 4.3 6.2 7.6 6.2 10.9a6.2 6.2 0 0 1-12.4 0C5.8 10.8 8.4 7.5 12 3.2z"/></svg></span>
+            <span class="setting-text"><span data-i18n="waterReminder">Lembrete de água</span><small data-i18n="waterHint">Avisa de tempos em tempos e conta o que você bebeu</small></span>
+            <label class="switch"><input id="waterOn" type="checkbox"><span></span></label>
+          </div>
+          <div id="waterOptions" class="feat-body" hidden>
+            <div class="setting-row" data-opt="waterGoal" data-kw="meta litros dia"><span class="setting-text" data-i18n="waterGoal">Meta por dia</span>
+              <div class="stepper" data-field="goalMl"><button data-step="-1" aria-label="−">−</button><output></output><button data-step="1" aria-label="+">+</button></div></div>
+            <div class="setting-row" data-opt="waterEvery" data-kw="lembrar intervalo minutos"><span class="setting-text" data-i18n="waterEvery">Lembrar a cada</span>
+              <!-- Livre: digite os minutos (5 a 480) ou use − / + de 5 em 5 -->
+              <div class="stepper stepper-free" data-field="intervalMin"><button data-step="-1" aria-label="−">−</button><label class="free"><input id="waterEvery" type="number" min="5" max="480" step="5" inputmode="numeric"><span>min</span></label><button data-step="1" aria-label="+">+</button></div></div>
+            <details class="more"><summary><span data-i18n="moreOptions">Mais opções</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10l4 4 4-4"/></svg></summary>
+              <div class="setting-row" data-opt="waterCup" data-kw="copo tamanho ml"><span class="setting-text" data-i18n="waterCup">Tamanho do copo</span>
+                <div class="stepper" data-field="cupMl"><button data-step="-1" aria-label="−">−</button><output></output><button data-step="1" aria-label="+">+</button></div></div>
+              <div class="setting-row" data-opt="waterSound" data-kw="som aviso"><span class="setting-text" data-i18n="waterSound">Tocar som no aviso</span>
+                <label class="switch"><input id="waterSound" type="checkbox" checked><span></span></label></div>
+            </details>
+          </div>
+          <div class="setting-row" data-opt="waterTest" data-kw="testar aviso água">
+            <span class="setting-text"><small id="waterToday"></small></span>
+            <button class="btn" id="waterTest" data-i18n="waterTest">Testar aviso</button>
+          </div>
+        </article>
+
+        <article class="box feature" id="feat-standup" data-block="standup">
+          <div class="feat-head setting-row" data-opt="standUp" data-kw="levantar sentado alongar">
+            <span class="feat-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="4.5" r="1.8"/><path d="M9 21l3-6 2.5 2.5V21M12 15l-1.5-5 3.5-2 2.5 3 2.5 1M10.5 10l-3 1.5-1 3"/></svg></span>
+            <span class="setting-text"><span data-i18n="standToggle">Lembrete para levantar</span><small data-i18n="standHint">Avisa pela ilha depois de um tempo sentado</small></span>
+            <label class="switch"><input id="standOn" type="checkbox"><span></span></label>
+          </div>
+          <div id="standOptions" class="feat-body" hidden>
+            <div class="setting-row" data-opt="standMin" data-kw="avisar depois tempo"><span class="setting-text" data-i18n="standEvery">Avisar depois de</span>
+              <div class="stepper fstep" data-key="standMin" data-unit="time"><button data-step="-1" aria-label="−">−</button><output></output><button data-step="1" aria-label="+">+</button></div></div>
+            <div class="setting-row" data-opt="standTest" data-kw="testar levantar"><span class="setting-text"></span>
+              <button class="btn" id="standTest" data-i18n="standTest">Testar aviso de levantar</button></div>
+          </div>
+        </article>
+      </section>
+
+      <!-- ---------- CONEXÕES ---------- -->
+      <section class="page" id="page-connections" hidden>
+        <header class="page-head"><h1 data-i18n="pageConnections">Conexões</h1></header>
+        <p class="page-sub" id="sub-connections"></p>
+        <p class="needs-island" data-i18n="needsIsland"></p>
+
+        <div class="spot spot-compact">
+          <div class="spot-body">
+            <div class="spot-num"><span class="spot-label" data-i18n="spotConnLabel">Conectados</span><b class="big"><span id="spotConn">0</span><small id="spotConnOf"></small></b></div>
+            <div class="conn-list" id="connList"></div>
+          </div>
+        </div>
+
+        <!-- Agenda: endereço iCal do Google Agenda ou do Outlook (avisos na ilha) -->
+        <article class="box feature" id="feat-agenda" data-block="agenda">
+          <div class="feat-head setting-row" data-opt="agenda" data-kw="agenda calendário google outlook ical">
+            <span class="feat-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>
+            <span class="setting-text"><span data-i18n="calField">Endereço da agenda (iCal)</span><small data-i18n="calShort">Seus próximos compromissos na ilha, com aviso 10 min antes</small></span>
+          </div>
+          <div class="feat-body">
+            <div class="setting-row stack">
+              <div class="cal-row">
+                <input id="calUrl" class="text-input" type="url" spellcheck="false" autocomplete="off" placeholder="https://calendar.google.com/calendar/ical/...basic.ics">
+                <button class="btn" id="calSave" data-i18n="calSave">Salvar</button>
+              </div>
+              <small class="cal-status" id="calStatus"></small>
+              <details class="more inline"><summary><span data-i18n="calHow">Onde acho esse endereço?</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10l4 4 4-4"/></svg></summary>
+                <p class="note" data-i18n="calHint">Cole o endereço iCal (.ics) da sua agenda.</p></details>
+            </div>
+          </div>
+        </article>
+
+        <!-- Clima: a pessoa digita a cidade (página na ilha) -->
+        <article class="box feature" id="feat-weather" data-block="weather">
+          <div class="feat-head setting-row" data-opt="weather" data-kw="clima tempo cidade temperatura">
+            <span class="feat-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 19h10.2a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.2 12.2 3.4 3.4 0 0 0 7.2 19z"/></svg></span>
+            <span class="setting-text"><span data-i18n="wxField">Sua cidade</span><small data-i18n="wxHint">Digite a sua cidade para ver o clima e as próximas horas na ilha. Deixe vazio para desligar</small></span>
+          </div>
+          <div class="feat-body">
+            <div class="setting-row stack">
+              <div class="cal-row">
+                <input id="wxCity" class="text-input" type="text" spellcheck="false" autocomplete="off" data-i18n-placeholder="wxPlaceholder" placeholder="Ex.: São Paulo">
+                <button class="btn" id="wxSave" data-i18n="calSave">Salvar</button>
+              </div>
+              <small class="cal-status" id="wxStatus"></small>
+            </div>
+            <!-- O que aparece na ilha fechada e a unidade da temperatura -->
+            <div class="setting-row" data-opt="wxShow" data-kw="ilha fechada ícone temperatura">
+              <span class="setting-text" data-i18n="wxShowLabel">Na ilha fechada</span>
+              <div class="segmented" id="wxShowSeg" role="radiogroup" aria-label="Na ilha fechada" data-i18n-aria="wxShowLabel">
+                <button data-value="both" role="radio" aria-checked="true" data-i18n="wxShowBoth">Ícone e temperatura</button>
+                <button data-value="icon" role="radio" aria-checked="false" data-i18n="wxShowIcon">Só o ícone</button>
+                <button data-value="off" role="radio" aria-checked="false" data-i18n="wxShowOff">Nada</button>
+              </div>
+            </div>
+            <div class="setting-row" data-opt="wxUnit" data-kw="unidade celsius fahrenheit">
+              <span class="setting-text" data-i18n="wxUnitLabel">Unidade</span>
+              <div class="segmented" id="wxUnitSeg" role="radiogroup" aria-label="Unidade" data-i18n-aria="wxUnitLabel">
+                <button data-value="auto" role="radio" aria-checked="true" data-i18n="wxUnitAuto">Automática</button>
+                <button data-value="c" role="radio" aria-checked="false">°C</button>
+                <button data-value="f" role="radio" aria-checked="false">°F</button>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="box feature" id="feat-devices" data-block="devices">
+          <div class="feat-head setting-row" data-opt="devices" data-kw="bateria aparelhos fone mouse teclado bluetooth sem fio receptor">
+            <span class="feat-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 15v-3a7.5 7.5 0 0 1 15 0v3"/><rect x="4" y="14" width="4" height="6.5" rx="1.6"/><rect x="16" y="14" width="4" height="6.5" rx="1.6"/></svg></span>
+            <span class="setting-text"><span><span data-i18n="devicesOn">Bateria dos aparelhos</span> <em class="beta" data-i18n="newsBeta">Beta</em></span><small data-i18n="devicesOnHint">Fone, mouse, teclado e caixinha sem fio: a bateria numa página da ilha e um aviso quando estiver fraca</small></span>
+            <label class="switch"><input id="devicesOn" type="checkbox" checked><span></span></label>
+          </div>
+          <div class="feat-body">
+            <div class="setting-row dev-diag" id="devDiagRow" data-opt="devDiag" data-kw="diagnóstico aparelho não aparece copiar">
+              <span class="setting-text"><small data-i18n="devDiagHint">Seu aparelho sem fio não aparece? Copie o diagnóstico e mande pelo balão de sugestões: assim a gente adiciona a marca dele</small><span class="upd-status" id="devDiagStatus" aria-live="polite"></span></span>
+              <button class="btn" id="devDiag" data-i18n="devDiag">Copiar diagnóstico</button>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- ---------- APARÊNCIA ---------- -->
+      <section class="page" id="page-appearance" hidden>
+        <header class="page-head"><h1 data-i18n="pageAppearance">Aparência</h1></header>
+        <p class="page-sub" id="sub-appearance"></p>
+        <div class="box">
+          <div class="setting-row" data-opt="theme" data-kw="tema escuro claro sistema">
+            <span class="setting-text" data-i18n="theme">Tema</span>
+            <div class="segmented" id="themeSeg" role="radiogroup" aria-label="Tema" data-i18n-aria="theme">
+              <button data-value="system" role="radio" aria-checked="true" data-i18n="system">Sistema</button>
+              <button data-value="dark"   role="radio" aria-checked="false" data-i18n="dark">Escuro</button>
+              <button data-value="light"  role="radio" aria-checked="false" data-i18n="light">Claro</button>
+            </div>
+          </div>
+        </div>
+        <div class="spot spot-compact" data-opt="skins" data-kw="temas skin vidro miami natal neve">
+          <div class="spot-body">
+            <div class="spot-num"><span class="spot-label" data-i18n="pageThemes">Temas</span><b class="big" id="spotSkins">8</b><span class="spot-sub" id="spotSkinSub"></span></div>
+            <div class="skin-strip" id="skinStrip"></div>
+          </div>
+        </div>
+        <div class="toolbar">
+          <b data-i18n="allThemes">Todos os temas</b><span class="toolbar-sub" data-i18n="themesHint">Mudam o visual da ilha e do mixer.</span>
+          <button class="icon-pill" id="densityBtn" aria-pressed="false" data-i18n-title="density" title="Densidade"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v6M9.5 7 12 9.5 14.5 7M12 20.5v-6M9.5 17l2.5-2.5 2.5 2.5M4 12h16"/></svg></button>
+          <div class="segmented two seg-sm" id="skinView" role="radiogroup" aria-label="Ver como">
+            <button data-value="cards" role="radio" aria-checked="true" data-i18n="viewCards">Cartões</button>
+            <button data-value="list" role="radio" aria-checked="false" data-i18n="viewList">Lista</button>
+          </div>
+        </div>
+        <div class="skins" id="skinList" role="radiogroup" aria-label="Temas" data-i18n-aria="pageThemes"></div>
+        <!-- Pesquisa sobre os temas: abre a página no site (o C# leva a versão, o tema e o idioma) -->
+        <div class="survey-card" data-opt="survey" data-kw="pesquisa opinião temas">
+          <div><b data-i18n="surveyTitle">O que você está achando dos temas?</b><span data-i18n="surveyText">Conta do que gostou, o que mudaria e o que quer ver. Leva 2 minutos.</span></div>
+          <button class="btn" id="surveyBtn" data-i18n="surveyBtn">Dar minha opinião</button>
+        </div>
+        <!-- Ícone da bandeja: o logo, o mascote em pixel ou um alto-falante (o C# desenha o mesmo no IconFactory) -->
+        <h2 class="sec-title" data-i18n="trayIcon">Ícone da bandeja</h2>
+        <div class="box" data-opt="trayIcon" data-kw="ícone bandeja relógio">
+          <div class="tray-icons" id="traySeg" role="radiogroup" aria-label="Ícone da bandeja" data-i18n-aria="trayIcon">
+            <button data-value="default" role="radio" aria-checked="true"><span class="tray-prev" data-prev="default"></span><span data-i18n="trayDefault">Original</span></button>
+            <button data-value="mascot" role="radio" aria-checked="false"><span class="tray-prev" data-prev="mascot"></span><span data-i18n="trayMascot">Mascote</span></button>
+            <button data-value="speaker" role="radio" aria-checked="false"><span class="tray-prev" data-prev="speaker"></span><span data-i18n="traySpeaker">Alto-falante</span></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- APOIAR ---------- -->
+      <section class="page" id="page-support" hidden>
+        <header class="page-head"><h1 data-i18n="pageSupportFull">Apoiar o Volum</h1></header>
+        <p class="page-sub" data-i18n="spotVersionSub">Grátis, sem anúncio, feito por uma pessoa</p>
+        <div class="spot support-spot" data-opt="support" data-kw="apoiar doar pix ko-fi ajudar café">
+          <div class="spot-top"><span class="spot-label" data-i18n="supportHead">Gostou do Volum?</span><span class="spot-pill"><i class="pink"></i><span data-i18n="supportFree">Grátis para sempre</span></span></div>
+          <div class="spot-body">
+            <div class="spot-num"><b class="support-big" data-i18n="supportBig">Um café ajuda a manter</b><span class="spot-sub" data-i18n="supportText">O Volum é grátis e vai continuar grátis. Se ele te ajuda, qualquer valor faz diferença.</span></div>
+            <span class="spot-mascot" id="supportMascot" aria-hidden="true"></span>
+          </div>
+        </div>
+        <!-- No Brasil, Pix copia e cola (o C# copia o código) + QR; de fora, Ko-fi -->
+        <div class="box support-card">
+          <div class="support-way">
+            <!-- QR do Pix (só no Brasil): escaneia com o app do banco -->
+            <div class="pix-qr" id="pixQr" hidden><img src="pix-qr.svg" width="112" height="112" alt="Pix"></div>
+            <div class="support-steps">
+              <small data-i18n="supportQrHint" id="pixSteps">Abra o app do seu banco, vá em Pix → Pagar com QR Code e aponte a câmera. Você escolhe o valor.</small>
+              <div class="btn-row">
+                <button class="btn primary" id="pixBtn" data-i18n="supportPix" hidden>Copiar código Pix</button>
+                <button class="btn" id="kofiBtn" data-i18n="supportKofi">Apoiar pelo Ko-fi</button>
+              </div>
+              <small class="cal-status" id="pixHint" data-i18n="supportPixHint" hidden>Depois, no app do seu banco: Pix → Pix Copia e Cola, cole o código e escolha o valor.</small>
+            </div>
+          </div>
+        </div>
+        <h2 class="sec-title" data-i18n="otherWays">Outras formas de ajudar</h2>
+        <div class="links" data-opt="otherWays" data-kw="ajudar sugestão avaliar compartilhar">
+          <button class="link-card" id="waySuggest"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17.5V7a2.5 2.5 0 0 1 2.5-2.5h9A2.5 2.5 0 0 1 19 7v6.5a2.5 2.5 0 0 1-2.5 2.5H9z"/></svg><span data-i18n="waySuggest">Sugerir algo</span></button>
+          <button class="link-card" id="wayRate"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.8l2.5 5.1 5.6.8-4.05 3.95.95 5.6L12 16.6l-5 2.65.95-5.6L3.9 9.7l5.6-.8z"/></svg><span data-i18n="wayRate">Avaliar na Store</span></button>
+          <button class="link-card" id="wayShare"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="17.5" cy="6" r="2.5"/><circle cx="6.5" cy="12" r="2.5"/><circle cx="17.5" cy="18" r="2.5"/><path d="M8.7 10.8l6.6-3.6M8.7 13.2l6.6 3.6"/></svg><span data-i18n="wayShare">Indicar a alguém</span></button>
+        </div>
+      </section>
+
+      <!-- ---------- SOBRE ---------- -->
+      <section class="page" id="page-about" hidden>
+        <header class="page-head"><h1 data-i18n="pageAbout">Sobre</h1></header>
+        <p class="page-sub" id="sub-about"></p>
+        <div class="spot spot-compact">
+          <div class="spot-body">
+            <div class="spot-num"><span class="spot-label" data-i18n="spotVersion">Versão instalada</span><b class="big" id="aboutBig"></b><span class="spot-sub" data-i18n="spotVersionSub">Grátis, sem anúncio, feito por uma pessoa</span></div>
+            <span class="spot-mascot" id="aboutMascot" aria-hidden="true"></span>
+          </div>
+        </div>
+        <div class="box about">
+          <div class="setting-row" data-opt="update" data-kw="atualização versão atualizar procurar">
+            <span class="setting-text"><span class="about-version" id="aboutVersion"></span><span class="upd-status" id="updStatus" aria-live="polite"></span></span>
+            <button class="btn" id="updBtn" data-i18n="updCheck">Procurar atualização</button>
+          </div>
+          <p class="about-text" data-i18n="aboutText"></p>
+        </div>
+        <div class="links" data-opt="links" data-kw="site github sugestões bugs">
+          <button class="link-card" id="siteBtn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.5 3.5 5.3 3.5 8.5s-1.1 6-3.5 8.5c-2.4-2.5-3.5-5.3-3.5-8.5s1.1-6 3.5-8.5z"/></svg><span data-i18n="site">Site do Volum</span></button>
+          <button class="link-card" id="feedbackBtn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17.5V7a2.5 2.5 0 0 1 2.5-2.5h9A2.5 2.5 0 0 1 19 7v6.5a2.5 2.5 0 0 1-2.5 2.5H9z"/></svg><span data-i18n="feedback">Sugestões e bugs</span></button>
+          <button class="link-card" id="githubBtn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 8l-4 4 4 4M15 8l4 4-4 4"/></svg><span data-i18n="github">Código no GitHub</span></button>
+        </div>
+        <h2 class="sec-title" data-opt="news" data-kw="novidades versão"><span data-i18n="newsAgain">O que tem de novo</span></h2>
         <ul class="news-list" id="aboutNews"></ul>
-      </div>
-    </section>
-  </main>
+      </section>
+    </main>
+  </div>
+
+  <!-- Busca (Ctrl K) -->
+  <div class="search-pop" id="searchPop" role="dialog" aria-modal="true" data-i18n-aria="search" hidden>
+    <div class="search-box">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
+      <input id="searchInput" type="search" autocomplete="off" spellcheck="false" data-i18n-placeholder="searchPh" placeholder="O que você quer ajustar?" aria-controls="searchList">
+      <kbd>Esc</kbd>
+    </div>
+    <ul class="search-list" id="searchList" role="listbox"></ul>
+    <div class="search-empty" id="searchEmpty" hidden><span class="spot-mascot xs" id="searchMascot" aria-hidden="true"></span><span data-i18n="searchNothing">Nada com esse nome.</span></div>
+  </div>
+  <div class="scrim" id="scrim" hidden></div>
+  <div class="tip" id="tip" role="tooltip"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
 
   <script src="shared.js"></script>
   <script src="langs.js"></script>

@@ -117,7 +117,18 @@
     const r = shape.getBoundingClientRect();
     return x >= r.left - 6 && x <= r.right + 6 && y >= r.top - 4 && y <= r.bottom + 8;
   }
+  // 0.11.0: "Esconder por 10 s" (hideFor): no app a janela some; aqui a ilha fica transparente e ignora o mouse
+  let hiddenUntil = 0, hideTimer = 0;
+  function hideFor(sec) {
+    const isl = document.getElementById('island');
+    hover = false; setMode(idle ? 'idle' : 'closed');
+    hiddenUntil = Date.now() + Math.min(60, Math.max(1, +sec || 10)) * 1000;
+    if (isl) { isl.style.transition = 'opacity .25s ease'; isl.style.opacity = '0'; }
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => { hiddenUntil = 0; if (isl) isl.style.opacity = ''; }, hiddenUntil - Date.now());
+  }
   function setHover(on) {
+    if (hiddenUntil) on = false;
     if (on === hover) return;
     hover = on;
     poke();
@@ -147,6 +158,8 @@
       if (camOn) showNotice({ icon: 'camera', kind: 'act', title: tr('Câmera em uso', 'Camera in use', 'Cámara en uso'), text: tr('Chamada', 'Call', 'Llamada') }, 2600);
     },
   };
+  // 0.11.0: campos novos do settings da ilha (a demo usa o jeito padrão: abre passando o mouse, visual completo)
+  const LOOK = { showMode: 'always', openMode: 'hover', hoverMs: 0, look: { hideWave: false, hideBattery: false, hideClockPlaying: false, navIcons: true } };
   let camOn = false;
   addEventListener('message', (e) => {
     const m = e.data || {};
@@ -154,7 +167,7 @@
     // Seção Temas do site: troca o tema da ilha ao vivo
     if (m.action === 'skin' && /^[a-z-]+$/.test(m.skin || '')) {
       SKIN_NOW = m.skin;
-      send({ type: 'settings', language: L, lite: false, pomodoro: true, style: 'float', skin: SKIN_NOW });
+      send({ type: 'settings', language: L, lite: false, pomodoro: true, style: 'float', skin: SKIN_NOW, ...LOOK });
       return;
     }
     poke();
@@ -183,7 +196,7 @@
     switch (m.type) {
       case 'ready': {
         const now = Date.now();
-        send({ type: 'settings', language: L, lite: false, pomodoro: true, style: 'float', skin: SKIN_NOW });
+        send({ type: 'settings', language: L, lite: false, pomodoro: true, style: 'float', skin: SKIN_NOW, ...LOOK });
         send({ type: 'battery', present: true, percent: 82, charging: false });
         send({ type: 'water', water });
         send(mediaMsg());
@@ -211,6 +224,8 @@
         break;
       }
       case 'hover': break;   // a demo decide o hover pela posição do mouse (acima)
+      case 'clickOpen': break;   // 0.11.0: abrir com clique (a demo usa o hover)
+      case 'hideFor': hideFor(m.sec); break;   // 0.11.0: esconder por 10 s
       case 'playPause': togglePlay(); break;
       case 'next': changeSong(1); break;
       case 'seek': position = Math.min(SONGS[song].duration, Math.max(0, m.s)); positionAt = Date.now(); send(mediaMsg()); break;

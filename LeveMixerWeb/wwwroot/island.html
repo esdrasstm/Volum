@@ -81,6 +81,8 @@
       <span class="notice-text"><b id="noticeTitle"></b><span id="noticeBody"></span></span>
       <!-- Indicador de volume: barrinha com o nível -->
       <span class="osd-bar" id="osdBar" hidden><i></i></span>
+      <!-- Tecla de mídia com música conhecida: tocar/pausar à direita (a capa entra no lugar do ícone) -->
+      <span class="notice-media-ico" id="noticeMediaIco" hidden></span>
       <button id="noticeAction" class="notice-action" hidden></button>
       <button id="noticeClose" class="notice-close" title="Fechar" aria-label="Fechar">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
@@ -196,7 +198,8 @@
         <!-- Página: água (só com o lembrete ligado) -->
         <section class="page" data-page="water" hidden>
           <div class="water">
-            <svg class="bottle" viewBox="0 0 14 28" aria-hidden="true"><path d="M4.6 0h4.8c.6 0 1 .4 1 1v2.3H3.6V1c0-.6.4-1 1-1z"/><path d="M3.5 4h7v1.2c0 .7.4 1.2 1 1.7 1 .9 1.5 1.8 1.5 3.1V25a3 3 0 0 1-3 3H4a3 3 0 0 1-3-3V10c0-1.3.5-2.2 1.5-3.1.6-.5 1-1 1-1.7z"/><path class="bottle-drop" d="M7 12.6c1.8 2.2 2.9 3.8 2.9 5.3a2.9 2.9 0 0 1-5.8 0c0-1.5 1.1-3.1 2.9-5.3z"/></svg>
+            <!-- 0.11.0: o mascote no lugar da garrafinha (mesma caixa 44 × 34); o humor segue a água do dia (island.js, "Mascote da água") -->
+            <span class="wm-box" id="waterMascot" aria-hidden="true"></span>
             <div class="water-text">
               <b data-i18n="water">Água hoje</b>
               <span id="waterAmount"></span>
@@ -290,6 +293,10 @@
         </button>
         <button id="monBtn" hidden aria-label="Monitor">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/></svg>
+        </button>
+        <!-- 0.11.0: esconder a ilha por 10 s (para usar o que está embaixo dela); o C# fecha e ela volta sozinha -->
+        <button id="hideBtn" title="Esconder por 10 s" data-i18n-title="hideFor10" aria-label="Esconder por 10 s" data-i18n-aria="hideFor10">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 12h11"/></svg>
         </button>
       </div>
 

@@ -5,6 +5,10 @@
      C# -> JS : settings | systemTheme | hotkey | water
      JS -> C# : ready | setTheme | setLanguage | setAutostart | setLightMode | hotkeyRecord | setHotkey
                 | setWater | testWater | setIsland | openSite
+                | 0.11.0: setIslandShow | setIslandOpen | islandHotkeyRecord | setIslandHotkey | setOsdKinds | setScrollSound
+                | setIslandLook | setTrayIcon | setMixerHidden | resetMixerLayout   (C# -> JS: islandHotkey)
+                | dez/2026 (desenho "C", contrato-config-c): getMixerState | setAppVolume | setAppMute | setMixerLayout | waterAdd
+                | openMixer | openIsland | getDevicesSummary   (C# -> JS: mixerState | focusToday | devicesSummary | page "pagina:sub")
    ========================================================= */
 (() => {
   'use strict';
@@ -12,7 +16,8 @@
   const V = window.Volum;
   const $ = (id) => document.getElementById(id);
   const root = document.documentElement;
-  const post = (msg) => window.chrome.webview.postMessage(msg);
+  // Depois de mandar algo ao C#, os cartões de destaque se refazem (num quadro só)
+  const post = (msg) => { window.chrome.webview.postMessage(msg); queueRender(); };
   const prefersLight = window.matchMedia('(prefers-color-scheme: light)');
 
   let lang = 'pt';
@@ -20,16 +25,9 @@
   let version = '';
   let fromStore = false;   // instalado pela Microsoft Store
 
-  /* ---------------- Seções (menu à esquerda) ---------------- */
+  /* ---------------- Seções (menu à esquerda) ----------------
+     Itens com subitens, caminho e recolher: ver "Desenho C" no fim (showPage aceita "pagina:sub" e os nomes antigos) */
   const navItems = [...document.querySelectorAll('.nav-item')];
-  function showPage(page) {
-    navItems.forEach((b) => {
-      if (b.dataset.page === page) b.setAttribute('aria-current', 'page');
-      else b.removeAttribute('aria-current');
-    });
-    document.querySelectorAll('.page').forEach((p) => { p.hidden = p.id !== 'page-' + page; });
-  }
-  navItems.forEach((b) => b.addEventListener('click', () => showPage(b.dataset.page)));
 
   /* ---------------- Tema e idioma ---------------- */
   // Marca a opção escolhida num seletor (tema ou idioma); a pílula desliza até ela
@@ -56,30 +54,131 @@
     applyScheme();
   }
 
-  // Botões de idioma: "Automático" + os 16 (nomes no próprio idioma; o C# resolve o "auto" e manda o idioma de verdade)
+  // Idioma: menu suspenso com "Automático" + os 16 (nomes no próprio idioma; o C# resolve o "auto" e manda o idioma de verdade)
   let langPref = 'auto';
-  $('langSeg').innerHTML = '';
+  const langBtn = $('langBtn'), langMenu = $('langMenu'), langCur = $('langCur');
+  const langName = (code) => (V.LANGS.find(([c]) => c === code) || [code, code])[1];
+  langMenu.innerHTML = '';
   for (const [code, name] of [['auto', '']].concat(V.LANGS)) {
-    const b = document.createElement('button');
-    b.dataset.value = code;
-    b.setAttribute('role', 'radio');
-    b.setAttribute('aria-checked', 'false');
-    if (code === 'auto') { b.className = 'lang-auto'; b.dataset.i18n = 'langAuto'; }
-    else { b.textContent = name; b.lang = V.langTag(code); }
-    $('langSeg').append(b);
+    const li = document.createElement('li');
+    li.dataset.value = code;
+    li.id = 'lang-opt-' + code;
+    li.setAttribute('role', 'option');
+    li.setAttribute('aria-selected', 'false');
+    if (code === 'auto') { li.className = 'lang-auto'; li.dataset.i18n = 'langAuto'; }
+    else { li.textContent = name; li.lang = V.langTag(code); }
+    langMenu.append(li);
   }
+
+  // Botão: no automático mostra "Automático (idioma do Windows)" e, apagado, o idioma que ele escolheu
+  function showLangPick() {
+    const sel = langPref === 'auto' ? 'auto' : lang;
+    langMenu.querySelectorAll('li').forEach((li) => li.setAttribute('aria-selected', String(li.dataset.value === sel)));
+    langCur.replaceChildren();
+    if (sel === 'auto') {
+      const a = document.createElement('span');
+      a.textContent = t('langAuto');
+      const r = document.createElement('span');
+      r.className = 'lang-cur-sub';
+      r.textContent = langName(lang);
+      r.lang = V.langTag(lang);
+      langCur.append(a, r);
+    } else {
+      langCur.textContent = langName(lang);
+    }
+    langCur.lang = sel === 'auto' ? '' : V.langTag(lang);
+  }
+
+  let langActive = null;   // opção com o "foco" do teclado dentro da lista
+  function markLangActive(li) {
+    langMenu.querySelectorAll('li.active').forEach((x) => x.classList.remove('active'));
+    langActive = li;
+    if (!li) { langMenu.removeAttribute('aria-activedescendant'); return; }
+    li.classList.add('active');
+    langMenu.setAttribute('aria-activedescendant', li.id);
+    li.scrollIntoView({ block: 'nearest' });
+  }
+
+  let langOpen = false;
+  langMenu.hidden = true;
+  function openLangMenu() {
+    if (langOpen) return;
+    langOpen = true;
+    langMenu.hidden = false;
+    langBtn.setAttribute('aria-expanded', 'true');
+    $('langPick').classList.add('open');
+    markLangActive(langMenu.querySelector('li[aria-selected="true"]') || langMenu.firstElementChild);
+    requestAnimationFrame(() => { if (langOpen) langMenu.classList.add('shown'); });   // escorre para baixo (CSS)
+    langMenu.focus({ preventScroll: true });
+  }
+
+  function closeLangMenu(focusBtn) {
+    if (!langOpen) return;
+    langOpen = false;
+    langMenu.classList.remove('shown');
+    langBtn.setAttribute('aria-expanded', 'false');
+    $('langPick').classList.remove('open');
+    const done = () => { if (!langOpen) langMenu.hidden = true; };
+    if (root.classList.contains('lite') || matchMedia('(prefers-reduced-motion: reduce)').matches) done();
+    else setTimeout(done, 180);
+    if (focusBtn) langBtn.focus();
+  }
+
+  function pickLang(code) {
+    closeLangMenu(true);
+    // um idioma: troca na hora; "Automático": o C# responde com o idioma do Windows (mensagem language)
+    if (code === 'auto') { langPref = 'auto'; showLangPick(); } else setLanguage(code, code);
+    post({ type: 'setLanguage', lang: code });
+  }
+
+  langBtn.addEventListener('click', () => (langOpen ? closeLangMenu(false) : openLangMenu()));
+  langBtn.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); openLangMenu(); }
+  });
+  langMenu.addEventListener('click', (e) => {
+    const li = e.target.closest('li[role="option"]');
+    if (li) pickLang(li.dataset.value);
+  });
+  langMenu.addEventListener('mousemove', (e) => {
+    const li = e.target.closest('li[role="option"]');
+    if (li && li !== langActive) markLangActive(li);
+  });
+  langMenu.addEventListener('keydown', (e) => {
+    const items = [...langMenu.querySelectorAll('li')];
+    let i = items.indexOf(langActive);
+    if (e.key === 'ArrowDown') { e.preventDefault(); markLangActive(items[Math.min(items.length - 1, i + 1)]); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); markLangActive(items[Math.max(0, i - 1)]); }
+    else if (e.key === 'Home') { e.preventDefault(); markLangActive(items[0]); }
+    else if (e.key === 'End') { e.preventDefault(); markLangActive(items[items.length - 1]); }
+    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (langActive) pickLang(langActive.dataset.value); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeLangMenu(true); }
+    else if (e.key === 'Tab') closeLangMenu(false);
+    else if (e.key.length === 1 && /\S/.test(e.key)) {
+      // primeira letra: pula para o próximo idioma que começa com ela
+      const k = e.key.toLocaleLowerCase();
+      const next = items.slice(i + 1).concat(items.slice(0, i + 1)).find((li) => li.textContent.trim().toLocaleLowerCase().startsWith(k));
+      if (next) markLangActive(next);
+    }
+  });
+  document.addEventListener('pointerdown', (e) => { if (!$('langPick').contains(e.target)) closeLangMenu(false); });
 
   function setLanguage(value, pref) {
     lang = V.I18N[value] ? value : 'en';
     if (pref) langPref = pref;
     root.lang = V.langTag(lang);
-    selectSegment($('langSeg'), langPref === 'auto' ? 'auto' : lang);
+    showLangPick();
     V.applyI18n(lang);
     document.title = `Volum — ${t('settings')}`;
     showHotkey();
     showWater();
     showFocus();
+    showIsland();
+    showMixerHidden();
     showAbout();
+    setCollapsed(app.classList.contains('collapsed'));   // dica do botão no idioma novo
+    stripKey = '';
+    drawMixer();
+    queueRender();
   }
 
   $('themeSeg').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
@@ -87,22 +186,20 @@
     post({ type: 'setTheme', mode: b.dataset.value });
   }));
 
-  $('langSeg').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
-    // um idioma: troca na hora; "Automático": o C# responde com o idioma do Windows (mensagem language)
-    if (b.dataset.value === 'auto') selectSegment($('langSeg'), 'auto'); else setLanguage(b.dataset.value, b.dataset.value);
-    post({ type: 'setLanguage', lang: b.dataset.value });
-  }));
 
   $('autostart').addEventListener('change', (e) => post({ type: 'setAutostart', enabled: e.target.checked }));
-  $('lite').addEventListener('change', (e) => post({ type: 'setLightMode', enabled: e.target.checked }));
+  $('lite').addEventListener('change', (e) => { root.classList.toggle('lite', e.target.checked); post({ type: 'setLightMode', enabled: e.target.checked }); });   // modo leve: a janela também para de animar
 
   /* ---------------- Atalho para abrir ---------------- */
   // Quem registra o atalho no Windows é o C#; aqui só mostramos o atual e gravamos um novo.
   // Mods = soma de Alt 1, Ctrl 2, Shift 4 (como no Windows); key = código da tecla (VK); 0 = desligado.
+  // Dois gravadores iguais: o do mixer (página Atalho) e o da ilha (página Ilha, 0.11.0). Um grava por vez.
   const hotkeyBtn = $('hotkeyBtn');
   const hotkeyHint = $('hotkeyHint');
   let hotkey = { mods: 2 | 1, key: 86 };
   let recording = false;
+  let islandHotkey = { mods: 0, key: 0 };
+  let islandRecording = false;
 
   const keyName = (vk) =>
     (vk >= 65 && vk <= 90) || (vk >= 48 && vk <= 57) ? String.fromCharCode(vk)
@@ -140,20 +237,49 @@
     post({ type: 'setHotkey', mods, key });         // o C# responde com "hotkey" (ok ou em uso)
   }
 
-  hotkeyBtn.addEventListener('click', () => setRecording(!recording));
+  hotkeyBtn.addEventListener('click', () => { setIslandRecording(false); setRecording(!recording); });
   hotkeyBtn.addEventListener('blur', () => setRecording(false));
 
+  /* Atalho da ilha: abre/fecha a ilha de qualquer lugar (o C# registra; padrão desligado).
+     Mesmas regras do atalho do mixer; não pode ser igual a ele. Resposta do C#: "islandHotkey" { ok, mods, key }. */
+  const islandHotkeyBtn = $('islandHotkeyBtn');
+  function showIslandHotkey(hint) {
+    islandHotkeyBtn.textContent = islandRecording ? t('hotkeyPress') : hotkeyLabel(islandHotkey);
+    islandHotkeyBtn.classList.toggle('recording', islandRecording);
+    $('islandHotkeyHint').textContent = hint || t(islandRecording ? 'hotkeyRecordHint' : 'islandHotkeyHint');
+  }
+  function setIslandRecording(on) {
+    if (islandRecording === on) return;
+    islandRecording = on;
+    post({ type: 'islandHotkeyRecord', on });
+    showIslandHotkey();
+  }
+  function saveIslandHotkey(mods, key) {
+    islandRecording = false;
+    if (key && mods === hotkey.mods && key === hotkey.key) {   // igual ao do mixer: avisa e não troca
+      post({ type: 'islandHotkeyRecord', on: false });
+      return showIslandHotkey(t('islandHotkeySame'));
+    }
+    showIslandHotkey();
+    post({ type: 'setIslandHotkey', mods, key });
+  }
+  islandHotkeyBtn.addEventListener('click', () => { setRecording(false); setIslandRecording(!islandRecording); });
+  islandHotkeyBtn.addEventListener('blur', () => setIslandRecording(false));
+
   document.addEventListener('keydown', (e) => {
-    if (!recording) return;
+    if (!recording && !islandRecording) return;
     e.preventDefault();
-    if (e.key === 'Escape') return setRecording(false);
-    if (e.key === 'Backspace' || e.key === 'Delete') return saveHotkey(0, 0);
+    const island = islandRecording;
+    const stop = () => (island ? setIslandRecording(false) : setRecording(false));
+    const save = (mods, key) => (island ? saveIslandHotkey(mods, key) : saveHotkey(mods, key));
+    if (e.key === 'Escape') return stop();
+    if (e.key === 'Backspace' || e.key === 'Delete') return save(0, 0);
     const vk = codeToVk(e.code);
     if (!vk) return;                                // só Ctrl/Alt/Shift até agora: espera a tecla
     const mods = (e.altKey ? 1 : 0) | (e.ctrlKey ? 2 : 0) | (e.shiftKey ? 4 : 0);
     // Sem Ctrl ou Alt, a tecla (ou Shift + tecla) pararia de funcionar em todos os apps e jogos
-    if (!(mods & 3)) return showHotkey(t('hotkeyNeedMod'));
-    saveHotkey(mods, vk);
+    if (!(mods & 3)) return island ? showIslandHotkey(t('hotkeyNeedMod')) : showHotkey(t('hotkeyNeedMod'));
+    save(mods, vk);
   });
 
   /* ---------------- Lembrete de água ---------------- */
@@ -161,7 +287,7 @@
   // Intervalo: livre (a pessoa digita os minutos); − e + andam de 5 em 5.
   const WATER_STEPS = {
     goalMl: [1000, 1500, 2000, 2500, 3000, 3500, 4000],
-    cupMl: [150, 200, 250, 300, 350, 500],
+    cupMl: [150, 200, 250, 300, 330, 350, 500],   // 330 ml: a latinha / copo americano grande (pedido de 11/11)
   };
   const EVERY_MIN = 5, EVERY_MAX = 480, EVERY_STEP = 5;
   const clampEvery = (m) => Math.min(EVERY_MAX, Math.max(EVERY_MIN, Math.round(m) || 60));
@@ -381,13 +507,125 @@
     longMin: [10, 15, 20, 25, 30],
     every: [2, 3, 4, 5, 6],
     standMin: [30, 45, 60, 75, 90, 120],
-    autoHideSec: [5, 10, 15, 30, 60, 120, 300],   // esconder a ilha depois de (segundos)
+    autoHideSec: [1, 2, 3, 5, 10, 15, 20, 30, 45, 60, 120, 180, 300],   // esconder a ilha depois de (segundos, 1–300)
+    hoverMs: [0, 150, 300, 500, 750, 1000, 1500],   // passar o mouse: espera antes de abrir (0 = na hora)
     pomoSound: ['chime', 'drops', 'bell', 'none'],   // som do fim do Pomodoro (nomes no PomodoroSound do C#)
   };
-  let focus = { pomodoro: true, focusMin: 25, shortMin: 5, longMin: 15, every: 4, pomoSound: 'chime', osd: true, otherScreen: true, tuck: true, todo: true, standUp: true, standMin: 60, autoHide: false, autoHideSec: 10, monitor: 'primary', monitors: [], posH: 'center', posV: 'top' };
+  let focus = { pomodoro: true, focusMin: 25, shortMin: 5, longMin: 15, every: 4, pomoSound: 'chime', osd: true, otherScreen: true, tuck: true, todo: true, standUp: true, standMin: 60, monitor: 'primary', monitors: [], posH: 'center', posV: 'top' };
 
+  /* Ilha 0.11.0 (sugestões dos usuários): quando mostrar, como abrir, avisos por tipo, som da rodinha e visual.
+     Cada bloco tem a própria mensagem (setIslandShow, setIslandOpen, setOsdKinds, setScrollSound, setIslandLook). */
+  const OSD_KINDS = ['caps', 'num', 'volume', 'brightness', 'media', 'charger', 'audioOut', 'privacy', 'devices'];
+  const isl = { show: 'always', autoHideSec: 10, openMode: 'hover', hoverMs: 0, scrollSound: true,
+    kinds: Object.fromEntries(OSD_KINDS.map((k) => [k, true])), look: { hideWave: false, hideBattery: false, hideClockPlaying: false, navIcons: true } };
+  const ISL_KEYS = new Set(['autoHideSec', 'hoverMs']);   // steppers que moram no "isl" (os outros, no "focus")
+  const stepObj = (key) => (ISL_KEYS.has(key) ? isl : focus);
+
+  const fmtSec = (v) => v.toLocaleString(V.langTag(lang), { maximumFractionDigits: 2 }) + ' s';
   const fmtFocus = (v, unit) => unit === 'sound' ? t('snd_' + v) : unit === 'cycles' ? `${v} ${t('pomoEveryUnit')}`
-    : unit === 'time' ? V.fmtMin(v) : unit === 'sec' ? (v < 60 ? `${v} s` : V.fmtMin(v / 60)) : `${v} min`;
+    : unit === 'time' ? V.fmtMin(v) : unit === 'sec' ? (v < 60 ? `${v} s` : V.fmtMin(v / 60))
+    : unit === 'ms' ? (v ? fmtSec(v / 1000) : t('hoverNow')) : `${v} min`;
+
+  function showIsland() {
+    selectChoice($('showSeg'), isl.show);
+    $('autoHideOptions').hidden = isl.show === 'always';
+    $('autoHideAfterLabel').textContent = t(isl.show === 'events' ? 'showEventsAfter' : 'autoHideAfter');
+    selectSegment($('openSeg'), isl.openMode);
+    $('hoverOptions').hidden = isl.openMode !== 'hover';
+    $('openClickNote').hidden = isl.openMode !== 'click';
+    // A chave geral vale só para os indicadores de teclas; as atividades seguem a própria chave (como antes da 0.11.0)
+    const KEY_KINDS = new Set(['caps', 'num', 'volume', 'brightness', 'media']);
+    $('osdOffNote').hidden = focus.osd !== false;
+    $('osdKinds').querySelectorAll('input').forEach((c) => {
+      c.checked = isl.kinds[c.dataset.kind] !== false;
+      c.disabled = focus.osd === false && KEY_KINDS.has(c.dataset.kind);
+      c.closest('.kind').classList.toggle('off', c.disabled);
+    });
+    $('scrollSoundOn').checked = isl.scrollSound !== false;
+    $('hideWaveOn').checked = !!isl.look.hideWave;
+    $('hideBatteryOn').checked = !!isl.look.hideBattery;
+    $('hideClockOn').checked = !!isl.look.hideClockPlaying;
+    $('navIconsOn').checked = isl.look.navIcons !== false;
+    showIslandHotkey();
+  }
+  // Escolha em lista (Quando mostrar a ilha): marca a opção, sem pílula deslizando
+  function selectChoice(box, value) {
+    box.querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.value === value)));
+  }
+  $('showSeg').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+    isl.show = b.dataset.value;
+    showIsland();
+    post({ type: 'setIslandShow', mode: isl.show, sec: isl.autoHideSec });
+  }));
+  $('openSeg').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+    isl.openMode = b.dataset.value;
+    showIsland();
+    post({ type: 'setIslandOpen', mode: isl.openMode, hoverMs: isl.hoverMs });
+  }));
+  $('osdKinds').addEventListener('change', (e) => {
+    const c = e.target.closest('input[data-kind]');
+    if (!c) return;
+    isl.kinds[c.dataset.kind] = c.checked;
+    post({ type: 'setOsdKinds', kinds: { ...isl.kinds } });
+  });
+  $('scrollSoundOn').addEventListener('change', (e) => { isl.scrollSound = e.target.checked; post({ type: 'setScrollSound', on: isl.scrollSound }); });
+  [['hideWaveOn', 'hideWave'], ['hideBatteryOn', 'hideBattery'], ['hideClockOn', 'hideClockPlaying'], ['navIconsOn', 'navIcons']].forEach(([id, key]) =>
+    $(id).addEventListener('change', (e) => { isl.look[key] = e.target.checked; post({ type: 'setIslandLook', ...isl.look }); }));
+
+  /* ---------------- Ícone da bandeja (Geral) ----------------
+     Prévias desenhadas aqui, parecidas com o que o IconFactory do C# desenha: o logo, o mascote em pixel e o alto-falante */
+  const LOGO_SVG = (cls) => '<svg class="' + cls + '" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15.5" fill="#090909" stroke="#fff" stroke-opacity=".27"/><g stroke="#fff" stroke-width="2.5" stroke-linecap="round"><line x1="9" y1="7" x2="9" y2="25"/><line x1="16" y1="7" x2="16" y2="25"/><line x1="23" y1="7" x2="23" y2="25"/></g><g fill="#fff"><circle cx="9" cy="20" r="3.5"/><circle cx="16" cy="11" r="3.5"/><circle cx="23" cy="17" r="3.5"/></g></svg>';
+  const SPEAKER_SVG = (cls) => '<svg class="' + cls + '" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11.5" fill="#090909" stroke="#fff" stroke-opacity=".27"/><g fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 9.5h3l4-3.5v12l-4-3.5h-3z"/><path d="M15.2 9.6a3.3 3.3 0 0 1 0 4.8M17.3 7.5a6.3 6.3 0 0 1 0 9"/></g></svg>';
+  // Mascote: as mesmas linhas do IconFactory.Mascot (16×10, contorno escuro para não sumir na barra clara)
+  const TRAY_FACE = ['..WWWWWWWWWWWW..', '.WWWWWWWWWWWWWW.', 'WWWaaWWWWWWaaWWW', 'WWWbbWWWWWWbbWWW', 'WWWccWWWWWWccWWW',
+    'WWWddWWWWWWddWWW', 'WWWWWWWWWWWWWWWW', 'WWWWWWWWWWWWWWWW', 'SWWWWWWWWWWWWWWS', '.SSSSSSSSSSSSSS.'];
+  const TRAY_PAL = { W: '#f9f9f9', S: '#c9ced6', a: '#002e5f', b: '#0d4077', c: '#3d6a99', d: '#a9c0d9' };
+  const MASCOT_SVG = (cls) => {
+    let edge = '', px = '';
+    TRAY_FACE.forEach((row, y) => [...row].forEach((ch, x) => {
+      if (ch === '.') return;
+      edge += `<rect x="${x - 0.12}" y="${y - 0.12}" width="1.24" height="1.24"/>`;
+      px += `<rect x="${x}" y="${y}" width="1" height="1" fill="${TRAY_PAL[ch]}"/>`;
+    }));
+    return '<svg class="' + cls + '" viewBox="-0.5 -3.5 17 17" shape-rendering="crispEdges" aria-hidden="true"><g fill="rgba(9,9,9,.8)">' + edge + '</g>' + px + '</svg>';
+  };
+  const TRAY_PREV = { default: LOGO_SVG, mascot: MASCOT_SVG, speaker: SPEAKER_SVG };
+  document.querySelectorAll('.tray-prev').forEach((el) => { const f = TRAY_PREV[el.dataset.prev]; el.innerHTML = f('s16') + f('s32'); });
+  let trayIcon = 'default';
+  $('traySeg').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+    trayIcon = b.dataset.value;
+    selectChoice($('traySeg'), trayIcon);
+    post({ type: 'setTrayIcon', icon: trayIcon });
+  }));
+
+  /* ---------------- Mixer: linhas ocultas e ordem ----------------
+     Ocultar e arrastar acontecem no próprio mixer (app.js → setMixerLayout). Aqui só mostra de novo e restaura. */
+  const SYSTEM_ROWS = { __master: 'master', __mic: 'mic', __system: 'systemSounds' };
+  let mixerHidden = [];
+  function showMixerHidden() {
+    $('hiddenRows').replaceChildren(...mixerHidden.map((h) => {
+      const li = document.createElement('li');
+      const name = document.createElement('span');
+      name.textContent = SYSTEM_ROWS[h.id] ? t(SYSTEM_ROWS[h.id]) : h.name || h.id;   // nome de app: só texto
+      const b = document.createElement('button');
+      b.className = 'btn';
+      b.textContent = t('mixerShow');
+      b.addEventListener('click', () => {
+        mixerHidden = mixerHidden.filter((x) => x.id !== h.id);
+        showMixerHidden();
+        post({ type: 'setMixerHidden', show: h.id });   // o C# tira só esta da lista salva
+      });
+      li.append(name, b);
+      return li;
+    }));
+    $('hiddenEmpty').hidden = mixerHidden.length > 0;
+    drawMixer();   // as barras do Mixer mostram só as linhas visíveis
+  }
+  $('mixerReset').addEventListener('click', () => {
+    mixerHidden = [];
+    showMixerHidden();
+    post({ type: 'resetMixerLayout' });   // o C# zera a ordem e as ocultas e manda o "settings" de novo
+  });
 
   function showFocus() {
     $('pomoOn').checked = focus.pomodoro;
@@ -400,8 +638,6 @@
     $('todoOn').checked = focus.todo !== false;
     $('devicesOn').checked = focus.devices !== false;
     $('devDiagRow').hidden = focus.devices === false;
-    $('autoHideOn').checked = !!focus.autoHide;
-    $('autoHideOptions').hidden = !focus.autoHide;
     showMonitors();
     selectSegment($('posHSeg'), focus.posH || 'center');
     selectSegment($('posVSeg'), focus.posV || 'top');
@@ -413,18 +649,19 @@
     $('standTest').disabled = !islandOn;
     document.querySelectorAll('.needs-island').forEach((n) => { n.hidden = islandOn; });   // com a ilha desligada, avisa que depende dela
     document.querySelectorAll('.fstep').forEach((st) => {
-      const key = st.dataset.key, list = FOCUS_STEPS[key], i = typeof focus[key] === 'string' ? Math.max(0, list.indexOf(focus[key])) : nearest(list, focus[key]);
-      st.querySelector('output').textContent = fmtFocus(focus[key], st.dataset.unit);
+      const key = st.dataset.key, list = FOCUS_STEPS[key], o = stepObj(key), i = typeof o[key] === 'string' ? Math.max(0, list.indexOf(o[key])) : nearest(list, o[key]);
+      st.querySelector('output').textContent = fmtFocus(o[key], st.dataset.unit);
       st.querySelector('[data-step="-1"]').disabled = i <= 0;
       st.querySelector('[data-step="1"]').disabled = i >= list.length - 1;
     });
   }
 
-  const saveFocus = () => post({ type: 'setFocus', ...focus });
+  // "autoHide" antigo não vai mais: quem decide é o setIslandShow (modo always/idle/events)
+  const saveFocus = () => { const f = { ...focus }; delete f.autoHide; delete f.autoHideSec; post({ type: 'setFocus', ...f }); };
 
   $('pomoOn').addEventListener('change', (e) => { focus.pomodoro = e.target.checked; showFocus(); saveFocus(); });
   $('standOn').addEventListener('change', (e) => { focus.standUp = e.target.checked; showFocus(); saveFocus(); });
-  $('osdOn').addEventListener('change', (e) => { focus.osd = e.target.checked; saveFocus(); });
+  $('osdOn').addEventListener('change', (e) => { focus.osd = e.target.checked; showIsland(); saveFocus(); });
   $('otherScreenOn').addEventListener('change', (e) => { focus.otherScreen = e.target.checked; saveFocus(); });
   $('tuckOn').addEventListener('change', (e) => { focus.tuck = e.target.checked; showFocus(); saveFocus(); });
   $('tuckLineOn').addEventListener('change', (e) => { focus.tuckLine = e.target.checked; saveFocus(); });
@@ -436,7 +673,6 @@
     $('devDiagStatus').textContent = t('devDiagBusy');
     post({ type: 'devDiag' });
   });
-  $('autoHideOn').addEventListener('change', (e) => { focus.autoHide = e.target.checked; showFocus(); saveFocus(); });
   // Monitores: um botão para cada, da esquerda para a direita ("Principal", "Monitor 2", ...); o nome completo na dica
   let monitorSig = '';
   function showMonitors() {
@@ -473,11 +709,13 @@
     const b = e.target.closest('button');
     if (!b) return;
     const key = st.dataset.key, list = FOCUS_STEPS[key];
-    const at = typeof focus[key] === 'string' ? Math.max(0, list.indexOf(focus[key])) : nearest(list, focus[key]);
-    focus[key] = list[Math.min(list.length - 1, Math.max(0, at + Number(b.dataset.step)))];
-    if (key === 'pomoSound') post({ type: 'testPomoSound', sound: focus[key] });   // toca o som escolhido
+    const o = stepObj(key), at = typeof o[key] === 'string' ? Math.max(0, list.indexOf(o[key])) : nearest(list, o[key]);
+    o[key] = list[Math.min(list.length - 1, Math.max(0, at + Number(b.dataset.step)))];
+    if (key === 'pomoSound') post({ type: 'testPomoSound', sound: o[key] });   // toca o som escolhido
     showFocus();
-    saveFocus();
+    if (key === 'autoHideSec') post({ type: 'setIslandShow', mode: isl.show, sec: isl.autoHideSec });
+    else if (key === 'hoverMs') post({ type: 'setIslandOpen', mode: isl.openMode, hoverMs: isl.hoverMs });
+    else saveFocus();
   }));
   $('standTest').addEventListener('click', () => post({ type: 'testStand' }));
 
@@ -533,6 +771,7 @@
     skin = s.skin || 'default';
     showSkins();
     // No Brasil, o Pix é o botão principal; de fora, só o Ko-fi
+    brazil = !!s.brazil;
     $('pixBtn').hidden = !s.brazil;
     $('pixQr').hidden = !s.brazil;
     $('kofiBtn').classList.toggle('primary', !s.brazil);
@@ -541,18 +780,34 @@
     recording = false;
     $('autostart').checked = !!s.autostart;
     $('lite').checked = !!s.lite;
+    root.classList.toggle('lite', !!s.lite);
     $('islandOn').checked = islandOn = !!s.island;
     selectSegment($('islandStyleSeg'), s.islandStyle === 'float' ? 'float' : 'notch');
     appNotesSupported = !!s.appNotesSupported;
     $('appNotesOn').checked = !!s.appNotes;
-    $('calUrl').value = s.calendarUrl || '';
-    $('wxCity').value = s.weatherCity || '';
+    $('calUrl').value = calSaved = s.calendarUrl || '';
+    $('wxCity').value = wxSaved = s.weatherCity || '';
     wxOpts.show = s.weatherShow || 'both';
     wxOpts.unit = s.weatherUnit || 'auto';
     selectSegment($('wxShowSeg'), wxOpts.show);
     selectSegment($('wxUnitSeg'), wxOpts.unit);
     showAppNotes('');
     if (s.focus) focus = s.focus;
+    // 0.11.0: campos da ilha no "settings" (sem eles, versão antiga do C#: vem do focus.autoHide)
+    isl.show = ['always', 'idle', 'events'].includes(s.islandShow) ? s.islandShow : focus.autoHide ? 'idle' : 'always';
+    isl.autoHideSec = Math.min(300, Math.max(1, Number(s.autoHideSec ?? focus.autoHideSec) || 10));
+    isl.openMode = s.openMode === 'click' ? 'click' : 'hover';
+    isl.hoverMs = Math.min(1500, Math.max(0, Number(s.hoverMs) || 0));
+    isl.scrollSound = s.scrollSound !== false;
+    OSD_KINDS.forEach((k) => { isl.kinds[k] = !s.osdKinds || s.osdKinds[k] !== false; });
+    isl.look = { hideWave: !!(s.look && s.look.hideWave), hideBattery: !!(s.look && s.look.hideBattery), hideClockPlaying: !!(s.look && s.look.hideClockPlaying),
+      navIcons: !(s.look && s.look.navIcons === false) };   // 0.11.0: padrão ligado
+    if (s.islandHotkey) islandHotkey = s.islandHotkey;
+    islandRecording = false;
+    trayIcon = ['mascot', 'speaker'].includes(s.trayIcon) ? s.trayIcon : 'default';
+    selectChoice($('traySeg'), trayIcon);
+    mixerHidden = Array.isArray(s.mixerHidden) ? s.mixerHidden.filter((h) => h && h.id) : [];
+    mixerOrder = Array.isArray(s.mixerOrder) ? s.mixerOrder.filter((x) => typeof x === 'string') : [];
     setTheme(s.theme || 'system');
     setLanguage(s.language || 'en', s.languagePref || s.language);                // também redesenha atalho, água e "Sobre"
   }
@@ -569,9 +824,13 @@
         clearTimeout($('devDiagStatus')._t);
         $('devDiagStatus')._t = setTimeout(() => { $('devDiagStatus').textContent = ''; }, 6000);
         break;
-      case 'page':        if (navItems.some((b) => b.dataset.page === m.page)) showPage(m.page); break;   // ex.: o coração do mixer abre "Apoiar"
+      case 'page':        showPage(m.page); break;   // ex.: o coração do mixer abre "Apoiar"; aceita "island:alerts" e os nomes antigos
+      case 'mixerState':  mixer = m; if (Array.isArray(m.rows)) m.rows = sortByOrder(m.rows); if (!slideRow && !dragRow) drawMixer(); break;   // resposta do getMixerState (página Mixer)
+      case 'focusToday':  focusToday = { cycles: m.cycles || 0, phase: m.phase || 'idle', leftMin: m.leftMin || 0 }; break;
+      case 'devicesSummary': devSummary = { count: m.count || 0, withBattery: m.withBattery || 0 }; break;
       case 'systemTheme': systemDark = m.dark; applyScheme(); break;   // trocou o tema do Windows
       case 'hotkey':      hotkey = m; showHotkey(m.ok ? '' : t('hotkeyBusy')); break;   // resposta do setHotkey
+      case 'islandHotkey': islandHotkey = m; showIslandHotkey(m.ok ? '' : t('hotkeyBusy')); break;   // resposta do setIslandHotkey
       case 'water':       water = m.water; showWater(); break;          // contador mudou (mixer ou aviso)
       case 'appNotes':    // resposta do setAppNotes (o Windows pode ter negado a permissão)
         $('appNotesOn').checked = !!m.on;
@@ -582,6 +841,7 @@
         $('wxStatus').textContent = m.empty ? '' : m.place == null ? t(m.error === 'notFound' ? 'wxNotFound' : 'wxError')
           : t('wxOk').replace('{0}', m.place);
         $('wxStatus').classList.toggle('bad', !m.empty && m.place == null);
+        wxSaved = m.empty ? '' : m.place != null ? $('wxCity').value.trim() : wxSaved;
         setMorph($('wxSave'), !m.empty && m.place != null ? 'done' : 'idle');
         break;
       case 'calendar':    // resposta do setCalendar: quantos compromissos hoje e amanhã, ou erro
@@ -589,10 +849,577 @@
         $('calStatus').textContent = m.empty ? '' : m.count < 0 ? t(m.error === 'notIcs' ? 'calNotIcs' : m.error === 'https' ? 'calHttps' : 'calError')
           : t('calOk').replace('{0}', m.count);
         $('calStatus').classList.toggle('bad', !m.empty && m.count < 0);
+        calSaved = m.empty ? '' : m.count >= 0 ? $('calUrl').value.trim() : calSaved;
         setMorph($('calSave'), !m.empty && m.count >= 0 ? 'done' : 'idle');
         break;
     }
+    queueRender();
   });
+
+  /* =========================================================
+     Desenho "C" (dez/2026): menu com subitens, caminho, recolher o menu, busca, cartões de destaque,
+     prévia da ilha e o Mixer com barras. Por cima dos controles de sempre (mesmos ids e mensagens).
+     Mensagens novas (contrato-config-c): getMixerState/mixerState, setAppVolume, setAppMute, setMixerLayout,
+     waterAdd, focusToday, devicesSummary, openMixer, openIsland. Páginas com subpágina "pagina:sub"; nomes antigos mapeados.
+     ========================================================= */
+  const app = $('app');
+  const PAGES = ['general', 'island', 'mixer', 'wellbeing', 'connections', 'appearance', 'support', 'about'];
+  const OLD_PAGES = { shortcut: 'general', themes: 'appearance', focus: 'wellbeing:pomodoro', water: 'wellbeing:water',
+    agenda: 'connections:agenda', weather: 'connections:weather' };
+  const SUBS = { island: ['place', 'behavior', 'alerts', 'look', 'pages'], wellbeing: ['pomodoro', 'water', 'standup'], connections: ['agenda', 'weather', 'devices'] };
+  const SUB_LABEL = { place: 'tabPlace', behavior: 'tabBehavior', alerts: 'tabAlerts', look: 'tabLook', pages: 'tabPages',
+    pomodoro: 'pomoTitle', water: 'pageWater', standup: 'standShort', agenda: 'calTitle', weather: 'wxTitle', devices: 'tabDevices' };
+  const still = () => root.classList.contains('lite') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let page = 'general', islandTab = 'place', block = '';
+
+  // Página (e subpágina) na tela. Aceita os nomes antigos: shortcut, themes, focus, water, agenda, weather
+  function showPage(spec) {
+    spec = OLD_PAGES[spec] || spec || 'general';
+    let [p, sub] = String(spec).split(':');
+    if (!PAGES.includes(p)) p = 'general';
+    const changed = p !== page;
+    page = p;
+    navItems.forEach((b) => { if (b.dataset.page === p) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    document.querySelectorAll('.page').forEach((s) => { s.hidden = s.id !== 'page-' + p; });
+    if (changed) { $('main').scrollTop = 0; block = ''; expandFor(p); }
+    if (p === 'island') { islandTab = SUBS.island.includes(sub) ? sub : changed ? 'place' : islandTab; showIslandTab(); }
+    else if (sub && SUBS[p] && SUBS[p].includes(sub)) {
+      block = sub;
+      const el = document.querySelector('#page-' + p + ' [data-block="' + sub + '"]');
+      if (el) flash(el.querySelector('.feat-head') || el);
+    }
+    if (p === 'mixer') startMixerPoll(); else stopMixerPoll();
+    if (p === 'connections' && changed) post({ type: 'getDevicesSummary' });   // o C# responde com devicesSummary
+    renderC();
+  }
+  function showIslandTab() {
+    document.querySelectorAll('#page-island .tab-panel').forEach((x) => { x.hidden = x.dataset.panel !== islandTab; });
+    renderPath();
+  }
+  // Destaque rápido de uma opção (busca, subitem, link de outra página)
+  function flash(el) {
+    if (!el) return;
+    const det = el.closest('details'); if (det) det.open = true;
+    let target = el;
+    while (target.closest('[hidden]') && target.parentElement) target = target.closest('[hidden]').parentElement.closest('.box, .setting-row') || target.parentElement;
+    requestAnimationFrame(() => {
+      target.scrollIntoView({ block: 'center', behavior: still() ? 'auto' : 'smooth' });
+      target.classList.remove('flash'); void target.offsetWidth; target.classList.add('flash');
+      const f = target.querySelector('input:not([type="hidden"]), button, [tabindex="0"]');
+      if (f) setTimeout(() => f.focus({ preventScroll: true }), 250);
+    });
+  }
+
+  // Itens com subitens (acordeão: abre os da página atual)
+  function expandFor(p) { document.querySelectorAll('.nav-item.has-sub').forEach((i) => i.setAttribute('aria-expanded', String(i.dataset.page === p))); }
+  navItems.forEach((b) => b.addEventListener('click', () => {
+    if (b.classList.contains('has-sub') && b.dataset.page === page) {
+      b.setAttribute('aria-expanded', String(b.getAttribute('aria-expanded') !== 'true'));
+      return;
+    }
+    showPage(b.dataset.page);
+  }));
+  $('nav').addEventListener('keydown', (e) => {   // ↑/↓ andam pelos itens e subitens visíveis
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    const all = [...document.querySelectorAll('.rail .nav-search, .rail .nav-item, .rail .nav-item[aria-expanded="true"] + .nav-sub .nav-subitem')].filter((x) => x.offsetParent);
+    const i = all.indexOf(document.activeElement);
+    if (i < 0) return;
+    e.preventDefault();
+    all[(i + (e.key === 'ArrowDown' ? 1 : -1) + all.length) % all.length].focus();
+  });
+  document.querySelectorAll('.nav-subitem').forEach((s) => s.addEventListener('click', () => showPage(s.dataset.sub)));
+  document.addEventListener('click', (e) => {
+    const g = e.target.closest('[data-go]');
+    if (!g) return;
+    showPage(g.dataset.go);
+    if (g.dataset.flash) flash(document.querySelector('[data-opt="' + g.dataset.flash + '"]'));
+  });
+
+  /* ---------- Caminho na barra de cima: Configurações / Ilha / Avisos ---------- */
+  function renderPath() {
+    const sec = $('page-' + page), title = sec ? sec.querySelector('h1').textContent : '';
+    const sub = page === 'island' ? islandTab : block;
+    const path = $('path');
+    path.replaceChildren();
+    const add = (text, go, strong) => {
+      if (path.childElementCount) { const s = document.createElement('span'); s.className = 'sep'; s.textContent = '/'; path.append(s); }
+      const el = document.createElement(strong ? 'b' : 'button');
+      el.textContent = text;
+      if (!strong) el.addEventListener('click', () => { if (go === page) { block = ''; $('main').scrollTo({ top: 0, behavior: still() ? 'auto' : 'smooth' }); renderPath(); } else showPage(go); });
+      path.append(el);
+    };
+    add(t('settings'), 'general', false);
+    add(title, page, !sub);
+    if (sub) add(t(SUB_LABEL[sub]), '', true);
+    document.querySelectorAll('.nav-subitem').forEach((s) => s.setAttribute('aria-current', String(s.dataset.sub === page + ':' + sub)));
+  }
+
+  /* ---------- Recolher o menu (trilho de ícones); abaixo de 700 px recolhe sozinho ---------- */
+  const narrow = matchMedia('(max-width: 700px)');
+  function setCollapsed(on) {
+    app.classList.toggle('collapsed', on);
+    $('collapseBtn').setAttribute('aria-pressed', String(on));
+    $('collapseBtn').setAttribute('aria-label', t(on ? 'expandMenu' : 'collapseMenu'));
+    $('collapseBtn').title = t(on ? 'expandMenu' : 'collapseMenu');
+    try { localStorage.setItem('volumSettingsCollapsed', on ? '1' : ''); } catch (e) { /* sem armazenamento: só não lembra */ }
+  }
+  $('collapseBtn').addEventListener('click', () => setCollapsed(!app.classList.contains('collapsed')));
+  document.addEventListener('keydown', (e) => { if (e.ctrlKey && e.key === '\\') { e.preventDefault(); setCollapsed(!app.classList.contains('collapsed')); } });
+  let wasCollapsed = false;
+  try { wasCollapsed = localStorage.getItem('volumSettingsCollapsed') === '1'; } catch (e) { /* */ }
+  app.classList.toggle('collapsed', wasCollapsed);
+
+  // Dica ao passar o mouse (ou focar pelo teclado) com o menu recolhido
+  const tip = $('tip');
+  document.querySelectorAll('.ws-btn, .nav-search, .nav-item').forEach((el) => {
+    const show = () => {
+      if (!app.classList.contains('collapsed') && !narrow.matches) return;
+      const label = el.matches('.ws-btn') ? 'Volum ' + version : (el.querySelector('span') || el).textContent.trim();
+      const r = el.getBoundingClientRect();
+      tip.textContent = label;
+      tip.style.left = (r.right + 10) + 'px';
+      tip.style.top = (r.top + r.height / 2 - 13) + 'px';
+      tip.classList.add('show');
+    };
+    const hide = () => tip.classList.remove('show');
+    el.addEventListener('pointerenter', show);
+    el.addEventListener('pointerleave', hide);
+    el.addEventListener('focus', () => { if (el.matches(':focus-visible')) show(); });
+    el.addEventListener('blur', hide);
+    el.addEventListener('click', hide);
+  });
+
+  /* ---------- Menu do cabeçalho "Volum ⌄": abrir o mixer, abrir a ilha, procurar atualização ---------- */
+  const wsBtn = $('wsBtn'), wsMenu = $('wsMenu');
+  const wsOpen = (on) => { wsMenu.hidden = !on; wsBtn.setAttribute('aria-expanded', String(on)); if (on) wsMenu.querySelector('button').focus(); };
+  wsBtn.addEventListener('click', () => wsOpen(wsMenu.hidden));
+  wsMenu.addEventListener('keydown', (e) => {
+    const all = [...wsMenu.querySelectorAll('button')], i = all.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); all[(i + (e.key === 'ArrowDown' ? 1 : -1) + all.length) % all.length].focus(); }
+    if (e.key === 'Escape' || e.key === 'Tab') { wsOpen(false); wsBtn.focus(); }
+  });
+  document.addEventListener('pointerdown', (e) => { if (!wsMenu.hidden && !e.target.closest('.ws')) wsOpen(false); });
+  wsMenu.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    wsOpen(false); wsBtn.focus();
+    if (b.dataset.act === 'checkUpdate') { showUpdate({ state: 'checking' }); post({ type: 'checkUpdate' }); }
+    else post({ type: b.dataset.act });
+  });
+
+  /* ---------- Busca (Ctrl K, / ou F3): acha qualquer opção e leva até ela ---------- */
+  const norm = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const pop = $('searchPop'), scrim = $('scrim'), sInput = $('searchInput'), sList = $('searchList');
+  let results = [], sel = 0, lastFocus = null;
+  function searchIndex() {
+    return [...document.querySelectorAll('[data-opt]')].map((el) => {
+      const sec = el.closest('.page'); if (!sec) return null;
+      const p = sec.id.replace('page-', ''), panel = el.closest('[data-panel]'), feat = el.closest('[data-block]');
+      const labelEl = el.querySelector('.setting-text > span, .setting-text, .spot-label, b, span') || el;
+      const label = (labelEl.textContent || '').replace(/\s+/g, ' ').trim();
+      const hint = (el.querySelector('small') || {}).textContent || '';
+      const sub = panel ? panel.dataset.panel : feat ? feat.dataset.block : '';
+      const crumb = [sec.querySelector('h1').textContent, sub ? t(SUB_LABEL[sub]) : ''].filter(Boolean).join(' › ');
+      return label ? { el, label, hint, kw: el.dataset.kw || '', go: sub ? p + ':' + sub : p, crumb } : null;
+    }).filter(Boolean);
+  }
+  function doSearch(q) {
+    const words = norm(q.trim()).split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+    return searchIndex().map((it) => {
+      const L = norm(it.label), K = norm(it.kw + ' ' + it.crumb), H = norm(it.hint);
+      let s = 0;
+      for (const w of words) {
+        if (L.startsWith(w)) s += 10; else if (L.includes(' ' + w)) s += 8; else if (L.includes(w)) s += 6;
+        else if (K.includes(w)) s += 4; else if (H.includes(w)) s += 2; else return null;
+      }
+      return { ...it, s };
+    }).filter(Boolean).sort((a, b) => b.s - a.s).slice(0, 8);
+  }
+  function drawResults() {
+    results = doSearch(sInput.value);
+    sel = Math.min(sel, Math.max(0, results.length - 1));
+    sList.replaceChildren(...results.map((r, i) => {
+      const li = document.createElement('li');
+      li.id = 'sr' + i; li.setAttribute('role', 'option'); li.setAttribute('aria-selected', String(i === sel));
+      li.innerHTML = '<div><b></b><small></small></div>';
+      li.querySelector('b').textContent = r.label;
+      li.querySelector('small').textContent = r.crumb;
+      li.addEventListener('click', () => pick(i));
+      li.addEventListener('pointermove', () => { if (sel !== i) { sel = i; markSel(); } });
+      return li;
+    }));
+    $('searchEmpty').hidden = !sInput.value.trim() || results.length > 0;
+    sInput.setAttribute('aria-activedescendant', results.length ? 'sr' + sel : '');
+  }
+  const markSel = () => { sList.querySelectorAll('li').forEach((li, i) => li.setAttribute('aria-selected', String(i === sel))); sInput.setAttribute('aria-activedescendant', 'sr' + sel); $('sr' + sel)?.scrollIntoView({ block: 'nearest' }); };
+  function openSearch() { lastFocus = document.activeElement; pop.hidden = false; scrim.hidden = false; sInput.value = ''; sel = 0; drawResults(); sInput.focus(); }
+  function closeSearch(back) { if (pop.hidden) return; pop.hidden = true; scrim.hidden = true; if (back && lastFocus) lastFocus.focus(); }
+  function pick(i) { const r = results[i]; if (!r) return; closeSearch(false); showPage(r.go); flash(r.el); }
+  $('searchBtn').addEventListener('click', openSearch);
+  scrim.addEventListener('click', () => closeSearch(true));
+  sInput.addEventListener('input', () => { sel = 0; drawResults(); });
+  sInput.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); sel = Math.min(results.length - 1, sel + 1); markSel(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(0, sel - 1); markSel(); }
+    else if (e.key === 'Enter') { e.preventDefault(); pick(sel); }
+    else if (e.key === 'Escape') { e.preventDefault(); closeSearch(true); }
+  });
+  pop.addEventListener('keydown', (e) => { if (e.key === 'Tab') { e.preventDefault(); sInput.focus(); } });
+  document.addEventListener('keydown', (e) => {
+    if (recording || islandRecording) return;
+    const typing = /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
+    if ((e.ctrlKey && e.key.toLowerCase() === 'k') || e.key === 'F3' || (e.key === '/' && !typing)) { e.preventDefault(); openSearch(); }
+  });
+
+  /* ---------- Toast ---------- */
+  let toastT = 0;
+  function toast(text) { const el = $('toast'); el.textContent = text; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 1800); }
+
+  /* ---------- Dados para os cartões de destaque ---------- */
+  let calSaved = '', wxSaved = '', focusToday = { cycles: 0, phase: 'idle', leftMin: 0 }, devSummary = null, brazil = false;
+  let mixer = null;   // { master, muted, rows: [{ id, name, v, muted }] } (mixerState)
+  ['genMascot', 'waterMascot', 'supportMascot', 'aboutMascot', 'hiddenMascot', 'searchMascot', 'topMascot'].forEach((id) => { if ($(id)) $(id).innerHTML = V.MASCOT_PX; });
+
+  // Os cartões se refazem depois de qualquer mudança (um quadro só, mesmo com várias mensagens seguidas)
+  let renderQueued = false;
+  function queueRender() { if (renderQueued) return; renderQueued = true; requestAnimationFrame(() => { renderQueued = false; renderC(); }); }
+
+  const FEATS = () => [
+    [islandOn, 'pageIsland', 'island', '<rect x="3" y="8.5" width="18" height="7" rx="3.5"/>'],
+    [focus.pomodoro, 'pomoTitle', 'wellbeing:pomodoro', '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.8v3.9l2.5 1.6M9.5 2.8h5"/>'],
+    [water.enabled, 'pageWater', 'wellbeing:water', '<path d="M12 3.2c3.6 4.3 6.2 7.6 6.2 10.9a6.2 6.2 0 0 1-12.4 0C5.8 10.8 8.4 7.5 12 3.2z"/>'],
+    [focus.standUp, 'standShort', 'wellbeing:standup', '<circle cx="13" cy="4.5" r="1.8"/><path d="M9 21l3-6 2.5 2.5V21M12 15l-1.5-5 3.5-2 2.5 3 2.5 1"/>'],
+    [!!calSaved, 'calTitle', 'connections:agenda', '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'],
+    [!!wxSaved, 'wxTitle', 'connections:weather', '<path d="M7.2 19h10.2a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.2 12.2 3.4 3.4 0 0 0 7.2 19z"/>'],
+    [focus.devices !== false, 'tabDevices', 'connections:devices', '<path d="M4.5 15v-3a7.5 7.5 0 0 1 15 0v3"/><rect x="4" y="14" width="4" height="6.5" rx="1.6"/><rect x="16" y="14" width="4" height="6.5" rx="1.6"/>'],
+    [focus.todo !== false, 'tabTodo', 'island:pages', '<rect x="4" y="4" width="16" height="16" rx="4.5"/><path d="M8.5 12.2l2.4 2.4 4.6-5"/>'],
+  ];
+  const ico = (d) => '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>';
+  const fmtPct = (v) => Math.round(v) + '%';
+
+  function renderC() {
+    // Cabeçalho do menu e versão
+    $('wsVer').textContent = version ? version + ' · ' + t(updState === 'ready' ? 'updNew' : 'upToDate') : '';
+    $('spotVer').textContent = version ? version + ' ' + t('upToDate') : '';
+    $('aboutBig').textContent = version || '—';
+    $('sub-about').textContent = version ? t('aboutVersion').replace('{0}', version) : '';
+    $('navIslandDot').classList.toggle('show', !islandOn);
+    // Geral
+    const feats = FEATS(), on = feats.filter((f) => f[0]);
+    $('spotOn').textContent = on.length;
+    $('spotOnSub').textContent = t('spotOfN').replace('{0}', feats.length);
+    const off = feats.length - on.length;
+    $('featGrid').replaceChildren(...on.map(([, label, go, d]) => featPill(label, go, d, false)),
+      ...(off ? [featPill(off === 1 ? 'offOne' : 'offN', feats.find((f) => !f[0])[2], '<path d="M12 6v12M6 12h12"/>', true, off)] : []));
+    const pct = water.goalMl ? Math.round(water.todayMl / water.goalMl * 100) : 0;
+    $('statWater').textContent = V.fmtMl(water.todayMl || 0, lang);
+    $('statWaterSub').textContent = t('waterPctShort').replace('{0}', pct);
+    $('statFocus').textContent = focusToday.cycles || 0;
+    $('statFocusTag').textContent = !focus.pomodoro ? t('connOff') : focusToday.phase === 'focus' ? t('phaseFocus').replace('{0}', focusToday.leftMin)
+      : focusToday.phase === 'short' || focusToday.phase === 'long' ? t('phaseBreak').replace('{0}', focusToday.leftMin) : t('phaseIdle').replace('{0}', focus.focusMin);
+    // Ilha
+    $('pvSummary').textContent = islandOn ? t('pvSum').replace('{0}', t(focus.posV === 'bottom' || $('islandStyleSeg').querySelector('[aria-checked="true"]')?.dataset.value === 'float' ? 'islandFloat' : 'islandNotch'))
+      .replace('{1}', t({ left: 'posLeft', center: 'posCenter', right: 'posRight' }[focus.posH || 'center'])) : t('islandOffTitle');
+    drawPreview();
+    // Mixer
+    const rows = mixer ? mixer.rows.filter((r) => !mixerHidden.some((h) => h.id === r.id)) : [];
+    $('spotMaster').textContent = mixer ? Math.round((mixer.master ?? 0) * 100) : '—';
+    $('spotMixerSub').textContent = mixer ? t('mixerWithSound').replace('{0}', rows.filter((r) => !/^__/.test(r.id)).length) + (mixerHidden.length ? ' · ' + t('mixerHiddenN').replace('{0}', mixerHidden.length) : '') : t('mixerLoading');
+    $('cntMixer').textContent = mixer ? rows.length : '';
+    // Bem-estar: água de hoje
+    $('spotWater').textContent = V.fmtMl(water.todayMl || 0, lang);
+    $('spotWaterSub').textContent = t('waterPct').replace('{0}', pct).replace('{1}', V.fmtMl(water.goalMl, lang)) + ' · ' + t('waterCups').replace('{0}', Math.floor((water.todayMl || 0) / (water.cupMl || 250)));
+    $('cupAdd').textContent = '+ ' + V.fmtMl(water.cupMl || 250, lang);
+    $('cupMinus').disabled = !(water.todayMl > 0);
+    $('waterNext').textContent = !water.enabled ? t('waterOff') : water.nextAt != null ? t('waterNext').replace('{0}', Math.max(0, Math.round(water.nextAt))) : t('waterOnShort');
+    const slots = Math.min(10, Math.ceil((water.goalMl || 2000) / (water.cupMl || 250))), cups = Math.floor((water.todayMl || 0) / (water.cupMl || 250));
+    const cupBox = $('cups');
+    if (cupBox.children.length !== slots) cupBox.replaceChildren(...Array.from({ length: slots }, () => document.createElement('i')));
+    [...cupBox.children].forEach((c, i) => c.classList.toggle('on', i < cups));
+    const wb = [focus.pomodoro, water.enabled, focus.standUp].filter(Boolean).length;
+    $('sub-wellbeing').textContent = t('subWellbeing').replace('{0}', wb);
+    $('cntWellbeing').textContent = wb;
+    $('feat-pomodoro').classList.toggle('on', !!focus.pomodoro);
+    $('feat-water').classList.toggle('on', !!water.enabled);
+    $('feat-standup').classList.toggle('on', !!focus.standUp);
+    $('feat-devices').classList.toggle('on', focus.devices !== false);
+    // Conexões
+    const CONN = [[!!calSaved, 'calTitle', 'connections:agenda', calSaved ? t('connConnected') : t('connOff'), FEATS()[4][3]],
+      [!!wxSaved, 'wxTitle', 'connections:weather', wxSaved || t('connOff'), FEATS()[5][3]],
+      [focus.devices !== false, 'tabDevices', 'connections:devices', focus.devices === false ? t('connOff') : devSummary ? t('devicesN').replace('{0}', devSummary.count) : t('connOn'), FEATS()[6][3]]];
+    const cOn = CONN.filter((c) => c[0]).length;
+    $('spotConn').textContent = cOn;
+    $('spotConnOf').textContent = ' ' + t('ofN').replace('{0}', 3);
+    $('connList').replaceChildren(...CONN.map(([ok, label, go, st, d]) => {
+      const b = document.createElement('button');
+      b.className = 'conn-row' + (ok ? '' : ' off');
+      b.dataset.go = go;
+      b.innerHTML = '<span class="fi">' + ico(d) + '</span><span></span><span class="st"></span>';
+      b.children[1].textContent = t(label);
+      b.children[2].textContent = st;
+      return b;
+    }));
+    $('sub-connections').textContent = t('subConnections').replace('{0}', cOn);
+    $('cntConnections').textContent = cOn;
+    // Aparência
+    const cur = SKINS.find((k) => k.id === skin) || SKINS[0];
+    $('spotSkins').textContent = SKINS.length;
+    $('spotSkinSub').textContent = t('themeActive').replace('{0}', t(cur.name));
+    $('sub-appearance').textContent = t(cur.name) + ' · ' + t(root.dataset.theme === 'light' ? 'light' : root.dataset.theme === 'dark' ? 'dark' : 'system');
+    $('cntAppearance').textContent = SKINS.length;
+    drawSkinStrip();
+    // Rodapé do menu: água de hoje (ou Apoiar, com a água desligada)
+    const fc = $('footCard');
+    // água desligada: o cartão some (o 'Apoiar o Volum' já fica logo abaixo; antes aparecia repetido)
+    fc.hidden = !water.enabled;
+    fc.classList.toggle('support', !water.enabled);
+    $('footTitle').textContent = water.enabled ? t('water') : t('pageSupportFull');
+    $('footPct').textContent = water.enabled ? pct + '%' : '';
+    $('footBar').style.width = Math.min(100, pct) + '%';
+    fc.dataset.go = water.enabled ? 'wellbeing:water' : 'support';
+    // Apoiar: o texto do Pix só no Brasil
+    $('pixSteps').hidden = !brazil;
+    // Atalhos repetidos como link em Ilha e Mixer
+    $('hotkeyLink').textContent = hotkeyLabel(hotkey);
+    $('islandHotkeyLink').textContent = hotkeyLabel(islandHotkey);
+    renderPath();
+  }
+  function featPill(label, go, d, isOff, n) {
+    const b = document.createElement('button');
+    b.className = 'feat-pill' + (isOff ? ' off' : '');
+    b.dataset.go = go;
+    b.innerHTML = '<span class="fi">' + ico(d) + '</span><span></span>';
+    b.lastChild.textContent = isOff ? t(label).replace('{0}', n) : t(label);
+    return b;
+  }
+  // Fileira de miniaturas dos temas (as mesmas prévias dos cartões, pequenas)
+  let stripKey = '';
+  function drawSkinStrip() {
+    const key = skin + '|' + lang;
+    if (key === stripKey) return;
+    stripKey = key;
+    const shown = [SKINS.find((k) => k.id === skin) || SKINS[0], ...SKINS.filter((k) => k.id !== skin)].slice(0, 5);
+    $('skinStrip').replaceChildren(...shown.map((k) => {
+      const b = document.createElement('button');
+      b.className = 'skin-thumb';
+      b.title = t(k.name);
+      b.setAttribute('aria-label', t(k.name));
+      b.setAttribute('aria-pressed', String(k.id === skin));
+      b.innerHTML = '<span class="skin-prev" data-skin="' + k.id + '"><span class="sp-mascot"></span><span class="sp-bar"><i></i></span></span>';
+      b.querySelector('.sp-mascot').innerHTML = V.MASCOT_PX;
+      b.addEventListener('click', () => { skin = k.id; showSkins(); post({ type: 'setSkin', skin: k.id }); });
+      return b;
+    }), (() => {
+      const m = document.createElement('button');
+      m.className = 'skin-thumb more';
+      m.textContent = '+' + (SKINS.length - shown.length);
+      m.addEventListener('click', () => $('skinList').scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'start' }));
+      return m;
+    })());
+  }
+  // Temas: Cartões ↔ Lista e densidade (troca com um fade curto)
+  function fadeSkins(apply) {
+    const g = $('skinList');
+    if (still()) { apply(); return; }
+    g.classList.add('fading');
+    setTimeout(() => { apply(); requestAnimationFrame(() => g.classList.remove('fading')); }, 150);
+  }
+  $('skinView').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+    selectSegment($('skinView'), b.dataset.value);
+    fadeSkins(() => $('skinList').classList.toggle('as-list', b.dataset.value === 'list'));
+  }));
+  $('densityBtn').addEventListener('click', (e) => {
+    const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
+    e.currentTarget.setAttribute('aria-pressed', String(on));
+    fadeSkins(() => $('skinList').classList.toggle('dense', on));
+  });
+
+  /* ---------- Água: + copo / − copo (o C# soma e responde com "water") ---------- */
+  $('cupAdd').addEventListener('click', () => {
+    post({ type: 'waterAdd', ml: water.cupMl || 250 });
+    const m = $('waterMascot'); m.classList.remove('hop'); void m.offsetWidth; m.classList.add('hop');
+  });
+  $('cupMinus').addEventListener('click', () => post({ type: 'waterAdd', ml: -(water.cupMl || 250) }));
+
+  /* ---------- Apoiar: outras formas de ajudar ---------- */
+  $('waySuggest').addEventListener('click', () => post({ type: 'openSite', section: 'feedback' }));
+  $('wayRate').addEventListener('click', () => post({ type: 'openSite', section: 'store' }));
+  $('wayShare').addEventListener('click', () => post({ type: 'openSite' }));
+
+  /* ---------- Prévia da ilha (desenho; reage às opções desta página) ---------- */
+  const desk = $('pvDesk'), pvIsland = $('pvIsland');
+  let pvOpen = false, pvHover = false, pvWake = false, hoverTimer = 0;
+  const PV_ICONS = ['<path d="M9 18V5.5l11-2.2V16"/><circle cx="6.3" cy="18" r="2.7"/><circle cx="17.3" cy="16" r="2.7"/>'];
+  function drawPreview() {
+    const style = $('islandStyleSeg').querySelector('[aria-checked="true"]')?.dataset.value || 'notch';
+    desk.classList.toggle('open', pvOpen || pvHover);
+    desk.classList.toggle('float', style === 'float' || focus.posV === 'bottom');
+    desk.classList.toggle('bottom', focus.posV === 'bottom');
+    desk.classList.toggle('no-wave', !!isl.look.hideWave);
+    desk.classList.toggle('no-batt', !!isl.look.hideBattery);
+    desk.classList.toggle('no-clock', !!isl.look.hideClockPlaying);
+    desk.classList.toggle('mode-idle', isl.show === 'idle');
+    desk.classList.toggle('mode-events', isl.show === 'events');
+    desk.classList.toggle('wake', pvWake);
+    desk.classList.toggle('tuckline', !!focus.tuckLine);
+    desk.style.setProperty('--px', { left: 0, center: .5, right: 1 }[focus.posH || 'center']);
+    $('islandPreview').classList.toggle('island-off', !islandOn);
+    const n = 1 + [focus.pomodoro, water.enabled, !!calSaved, focus.todo !== false, !!wxSaved, focus.devices !== false].filter(Boolean).length;
+    $('pvNav').innerHTML = n < 2 ? '' : Array.from({ length: n }, (_, i) => isl.look.navIcons !== false ? '<span class="ico-dot' + (i ? '' : ' on') + '"></span>' : '<span class="dot' + (i ? '' : ' on') + '"></span>').join('');
+    const h = [t(isl.openMode === 'click' ? 'pvHintClick' : 'pvHintHover')];
+    if (focus.tuck !== false && focus.posV !== 'bottom') h.push(t('pvHintTuck'));
+    $('pvHint').textContent = h.join(' ');
+    selectSegment($('pvSeg'), pvOpen ? 'open' : 'closed');
+  }
+  $('pvSeg').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { pvOpen = b.dataset.value === 'open'; drawPreview(); }));
+  pvIsland.addEventListener('pointerenter', () => { if (isl.openMode !== 'hover') return; clearTimeout(hoverTimer); hoverTimer = setTimeout(() => { pvHover = true; drawPreview(); }, isl.hoverMs); });
+  pvIsland.addEventListener('pointerleave', () => { clearTimeout(hoverTimer); if (pvHover) { pvHover = false; drawPreview(); } });
+  pvIsland.addEventListener('click', () => { if (isl.openMode === 'click') { pvHover = !pvHover; drawPreview(); } });
+  pvIsland.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pvHover = !pvHover; drawPreview(); } });
+  desk.addEventListener('pointermove', (e) => {
+    const r = desk.getBoundingClientRect(), y = e.clientY - r.top, near = focus.posV === 'bottom' ? y > r.height - 50 : y < 40;
+    if (near !== pvWake) { pvWake = near; drawPreview(); }
+  });
+  desk.addEventListener('pointerleave', () => { pvWake = false; desk.classList.remove('tucked'); drawPreview(); });
+  desk.querySelector('.pv-window').addEventListener('pointerenter', () => { if (focus.tuck !== false && focus.posV !== 'bottom') desk.classList.add('tucked'); });
+  desk.querySelector('.pv-window').addEventListener('pointerleave', () => desk.classList.remove('tucked'));
+  $('pvTurnOn').addEventListener('click', () => { $('islandOn').checked = true; $('islandOn').dispatchEvent(new Event('change')); });
+  (function tick() {
+    const d = new Date(), s = d.toLocaleTimeString(V.langTag(lang), { hour: '2-digit', minute: '2-digit' });
+    $('spotClock').textContent = s; $('pvClock').textContent = s;
+    setTimeout(tick, (60 - d.getSeconds()) * 1000 + 50);
+  })();
+
+  /* ---------- Mixer: barras finas (volume de verdade; arrastar o ícone muda a ordem) ---------- */
+  const SYS_ICON = { __master: '<path d="M5 9.5h3l4.5-4v13L8 14.5H5z"/><path d="M15.5 9.5a3.5 3.5 0 0 1 0 5M18 7a7 7 0 0 1 0 10"/>',
+    __system: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5h4"/>', __mic: '<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M6 11.5a6 6 0 0 0 12 0M12 17.5v3"/>' };
+  const APP_ICON = '<rect x="4" y="5" width="16" height="14" rx="3"/><path d="M4 9h16"/>';
+  const FIXED = new Set(['__master', '__mic']);   // geral e microfone só escondem (não mudam de lugar), como no mixer
+  // Ordem salva (mixerOrder, do C#): a página ordena por ela; ao salvar, os ids que não estão na tela agora (app fechado)
+  // mantêm o lugar relativo no fim, como o saveLayout do app.js (senão a posição deles era apagada)
+  let mixerOrder = [];
+  function sortByOrder(rows) {
+    const pos = (id) => { const i = mixerOrder.indexOf(id); return i < 0 ? 1e6 : i; };
+    const movable = rows.filter((r) => !FIXED.has(r.id)).map((r, i) => [r, i]).sort((a, b) => (pos(a[0].id) - pos(b[0].id)) || (a[1] - b[1])).map((x) => x[0]);
+    return [...rows.filter((r) => r.id === "__master"), ...movable, ...rows.filter((r) => r.id !== "__master" && FIXED.has(r.id))];
+  }
+  function saveMixerOrder(shown) {
+    mixerOrder = shown.concat(mixerOrder.filter((id) => !shown.includes(id)));
+    post({ type: "setMixerLayout", order: mixerOrder, hidden: mixerHidden });
+  }
+  let mixerPoll = 0;
+  function startMixerPoll() {
+    if (mixerPoll) return;
+    post({ type: 'getMixerState' });
+    mixerPoll = setInterval(() => { if (!document.hidden && page === 'mixer' && !slideRow && !dragRow) post({ type: 'getMixerState' }); }, 2000);
+  }
+  function stopMixerPoll() { clearInterval(mixerPoll); mixerPoll = 0; }
+  const rowName = (r) => SYSTEM_ROWS[r.id] ? t(SYSTEM_ROWS[r.id]) : r.name || r.id;
+  function drawMixer() {
+    const box = $('mxBars');
+    if (!mixer) { box.innerHTML = '<p class="mx-empty"></p>'; box.firstChild.textContent = t('mixerLoading'); return; }
+    const rows = mixer.rows.filter((r) => !mixerHidden.some((h) => h.id === r.id));
+    box.replaceChildren(...rows.map((r) => {
+      const row = document.createElement('div');
+      row.className = 'mx-row' + (r.muted ? ' muted' : '');
+      row.dataset.id = r.id;
+      row.tabIndex = 0;
+      row.setAttribute('role', 'listitem');
+      row.innerHTML = '<span class="h">' + ico(SYS_ICON[r.id] || APP_ICON) + '</span><span class="nm"><span></span><span class="bar"><i></i></span></span><button class="pc"></button>';
+      row.querySelector('.nm > span').textContent = rowName(r);
+      row.querySelector('.bar i').style.width = Math.round(r.v * 100) + '%';
+      const pc = row.querySelector('.pc');
+      pc.textContent = r.muted ? t('barMuted') : fmtPct(r.v * 100);
+      pc.title = t(r.muted ? 'barUnmute' : 'barMute');
+      row.setAttribute('aria-label', rowName(r) + ', ' + pc.textContent);
+      if (FIXED.has(r.id)) row.querySelector('.h').classList.add('fixed');
+      return row;
+    }));
+  }
+  const findRow = (id) => mixer && mixer.rows.find((r) => r.id === id);
+  let slideRow = null, dragRow = null, lastSent = 0;
+  function setRowVolume(row, v, final) {
+    const r = findRow(row.dataset.id); if (!r) return;
+    r.v = Math.max(0, Math.min(1, v));
+    if (r.id === '__master') mixer.master = r.v;
+    row.querySelector('.bar i').style.width = Math.round(r.v * 100) + '%';
+    row.querySelector('.pc').textContent = r.muted ? t('barMuted') : fmtPct(r.v * 100);
+    if (r.id === '__master') $('spotMaster').textContent = Math.round(r.v * 100);
+    const now = performance.now();
+    if (final || now - lastSent > 60) { lastSent = now; post({ type: 'setAppVolume', id: r.id, v: Math.round(r.v * 100) / 100 }); }
+  }
+  const box = $('mxBars');
+  box.addEventListener('pointerdown', (e) => {
+    const row = e.target.closest('.mx-row'); if (!row || e.button !== 0) return;
+    if (e.target.closest('.bar')) {
+      e.preventDefault();
+      slideRow = row; row.classList.add('sliding'); row.setPointerCapture(e.pointerId);
+      const rc = row.querySelector('.bar').getBoundingClientRect();
+      setRowVolume(row, (e.clientX - rc.left) / rc.width);
+    } else if (e.target.closest('.h') && !FIXED.has(row.dataset.id)) {
+      e.preventDefault();
+      dragRow = { row, y0: e.clientY }; row.classList.add('dragging'); row.setPointerCapture(e.pointerId);
+    }
+  });
+  box.addEventListener('pointermove', (e) => {
+    if (slideRow) { const rc = slideRow.querySelector('.bar').getBoundingClientRect(); setRowVolume(slideRow, (e.clientX - rc.left) / rc.width); return; }
+    if (!dragRow) return;
+    const row = dragRow.row;
+    row.style.transform = 'translateY(' + (e.clientY - dragRow.y0) + 'px)';
+    const others = [...box.querySelectorAll('.mx-row')].filter((r) => r !== row && !FIXED.has(r.dataset.id));
+    const before = others.find((r) => e.clientY < r.getBoundingClientRect().top + r.offsetHeight / 2);
+    const ref = before || (others.length ? others[others.length - 1].nextSibling : null);
+    if (ref !== row.nextSibling && ref !== row) {
+      // a linha continua embaixo do mouse: o deslocamento é refeito a partir do lugar novo
+      const top = row.getBoundingClientRect().top, cur = e.clientY - dragRow.y0;
+      box.insertBefore(row, ref);
+      const tr = top - (row.getBoundingClientRect().top - cur);
+      dragRow.y0 = e.clientY - tr;
+      row.style.transform = 'translateY(' + tr + 'px)';
+    }
+  });
+  const endMixerPointer = () => {
+    if (slideRow) { const r = findRow(slideRow.dataset.id); if (r) post({ type: 'setAppVolume', id: r.id, v: Math.round(r.v * 100) / 100 }); slideRow.classList.remove('sliding'); slideRow = null; }
+    if (dragRow) {
+      dragRow.row.classList.remove('dragging'); dragRow.row.style.transform = ''; dragRow = null;
+      const order = [...box.querySelectorAll('.mx-row')].map((r) => r.dataset.id).filter((id) => !FIXED.has(id));
+      const byId = new Map(mixer.rows.map((r) => [r.id, r]));
+      mixer.rows = [...mixer.rows.filter((r) => r.id === '__master'), ...order.map((id) => byId.get(id)), ...mixer.rows.filter((r) => r.id !== '__master' && !order.includes(r.id))];
+      saveMixerOrder(order);
+    }
+  };
+  box.addEventListener('pointerup', endMixerPointer);
+  box.addEventListener('pointercancel', endMixerPointer);
+  box.addEventListener('click', (e) => {   // a porcentagem liga/desliga o mudo
+    const pc = e.target.closest('.pc'); if (!pc) return;
+    const row = pc.closest('.mx-row'), r = findRow(row.dataset.id); if (!r) return;
+    r.muted = !r.muted;
+    post({ type: 'setAppMute', id: r.id, muted: r.muted });
+    drawMixer();
+  });
+  function hideMixerRow(id) {
+    const r = findRow(id); if (!r) return;
+    mixerHidden = [...mixerHidden, { id, name: r.name || id }];
+    saveMixerOrder(mixer.rows.map((x) => x.id).filter((x) => !FIXED.has(x)));
+    showMixerHidden(); drawMixer(); toast(t('rowHidden'));
+  }
+  box.addEventListener('contextmenu', (e) => { const row = e.target.closest('.mx-row'); if (row) { e.preventDefault(); hideMixerRow(row.dataset.id); } });
+  box.addEventListener('keydown', (e) => {
+    const row = e.target.closest('.mx-row'); if (!row) return;
+    const r = findRow(row.dataset.id); if (!r) return;
+    if (!e.altKey && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); setRowVolume(row, r.v + (e.key === 'ArrowRight' ? .05 : -.05), true); }
+    else if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown') && !FIXED.has(r.id)) {
+      e.preventDefault();
+      const sib = e.key === 'ArrowUp' ? row.previousElementSibling : row.nextElementSibling;
+      if (!sib || FIXED.has(sib.dataset.id)) return;
+      if (e.key === 'ArrowUp') box.insertBefore(row, sib); else box.insertBefore(sib, row);
+      row.focus();
+      dragRow = { row, y0: 0 }; endMixerPointer();
+    } else if (e.key === 'Delete') { e.preventDefault(); hideMixerRow(r.id); }
+  });
+
+  expandFor('general');
+  renderPath();
 
   document.addEventListener('contextmenu', (e) => e.preventDefault());
 

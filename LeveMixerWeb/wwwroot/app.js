@@ -4,7 +4,7 @@
    Fala com o C# por mensagens JSON:
      C# -> JS : settings | state | peaks | open | close | water
      JS -> C# : ready | resize | setVolume | setMute | setMicDevice | openSite | openSettings
-                | lockKeyboard | waterAdd | newsSeen | hide | tick
+                | lockKeyboard | waterAdd | newsSeen | hide | tick | setMixerLayout (0.11.0: ordem e linhas ocultas)
    ========================================================= */
 (() => {
   'use strict';
@@ -62,6 +62,7 @@
       .map((d) => '<path d="' + d + '"/>').join('') + '</svg>';
 
   const rows = new Map();       // id -> { el, slider, ... }
+  let mixerOrder = [], mixerHidden = [], lastState = null, drag = null;   // ordem e ocultas (0.11.0; ver lá embaixo)
   const iconCache = new Map();  // id -> data URI (o C# envia cada ícone uma única vez)
 
   /* ---------------- Linhas ---------------- */
@@ -101,6 +102,7 @@
     };
 
     r.nameEl.textContent = displayName(id, name);
+    if (!isFixed(id)) r.iconEl.title = t('rowDragHint');   // o ícone é a alça para arrastar (0.11.0)
     setIcon(r, iconCache.get(id));
     updateMuteUi(r);
 
@@ -189,7 +191,10 @@
 
   /* ---------------- Mensagens do C# ---------------- */
 
+  let outWasShown = false;   // o seletor de saída estava valendo (independe de a linha do volume geral estar oculta)
   function applyState(s) {
+    lastState = s;
+    const hiddenIds = new Set(mixerHidden.map((h) => h.id));
     // Volume geral
     let master = rows.get(MASTER);
     if (!master) {
@@ -197,6 +202,7 @@
       masterEl.appendChild(master.el);
     }
     updateRow(master, { volume: s.master.volume, muted: s.master.muted }, false);
+    masterEl.hidden = hiddenIds.has(MASTER);   // oculto pela pessoa (botão direito → Ocultar); volta em Configurações → Mixer
 
     // Microfone padrão do Windows (o slider é o ganho). Sem microfone, a linha some.
     let mic = rows.get(MIC);
@@ -208,28 +214,34 @@
       updateRow(mic, { volume: s.mic.volume, muted: s.mic.muted }, false);
       updateMicPicker(s.mic);
     }
-    micEl.hidden = !s.mic;
+    micEl.hidden = !s.mic || hiddenIds.has(MIC);
 
     // Saída de áudio (fone, soundbar...): só aparece com mais de uma conectada (com uma só, não há o que trocar)
     const out = s.output;
     // (na 1ª leitura a lista vem vazia: mantém como estava, para o mixer não mudar de altura ao abrir)
-    const showOut = !!out && (out.devices.length ? out.devices.length > 1 : !outEl.hidden);
+    // lista vazia (1ª leitura): mantém o que valia antes; guardado à parte porque ocultar o volume geral também esconde o outEl
+    const showOut = !!out && (out.devices.length ? out.devices.length > 1 : outWasShown);
+    outWasShown = showOut;
     if (showOut) outPicker.update(out);
-    outEl.hidden = !showOut;
+    outEl.hidden = !showOut || hiddenIds.has(MASTER);   // a saída anda junto com o volume geral
+    // Cada um no seu painel (01/12): o cartão de destaque some com o volume geral oculto; o do microfone, com ele
+    masterEl.parentElement.hidden = masterEl.hidden;
+    micEl.parentElement.hidden = micEl.hidden;
 
-    // Apps
-    const ids = s.apps.map((a) => a.id);
+    // Apps: na ordem que a pessoa escolheu (arrastando), sem os ocultos. Apps novos entram no fim.
+    const apps = s.apps.filter((a) => !hiddenIds.has(a.id));
+    const ids = sortByOrder(apps.map((a) => a.id));
     for (const [id, r] of [...rows]) {
-      if (!isFixed(id) && !ids.includes(id)) { r.el.remove(); rows.delete(id); }
+      if (!isFixed(id) && !ids.includes(id) && !(drag && drag.el === r.el)) { r.el.remove(); rows.delete(id); }
     }
-    for (const a of s.apps) {
+    for (const a of apps) {
       const r = rows.get(a.id) || createRow(a.id, a.name);
       updateRow(r, a, !a.active);
     }
 
-    // Reordena só se a ordem mudou (mexer no DOM durante o arrasto cancelaria o slider)
+    // Reordena só se a ordem mudou (mexer no DOM durante o arrasto cancelaria o slider; arrastando a linha, espera soltar)
     const current = [...appsEl.children].map((c) => c.dataset.id);
-    if (ids.join('|') !== current.join('|')) {
+    if (!drag && ids.join('|') !== current.join('|')) {
       ids.forEach((id, i) => {
         const r = rows.get(id);
         r.el.style.setProperty('--i', i + 1);
@@ -326,6 +338,10 @@
     document.documentElement.classList.toggle('acrylic', !!s.acrylic);   // tema Vidro com o acrílico do Windows atrás
     document.documentElement.dataset.skin = s.skin || 'default';   // tema (Configurações → Temas)
     if (V.useSkin) V.useSkin(s.skin);                              // carrega só o arquivo desse tema
+    // Ordem e linhas ocultas (0.11.0): o C# guarda; o JS ordena e esconde (o "state" continua trazendo todas)
+    mixerOrder = Array.isArray(s.mixerOrder) ? s.mixerOrder.filter((x) => typeof x === 'string') : mixerOrder;
+    mixerHidden = Array.isArray(s.mixerHidden) ? s.mixerHidden.filter((h) => h && typeof h.id === 'string') : mixerHidden;
+    if (lastState) applyState(lastState);
     if (s.water) water = s.water;                   // lembrete de água: o contador de hoje
     showWater();
     setMicListOpen(false);                          // sempre abre com a lista de microfones fechada
@@ -371,8 +387,10 @@
     V.applyI18n(lang);
     rows.forEach((r) => {
       if (SYSTEM_NAMES[r.id]) r.nameEl.textContent = displayName(r.id, r.name);
+      if (!isFixed(r.id)) r.iconEl.title = t('rowDragHint');
       updateMuteUi(r);
     });
+    closeRowMenu();
     showWater();
     if (newsOpen) renderNews();
   }
@@ -397,9 +415,9 @@
 
   /* ---------------- Novidades (popup depois de atualizar) ---------------- */
   // Aparece uma vez, na primeira abertura depois de atualizar para V.NEWS.version (textos no shared.js).
-  // Mascote em pixel art (o mesmo da ilha): ao lado do "Volum" no cabeçalho e no popup de novidades.
+  // Mascote em pixel art (o mesmo da ilha): ao lado do "Volum" no cabeçalho, no popup de novidades e no painel da água.
   // Desenho fixo do shared.js; as animações ficam no mascot.css.
-  for (const id of ['brandMascot', 'newsMascot']) { const el = $(id); if (el && V.MASCOT_PX) el.innerHTML = V.MASCOT_PX; }
+  for (const id of ['brandMascot', 'newsMascot', 'waterMascot']) { const el = $(id); if (el && V.MASCOT_PX) el.innerHTML = V.MASCOT_PX; }
 
   const newsEl = $('news');
   let newsOpen = false;
@@ -535,6 +553,7 @@
   document.addEventListener('keydown', (e) => {
     if (newsOpen && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { showSlide(newsIdx + (e.key === 'ArrowRight' ? 1 : -1)); return; }
     if (e.key !== 'Escape') return;
+    if (!rowMenu.hidden) { closeRowMenu(); return; }   // menu do botão direito aberto: Esc fecha só ele
     if (newsOpen) dismissNews();                    // com as novidades abertas, Esc fecha só o popup
     else post({ type: 'hide' });                    // Esc fecha o mixer (prático no meio de um jogo)
   });
@@ -559,7 +578,146 @@
   }
   new ResizeObserver(reportHeight).observe(card);
 
-  document.addEventListener('contextmenu', (e) => e.preventDefault());
+  /* ---------------- Rolagem da lista de apps ----------------
+     A partir do 7º app a lista rola (max-height no mixer.css): esfuma só a ponta que ainda tem mais para ver. */
+  function scrollEdges() {
+    const max = appsEl.scrollHeight - appsEl.clientHeight;
+    appsEl.classList.toggle('fade-top', max > 2 && appsEl.scrollTop > 2);
+    appsEl.classList.toggle('fade-bottom', max > 2 && appsEl.scrollTop < max - 2);
+  }
+  appsEl.addEventListener('scroll', scrollEdges, { passive: true });
+  new ResizeObserver(scrollEdges).observe(appsEl);
+  new MutationObserver(scrollEdges).observe(appsEl, { childList: true });
+
+  /* ---------------- Ordem e linhas ocultas (0.11.0) ----------------
+     Arrastar: segura o ícone de um app (a alça) e leva para cima ou para baixo; as outras linhas abrem espaço com uma
+     mola suave (translate, que não briga com a animação de entrada das linhas) e, ao soltar, a linha desliza até o
+     lugar novo a partir de onde estava (sem pulo). Ocultar: botão direito na linha → "Ocultar do mixer".
+     Tudo vai para o C# em "setMixerLayout" { order, hidden }; mostrar de novo fica em Configurações → Mixer. */
+  function sortByOrder(ids) {
+    const at = new Map(mixerOrder.map((id, i) => [id, i]));
+    return ids.map((id, i) => [id, at.has(id) ? at.get(id) : 1e6 + i]).sort((a, b) => a[1] - b[1]).map((x) => x[0]);
+  }
+  function saveLayout() {
+    const shown = [...appsEl.children].map((c) => c.dataset.id);
+    // os que não estão na tela agora (app fechado, ocultos) mantêm o lugar relativo no fim
+    mixerOrder = shown.concat(mixerOrder.filter((id) => !shown.includes(id)));
+    post({ type: 'setMixerLayout', order: mixerOrder, hidden: mixerHidden });
+  }
+
+  appsEl.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || drag) return;
+    const icon = e.target.closest('.row-icon');
+    const el = icon && icon.closest('.row');
+    if (!el || el.parentElement !== appsEl) return;
+    e.preventDefault();
+    closePickers(); closeRowMenu();
+    const items = [...appsEl.children];
+    drag = { el, icon, id: e.pointerId, y0: e.clientY, s0: appsEl.scrollTop, on: false, items,
+      tops: items.map((x) => x.offsetTop), hs: items.map((x) => x.offsetHeight), from: items.indexOf(el), to: items.indexOf(el) };
+    try { icon.setPointerCapture(e.pointerId); } catch (err) { /* ponteiro já foi */ }
+  });
+  appsEl.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d = drag;
+    // perto da borda da lista (que rola), rola junto
+    const box = appsEl.getBoundingClientRect();
+    if (d.on && e.clientY < box.top + 18) appsEl.scrollTop -= 6;
+    else if (d.on && e.clientY > box.bottom - 18) appsEl.scrollTop += 6;
+    let dy = e.clientY - d.y0 + (appsEl.scrollTop - d.s0);
+    if (!d.on) {
+      if (Math.abs(dy) < 4) return;   // só um clique no ícone: não arrasta
+      d.on = true;
+      d.el.classList.add('lifting');
+      appsEl.classList.add('reordering');
+    }
+    const last = d.items.length - 1, h = d.hs[d.from];
+    dy = Math.max(d.tops[0] - d.tops[d.from], Math.min(d.tops[last] - d.tops[d.from], dy));   // não sai da lista
+    d.el.style.translate = '0 ' + dy + 'px';
+    const center = d.tops[d.from] + h / 2 + dy;
+    let to = d.from;
+    for (let j = d.from + 1; j <= last; j++) if (d.tops[j] + d.hs[j] / 2 < center) to = j;
+    for (let j = d.from - 1; j >= 0; j--) if (d.tops[j] + d.hs[j] / 2 > center) to = j;
+    d.to = to;
+    d.items.forEach((x, k) => {
+      if (k === d.from) return;
+      const shift = d.from < k && k <= to ? -h : to <= k && k < d.from ? h : 0;
+      x.style.translate = shift ? '0 ' + shift + 'px' : '';
+    });
+  });
+  function endRowDrag(e) {
+    if (!drag || (e && e.pointerId !== drag.id)) return;
+    const d = drag;
+    drag = null;
+    if (!d.on) return;
+    const before = d.el.getBoundingClientRect().top;
+    d.items.forEach((x) => { x.style.transition = 'none'; x.style.translate = ''; });
+    // Um app pode ter fechado durante o arrasto (a linha dele já saiu da lista): usa como referência a linha
+    // ainda presente mais perto do destino, voltando em direção à origem
+    let moved = false;
+    if (d.to !== d.from) {
+      const alive = (x) => x.parentElement === appsEl;
+      try {
+        if (d.to > d.from) {
+          for (let j = d.to; j > d.from; j--) if (alive(d.items[j])) { appsEl.insertBefore(d.el, d.items[j].nextSibling); moved = true; break; }
+        } else {
+          for (let j = d.to; j < d.from; j++) if (alive(d.items[j])) { appsEl.insertBefore(d.el, d.items[j]); moved = true; break; }
+        }
+      } catch (err) { moved = false; }
+    }
+    d.el.style.translate = '0 ' + (before - d.el.getBoundingClientRect().top) + 'px';   // continua onde estava...
+    void d.el.offsetWidth;
+    d.items.forEach((x) => { x.style.transition = ''; });
+    d.el.classList.remove('lifting');
+    d.el.style.translate = '';                                                       // ...e desliza até o lugar
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(() => { if (!drag) appsEl.classList.remove('reordering'); }, 380);
+    [...appsEl.children].forEach((c, i) => c.style.setProperty('--i', i + 1));
+    if (moved) saveLayout();
+    if (lastState) applyState(lastState);   // o que chegou durante o arrasto (app novo, app fechado)
+  }
+  let settleTimer = 0;
+  appsEl.addEventListener('pointerup', endRowDrag);
+  appsEl.addEventListener('pointercancel', endRowDrag);
+  appsEl.addEventListener('lostpointercapture', endRowDrag);
+
+  // Menu do botão direito: "Ocultar do mixer" (e onde mostrar de novo)
+  const rowMenu = document.createElement('div');
+  rowMenu.className = 'row-menu';
+  rowMenu.hidden = true;
+  rowMenu.innerHTML = '<button class="row-menu-item"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6 0 9.5 7 9.5 7a17 17 0 0 1-2.9 3.8M6.6 6.6A17 17 0 0 0 2.5 12S6 19 12 19a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg><span dir="auto"></span></button><small dir="auto"></small>';
+  card.appendChild(rowMenu);
+  let menuRow = null;
+  function closeRowMenu() { rowMenu.hidden = true; menuRow = null; }
+  function openRowMenu(el, x, y) {
+    menuRow = rows.get(el.dataset.id) || null;
+    if (!menuRow) return closeRowMenu();
+    rowMenu.querySelector('span').textContent = t('rowHide');
+    rowMenu.querySelector('small').textContent = t('rowHiddenSettings');
+    rowMenu.hidden = false;
+    const c = card.getBoundingClientRect(), w = rowMenu.offsetWidth, h = rowMenu.offsetHeight;
+    rowMenu.style.left = Math.max(8, Math.min(c.width - w - 8, x - c.left)) + 'px';
+    rowMenu.style.top = Math.max(8, Math.min(c.height - h - 8, y - c.top)) + 'px';
+    rowMenu.querySelector('button').focus({ preventScroll: true });
+  }
+  rowMenu.querySelector('button').addEventListener('click', () => {
+    const r = menuRow;
+    closeRowMenu();
+    if (!r || mixerHidden.some((h) => h.id === r.id)) return;
+    mixerHidden = mixerHidden.concat({ id: r.id, name: displayName(r.id, r.name) });
+    saveLayout();
+    if (lastState) applyState(lastState);
+  });
+  document.addEventListener('pointerdown', (e) => { if (!rowMenu.hidden && !rowMenu.contains(e.target)) closeRowMenu(); });
+  window.addEventListener('blur', closeRowMenu);
+  appsEl.addEventListener('scroll', closeRowMenu, { passive: true });
+
+  document.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    const el = e.target.closest('.row');
+    if (el && card.contains(el) && !newsOpen && !drag) openRowMenu(el, e.clientX, e.clientY);
+    else closeRowMenu();
+  });
 
   post({ type: 'ready' });
   // Escala em que o WebView desenha de verdade (monitor × "Tamanho do texto" do Windows): o C# ajusta o tamanho da janela.

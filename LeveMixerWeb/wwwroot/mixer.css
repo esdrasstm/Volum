@@ -1,0 +1,231 @@
+/* =========================================================
+   Volum — visual do mixer na linguagem da janela de configurações nova (variante C, 01/12/2026)
+   Só o mixer carrega este arquivo (index.html, depois do tema): o style.css continua valendo também para a janela
+   de configurações, por isso as regras novas moram aqui. Protótipo e prints: .claude/prototipo-mixer/.
+     - cabeçalho: mascote num quadradinho + "Volum / Mixer" e os 5 botões num grupo em pílula
+     - cartão de destaque: o volume geral em número grande (Sora Light) e a saída de áudio numa pílula
+     - painéis arredondados: microfone, água (com o mascote pequeno) e "Aplicativos" com contador
+     - linhas dos apps como as barras da página Mixer das configurações; rolagem a partir do 7º app
+
+   Como convive com os temas:
+   - Padrão: vira a C de vez (Charcoal Ink no escuro, Alabaster no claro, cartão de destaque branco quente).
+   - Temas temáticos (Vidro, Miami, Pôr do sol, Natal, Noite de neve, Bengala, Trenó): mantêm o fundo, a borda,
+     o slider, as cores do texto e os enfeites (.deco) deles. Daqui eles herdam só a ESTRUTURA: cabeçalho com
+     botões em pílula, painéis arredondados (translúcidos, para o fundo do tema aparecer), o número grande e os
+     rótulos em maiúsculas. O cartão de destaque vira um vidro claro do próprio tema, não o branco quente.
+   - Por isso as regras de cor do Padrão moram em :root[data-skin="default"], e as de tamanho do cabeçalho usam
+     seletor simples (.header) para perder dos temas que precisam de cabeçalho mais alto (Natal, Pôr do sol...).
+     Nenhum skins/*.css precisa mudar.
+   ========================================================= */
+
+/* Sora Light de verdade para os números grandes (a variável sozinha caía em outra fonte no peso fino) */
+@font-face { font-family: "Sora"; src: url("fonts/Sora-Light.ttf") format("truetype"); font-weight: 300; font-display: block; }
+
+/* ---------- Charcoal Ink (escuro) ---------- */
+:root, :root.glass {
+  --bg: #1a1a1d;              /* fundo do mixer */
+  --top: #161618;             /* cabeçalho: um tom abaixo (micro-contraste) */
+  --panel: #202023;           /* painéis: um tom acima */
+  --line: rgba(255, 255, 255, .065);
+  --card-edge: rgba(255, 255, 255, .09);
+  --surface: var(--panel);
+  --surface-hover: #26262a;
+  --border: var(--line);
+  --hover: rgba(255, 255, 255, .04);
+  --count-bg: rgba(255, 255, 255, .065);
+  --panel-shadow: 0 1px 2px rgba(0, 0, 0, .28);
+  /* cartão de destaque */
+  --warm: #f1efea;
+  --warm-2: #e3dfd6;
+  --warm-ink: #111111;
+  --warm-dim: rgba(17, 17, 17, .5);
+  --warm-hover: rgba(17, 17, 17, .06);
+  --warm-shadow: 0 1px 2px rgba(0, 0, 0, .3);
+  --news-bg: #1a1a1d;
+}
+/* ---------- Alabaster (claro) ---------- */
+:root[data-scheme="light"], :root.glass[data-scheme="light"] {
+  --bg: #f4f3f0;
+  --top: #fafaf8;
+  --panel: #ffffff;
+  --line: #e9e7e2;
+  --card-edge: #e3e1db;
+  --surface-hover: #fafaf8;
+  --hover: rgba(17, 17, 17, .03);
+  --count-bg: rgba(17, 17, 17, .05);
+  --panel-shadow: 0 1px 2px rgba(17, 17, 17, .035);
+  --warm: #fbf8f1;            /* creme: se destaca dos painéis brancos */
+  --warm-2: #ece6d9;
+  --warm-shadow: 0 0 0 1px #ece5d6, 0 1px 2px rgba(17, 17, 17, .04);
+  --news-bg: #ffffff;
+}
+/* Temas temáticos: painéis translúcidos (o fundo e os enfeites do tema aparecem) */
+:root:not([data-skin="default"]) {
+  --top: transparent;
+  --panel: rgba(255, 255, 255, .055);
+  --line: rgba(255, 255, 255, .08);
+  --hover: rgba(255, 255, 255, .05);
+  --count-bg: rgba(255, 255, 255, .09);
+  --panel-shadow: none;
+}
+:root:not([data-skin="default"])[data-scheme="light"] { --panel: rgba(255, 255, 255, .5); --line: rgba(17, 17, 17, .08); --hover: rgba(17, 17, 17, .04); --count-bg: rgba(17, 17, 17, .06); }
+
+/* ---------- Cartão ---------- */
+.card, :root.glass .card { padding-bottom: 10px; border-radius: 14px; }
+.card > .header ~ * { z-index: 1; }
+
+/* ---------- Cabeçalho: logo/mascote + botões num grupo em pílula ---------- */
+.header { gap: 10px; height: 52px; padding: 0 10px 0 12px; margin-bottom: 8px; }
+:root[data-skin="default"] .header { background: var(--top); border-bottom: 1px solid var(--line); border-radius: 14px 14px 0 0; }
+.brand { gap: 10px; margin: 0 auto 0 0; min-width: 0; }
+.brand-tile { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 9px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); }
+.brand-tile .mascot.px, .brand-mascot .mascot.px { width: 22px; height: 15px; }
+.brand-text { display: grid; gap: 1px; line-height: 1.15; white-space: nowrap; }
+.brand-text b { font-size: 13.5px; font-weight: 600; letter-spacing: -.1px; }
+.brand-text small { font-size: 10.5px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--ink-dim); text-shadow: none; }
+.pills { display: flex; align-items: center; gap: 0; padding: 3px; border-radius: 999px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); }
+.pills .icon-btn { width: 28px; height: 28px; border-radius: 999px; }
+.pills .icon-btn svg { width: 15px; height: 15px; }
+.pills .icon-btn:hover { background: var(--hover); }
+:root[data-skin="default"] .pills .icon-btn:hover { background: var(--count-bg); }
+
+/* Temas que já desenham cada botão do cabeçalho como bolinha (Vidro, Pôr do sol): o grupo fica sem fundo, só junta */
+:root:is([data-skin="glass"], [data-skin="sunset"]) .pills { gap: 4px; padding: 0; background: none; box-shadow: none; }
+:root:is([data-skin="glass"], [data-skin="sunset"]) .pills .icon-btn { width: 30px; height: 30px; }
+:root[data-skin="sunset"] .brand-text small { color: rgba(255, 243, 214, .85); text-shadow: 0 1px 6px rgba(60, 20, 60, .7); }
+
+/* ---------- Painéis ---------- */
+:root .panel, :root.glass .panel {
+  margin: 0 8px 6px; padding: 0; border-radius: 14px;
+  background: var(--panel); border: 0; box-shadow: inset 0 0 0 1px var(--line), var(--panel-shadow);
+}
+.panel[hidden] { display: none !important; }   /* o app.js esconde o painel inteiro (geral/microfone ocultos, sem microfone, água desligada) */
+
+/* ---------- Cartão de destaque (volume geral + saída) ----------
+   A linha do volume geral vira: rótulo pequeno em maiúsculas + mudo / número grande em Sora Light / barra fina */
+:root .hero, :root.glass .hero { padding: 12px 14px 10px; }
+:root[data-skin="default"] .hero { background: var(--warm); color: var(--warm-ink); box-shadow: var(--warm-shadow); }
+:root:not([data-skin="default"]) .hero { background: rgba(255, 255, 255, .08); }
+:root:not([data-skin="default"])[data-scheme="light"] .hero { background: rgba(255, 255, 255, .62); }
+.hero .row, .master .hero .row, .hero #master .row {
+  grid-template-columns: 1fr auto; grid-template-areas: "nm mu" "pc pc" "sl sl";
+  row-gap: 0; padding: 0; border-radius: 0;
+}
+.hero .row-icon, .hero .meter { display: none; }
+.hero .row-main, .hero .row-top { display: contents; }
+.hero .row-name, .hero .master .row-name { grid-area: nm; align-self: center; font-size: 10.5px; font-weight: 500; letter-spacing: .8px; text-transform: uppercase; color: inherit; opacity: .55; }
+.hero .row-pct {
+  grid-area: pc; justify-self: start; min-width: 0; margin: 0 0 4px;
+  font-size: 42px; font-weight: 300; line-height: 1; letter-spacing: -1.6px; color: inherit; font-variant-numeric: tabular-nums;
+}
+.hero .row-pct::after { content: "%"; margin-left: 3px; font-size: 18px; letter-spacing: 0; opacity: .5; }
+.hero .row.dragging .row-pct { transform: none; font-weight: 300; }
+.hero .slider { grid-area: sl; margin: 0 -5px; }
+.hero .mute, .hero .icon-btn.mute { grid-area: mu; width: 28px; height: 28px; margin: -4px -6px -4px 0; border-radius: 999px; color: inherit; opacity: .75; }
+.hero .mute:hover { opacity: 1; }
+.hero .row.muted .row-pct { opacity: .35; }
+/* cores do Padrão: barra escura sobre o branco quente */
+:root[data-skin="default"] .hero .mute:hover { background: var(--warm-hover); }
+:root[data-skin="default"] .hero .slider-track { background: rgba(17, 17, 17, .1); }
+:root[data-skin="default"] .hero .slider-fill { background: var(--warm-ink); }
+:root[data-skin="default"] .hero .slider-thumb { background: var(--warm-ink); box-shadow: 0 0 0 2px var(--warm); }
+:root[data-skin="default"] .hero .row.dragging .slider-thumb { box-shadow: 0 0 0 2px var(--warm), 0 0 0 6px rgba(17, 17, 17, .12); }
+:root[data-skin="default"] .hero .slider:has(.slider-input:focus-visible) .slider-thumb { box-shadow: 0 0 0 2px var(--warm), 0 0 0 5px rgba(17, 17, 17, .25); }
+
+/* Saída de áudio: pílula com ícone, rótulo e o nome do aparelho */
+.hero .out { margin-top: 8px; }
+.hero .out .mic-picker { padding: 0; }
+.hero .mic-current {
+  display: flex; align-items: center; gap: 8px; width: 100%; height: 28px; padding: 0 10px;
+  border-radius: 999px; background: rgba(17, 17, 17, .05); color: inherit; font-size: 11.5px;
+}
+:root:not([data-skin="default"]) .hero .mic-current { background: rgba(255, 255, 255, .07); }
+:root:not([data-skin="default"])[data-scheme="light"] .hero .mic-current { background: rgba(17, 17, 17, .05); }
+.hero .mic-current:hover, .hero .mic-current[aria-expanded="true"] { color: inherit; background: rgba(17, 17, 17, .08); }
+:root:not([data-skin="default"]) .hero .mic-current:hover { background: rgba(255, 255, 255, .12); }
+.out-ico { display: grid; place-items: center; flex: none; opacity: .6; }
+.out-ico svg { width: 14px; height: 14px; }
+.out-label { flex: none; font-size: 10px; font-weight: 500; letter-spacing: .8px; text-transform: uppercase; opacity: .5; }
+.hero .mic-current #outCurrent { flex: 1; min-width: 0; text-align: left; font-weight: 500; }
+.hero .mic-current .chevron { opacity: .55; }
+.hero .mic-option { color: inherit; opacity: .7; border-radius: 10px; }
+.hero .mic-option:hover, .hero .mic-option[aria-selected="true"] { opacity: 1; background: rgba(17, 17, 17, .05); color: inherit; }
+:root:not([data-skin="default"]) .hero .mic-option:hover, :root:not([data-skin="default"]) .hero .mic-option[aria-selected="true"] { background: rgba(255, 255, 255, .07); }
+.hero .mic-option svg { color: inherit; }
+
+/* ---------- Linhas (apps e microfone): como as barras da página Mixer das configurações ----------
+   ícone | nome           | %  | onda/mudo
+         | barra fina     |    |           */
+.card .apps .row, .card .mic .row {
+  grid-template-columns: 20px 1fr 34px 24px; grid-template-areas: "ic nm pc mu" "ic sl pc mu";
+  column-gap: 12px; row-gap: 3px; padding: 7px 10px 6px 12px; border-radius: 10px;
+}
+.card .apps .row .row-main, .card .apps .row .row-top, .card .mic .row .row-main, .card .mic .row .row-top { display: contents; }
+.card .apps .row-icon, .card .mic .row-icon { grid-area: ic; }
+.card .apps .row-name, .card .mic .row-name { grid-area: nm; font-size: 12px; font-weight: 500; line-height: 16px; }
+.card .apps .row-pct, .card .mic .row-pct { grid-area: pc; justify-self: end; font-size: 11px; color: var(--ink-dim); font-variant-numeric: tabular-nums; }
+.card .apps .row-pct::after, .card .mic .row-pct::after { content: "%"; }
+.card .apps .slider, .card .mic .slider { grid-area: sl; margin: 0 -5px; }
+.card .apps .mute, .card .mic .mute { grid-area: mu; border-radius: 999px; }
+.card .apps .meter, .card .mic .meter { display: none; }
+.card .apps .row:hover { background: var(--hover); }
+/* barra fina sólida (sem degradê) e a bolinha só aparece ao passar o mouse, arrastar ou focar */
+:root[data-skin="default"] .slider-fill { background: var(--ink); opacity: .9; }
+:root[data-skin="default"] .slider-track { background: var(--ink-faint); }
+.card .apps .slider-thumb, .card .mic .slider-thumb { transform: scale(0); transition: transform .22s var(--bounce), box-shadow .2s ease; }
+.card .apps .row:hover .slider-thumb, .card .mic .row:hover .slider-thumb,
+.card .row.dragging .slider-thumb, .card .slider:has(.slider-input:focus-visible) .slider-thumb { transform: scale(1); }
+.card .apps .row.dragging .slider-thumb, .card .mic .row.dragging .slider-thumb { transform: scale(1.2); }
+
+/* ---------- Microfone ---------- */
+:root .mic-panel, :root.glass .mic-panel { padding: 2px 0 4px; }
+.card .mic { margin: 0; }
+.card .mic .row { padding-bottom: 4px; }
+.card .mic-panel .mic-picker { padding: 0 12px 6px 44px; }
+.card .mic-panel .mic-current { font-size: 10.5px; }
+.card .mic-panel .mic-option { border-radius: 8px; }
+
+/* ---------- Água hoje: o mascote pequeno, rótulo em maiúsculas, quantidade em Sora Light ---------- */
+:root .panel.water, :root.glass .panel.water { padding: 10px 14px 10px 12px; }
+.panel.water::before, .panel.water::after, .apps::before { display: none; }
+.card .water-row { grid-template-columns: 32px 1fr auto auto; column-gap: 12px; }
+.water-mascot { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: rgba(0, 132, 255, .12); }
+.water-mascot .mascot.px { width: 24px; height: 17px; margin: 0; }
+.card .water-label { font-size: 10.5px; font-weight: 500; letter-spacing: .8px; line-height: 14px; text-transform: uppercase; color: var(--ink-dim); }
+.card .water-amount { font-size: 15px; font-weight: 300; line-height: 20px; letter-spacing: -.2px; color: var(--text); }
+.card .water-amount.done { color: var(--blue); }
+.card #waterMinus { width: 28px; height: 26px; margin-right: -8px; border-radius: 999px; border-color: var(--line); }
+.card .water-add { height: 26px; padding: 0 12px; border-radius: 999px; font-size: 11px; }
+.card .water-bar { height: 4px; margin: 10px 0 0 44px; border-radius: 2px; background: var(--ink-faint); }
+.card .water-bar span { border-radius: 2px; background: var(--blue); }
+
+/* ---------- Aplicativos ---------- */
+:root .apps-panel, :root.glass .apps-panel { padding: 0 0 4px; }
+.card .section-label {
+  display: flex; align-items: center; justify-content: flex-start; gap: 8px; margin: 0; padding: 9px 14px 2px;
+  font-size: 10.5px; font-weight: 500; letter-spacing: .8px; text-transform: uppercase; color: var(--ink-dim);
+}
+.card .section-label .count { min-width: 18px; height: 17px; padding: 0 5px; border-radius: 9px; background: var(--count-bg); color: var(--ink-dim); font-size: 10px; font-weight: 500; letter-spacing: 0; line-height: 17px; text-align: center; box-shadow: none; border: 0; }
+/* rolagem a partir do 7º app (6 linhas de 44 px à vista); sombra só na ponta que tem mais */
+.card .apps { margin: 0; padding: 0 4px; max-height: 266px; }
+.card .apps.fade-bottom { -webkit-mask: linear-gradient(#000 calc(100% - 22px), transparent); mask: linear-gradient(#000 calc(100% - 22px), transparent); }
+.card .apps.fade-top { -webkit-mask: linear-gradient(transparent, #000 22px); mask: linear-gradient(transparent, #000 22px); }
+.card .apps.fade-top.fade-bottom { -webkit-mask: linear-gradient(transparent, #000 22px calc(100% - 22px), transparent); mask: linear-gradient(transparent, #000 22px calc(100% - 22px), transparent); }
+.card .empty { margin: 6px 14px 10px; font-size: 11.5px; }
+.card .apps .row.lifting { background: var(--surface-hover); box-shadow: 0 6px 18px rgba(0, 0, 0, .28), inset 0 0 0 1px var(--line); }
+:root[data-scheme="light"] .card .apps .row.lifting { background: #fff; box-shadow: 0 6px 18px rgba(17, 17, 17, .1), inset 0 0 0 1px var(--line); }
+
+/* ---------- Menus (botão direito) e novidades ---------- */
+.row-menu { border-radius: 12px; background: var(--panel); box-shadow: 0 10px 28px rgba(0, 0, 0, .4), inset 0 0 0 1px var(--line); }
+:root:not([data-skin="default"]) .row-menu { background: var(--bg); }
+:root[data-scheme="light"] .row-menu { box-shadow: 0 10px 28px rgba(17, 17, 17, .12), inset 0 0 0 1px var(--line); }
+.row-menu-item { border-radius: 8px; }
+.news-box { border-radius: 16px; background: var(--news-bg); }
+.news-ok, .news-ok:hover { border-radius: 999px; }
+.news-link { border-radius: 999px; }
+.news-title small { text-transform: uppercase; letter-spacing: .8px; }
+
+/* ---------- Modo leve: nada se mexe (a regra geral do style.css já para as transições) ---------- */
+/* Idiomas sem Sora: o número grande e a quantidade de água ficam na fonte do sistema (a regra .sys-font do style.css) */
+:root.lite .card .slider-thumb { transition: none; }
+@media (prefers-reduced-motion: reduce) { .card .slider-thumb { transition: none; } }

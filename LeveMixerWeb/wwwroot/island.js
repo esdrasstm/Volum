@@ -29,6 +29,12 @@
     return parts.join(' ');
   }
 
+  // Data bem curta para a ilha fechada que aparece com o mouse (S4): dia da semana + dia, como "seg 30" / "30日(月)"
+  function peekDate(d) {
+    return new Intl.DateTimeFormat(V.langTag(lang), { weekday: 'short', day: 'numeric' }).format(d)
+      .replace(/[.,،]/g, '').replace(' ngày ', ' ').replace(/\s+/g, ' ').trim();   // vietnamita: "Thứ 2 30"
+  }
+
   let clockTimer = 0;
   function tickClock() {
     clearTimeout(clockTimer);
@@ -37,6 +43,7 @@
     $('clock').textContent = time;
     $('time').textContent = time;
     $('date').textContent = shortDate(now);
+    $('clock').dataset.date = peekDate(now);   // 0.11.0 (S4): data curta ao lado da hora, só com a classe .peek
     clockTimer = setTimeout(tickClock, (60 - now.getSeconds()) * 1000 + 50);
   }
 
@@ -512,6 +519,11 @@
     $('title').textContent = has ? media.title : t('islandNothing');
     $('subtitle').textContent = has ? [media.artist, media.album].filter(Boolean).join(' - ') || media.app : '';
     $('play').classList.toggle('playing', has && media.playing);
+    const playingNow = has && !!media.playing;   // "esconder a hora quando toca música": o espaço da ilha fechada muda
+    if (island.classList.contains('music-playing') !== playingNow) {
+      island.classList.toggle('music-playing', playingNow);
+      if (document.documentElement.classList.contains('look-noclock')) requestAnimationFrame(fitMiniDevices);
+    }
     $('play').disabled = !has;
     $('prev').disabled = !has || !media.canPrev;
     $('next').disabled = !has || !media.canNext;
@@ -615,8 +627,112 @@
     $('waterPlus').textContent = '+ ' + V.fmtMl(water.cupMl, lang);
     $('waterMinus').disabled = water.todayMl <= 0;
     $('waterQuick').title = '+ ' + V.fmtMl(water.cupMl, lang);
+    waterMood();
     showQuick();
     showPages();
+  }
+
+  /* ---------------- Mascote da água (0.11.0, pedido do Esdras) ----------------
+     O mascote em pixel mora na página Água, no lugar da garrafinha (mesma caixa: a página não cresce).
+     Humor pela fração do dia (todayMl / goalMl): 0 = com sede · até 39% = ok · até 79% = feliz · até 99% = muito feliz
+     · 100% ou mais = campeão (o mais feliz, balançando). Cada copo = um gole (gotinha cai na boca e sobe um coração);
+     tirar um copo = carinha "ué"; bater a meta = comemoração (pulos + confete de gotas + "Meta batida!"), uma vez por dia.
+     Desenho com as peças do MASCOT_PX (shared.js), no mesmo estilo; as animações ficam no island.css ("Mascote da água").
+     Modo leve / reduzir movimento: só o rosto parado de cada humor. */
+  const MP = V.MASCOT_PARTS, px = (rows, pal, ox = 0, oy = 0) => V.pixels(rows, pal, ox, oy);
+  const WM_PAL = Object.assign({}, MP.pal, { p: '#ffaec4', v: '#7fd4ff', V: '#1e8fe6', w: '#ffffff', h: '#ff6f91', H: '#d94a70' });
+  const WM_EYES = {
+    open: MP.eyes.open, half: MP.eyes.half, blink: MP.eyes.blink, happy: MP.eyes.happy,
+    sleepy: ['................', '..SSSS....SSSS..', '...cc......cc...', '...dd......dd...'],   // com sede: pálpebras caídas
+    ue:     ['...aa...........', '...bb.....aaaa..', '...cc...........', '...dd...........'],   // "ué": um olho aberto, o outro um risquinho
+  };
+  const WM_MOUTHS = {   // linhas 6 e 7 do rosto
+    smile: ['......a..a......', '.......aa.......'],
+    dry:   ['................', '......aaaa......'],
+    o:     ['.......bb.......', '.......bb.......'],
+    ue:    ['................', '........aaa.....'],
+  };
+  const WM_CHEEKS = ['.pp..........pp.'];
+  const WM_SWEAT = ['.v', 'vv', 'vV'];                    // gotinha de suor na testa (com sede)
+  const WM_DROP = ['v', 'V'];                             // gota do gole
+  const WM_HEART = ['.h.h.', 'hhhhh', '.hhH.', '..H..'];  // coraçãozinho que sobe depois do gole
+  // Confete: pedacinhos de 1 px em volta (dx, dy em pixels do desenho; cor; atraso)
+  const WM_CONFETTI = [[-9, -7, 'v', 0], [9, -8, 'w', .05], [-12, -1, 'V', .1], [12, -2, 'p', .02], [-6, -10, 'w', .12], [5, -11, 'v', .08],
+    [-14, -6, 'p', .15], [14, -6, 'V', .18], [-3, -12, 'V', .04], [2, -9, 'p', .2], [-10, 3, 'v', .22], [11, 4, 'w', .1]];
+  function waterMascotSvg() {
+    // confete atrás do mascote (nasce escondido atrás do rosto e só aparece ao sair dele)
+    let s = '<svg class="mascot px wmascot" viewBox="-1 -4 18 14" aria-hidden="true">';
+    s += '<g class="wm-confetti">' + WM_CONFETTI.map(([dx, dy, c, d]) =>
+      '<rect x="7.5" y="3" width="1" height="1" fill="' + WM_PAL[c] + '" style="--dx:' + dx + 'px;--dy:' + dy + 'px;--d:' + d + 's"/>').join('') + '</g>';
+    s += '<g class="wm-all"><g class="px-body">' + px(MP.face, MP.pal);
+    s += '<g class="px-hat">' + px(MP.hat, MP.hatPal, 0, -6) + '</g>';
+    for (const [k, rows] of Object.entries(WM_EYES)) s += '<g class="we we-' + k + '">' + px(rows, WM_PAL, 0, 2) + '</g>';
+    for (const [k, rows] of Object.entries(WM_MOUTHS)) s += '<g class="wmo wmo-' + k + '">' + px(rows, WM_PAL, 0, 6) + '</g>';
+    s += '<g class="wm-cheeks">' + px(WM_CHEEKS, WM_PAL, 0, 6) + '</g>';
+    s += '<g class="wm-sweat">' + px(WM_SWEAT, WM_PAL, 13, 0) + '</g>';
+    s += '<g class="px-shades">' + px(MP.shades, MP.shadesPal, 0, 2) + '</g></g>';
+    s += '</g>';   // (sem coroa: pedido do Esdras, 30/11)
+    s += '<g class="wm-drop">' + px(WM_DROP, WM_PAL, 7.5, -5) + '</g>';
+    s += '<g class="wm-heart">' + px(WM_HEART, WM_PAL, 12, -3) + '</g>';
+    return s + '</svg>';
+  }
+  $('waterMascot').innerHTML = waterMascotSvg();   // desenho fixo daqui (só números e cores da paleta)
+
+  const WM_MOODS = ['thirsty', 'ok', 'happy', 'veryhappy', 'champion'];
+  const moodOf = (w) => { const f = w.goalMl > 0 ? w.todayMl / w.goalMl : 0; return f <= 0 ? 'thirsty' : f < .4 ? 'ok' : f < .8 ? 'happy' : f < 1 ? 'veryhappy' : 'champion'; };
+  const localDay = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const cheerKey = 'volum.waterCheerDay';
+  const cheeredOn = () => { try { return localStorage.getItem(cheerKey) || ''; } catch (e) { return ''; } };
+  const markCheered = (day) => { try { localStorage.setItem(cheerKey, day); } catch (e) { /* sem armazenamento: só não lembra */ } };
+  let wmPrev = null, wmMood = '', wmPendingCheer = '', wmTimer = 0;
+  const wmEl = () => $('waterMascot').firstElementChild;
+  const stillMotion = () => document.documentElement.classList.contains('lite') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const waterVisible = () => mode === 'open' && pages()[page]?.dataset.page === 'water';
+
+  // Uma animação curta por vez (gole, ué, comemorar): recomeça do zero se outra chegar no meio
+  function wmPlay(cls, ms) {
+    const el = wmEl();
+    if (stillMotion()) return;
+    el.classList.remove('wm-sip', 'wm-ue', 'wm-cheer');
+    void el.getBoundingClientRect();
+    el.classList.add(cls);
+    clearTimeout(wmTimer);
+    wmTimer = setTimeout(() => el.classList.remove(cls), ms);
+  }
+  function wmCheer(day) {
+    markCheered(day);
+    wmPendingCheer = '';
+    wmPlay('wm-cheer', 2600);
+    // o título continua 'Água hoje': o subtítulo já diz 'Meta batida! 2 L' (antes repetia, pedido do Esdras 30/11)
+  }
+  function waterMood() {
+    const el = wmEl(), w = water;
+    const day = w.day || localDay(), mood = moodOf(w);
+    if (mood !== wmMood) {   // troca de humor: um "respiro" (encolhe e volta) em vez de pular de um rosto para o outro
+      WM_MOODS.forEach((m) => el.classList.toggle('mood-' + m, m === mood));
+      if (wmMood && !stillMotion()) { el.classList.remove('wm-swap'); void el.getBoundingClientRect(); el.classList.add('wm-swap'); }
+      wmMood = mood;
+    }
+    const prev = wmPrev;
+    wmPrev = { ml: w.todayMl, day, goal: w.goalMl };
+    if (!prev || prev.day !== day) { wmPendingCheer = ''; return; }   // primeira mensagem ou virou o dia: sem festa
+    const reached = prev.ml < w.goalMl && w.todayMl >= w.goalMl;
+    const already = cheeredOn() === day || (w.goalDoneToday && !reached);
+    if (reached && !already) {
+      if (waterVisible()) wmCheer(day);
+      else if (mode === 'open') wmPendingCheer = day;   // aberta em outra página: comemora quando a página Água aparecer
+      else markCheered(day);                            // fechada: quem comemora é o aviso "watergoal" do C#
+      return;
+    }
+    if (w.todayMl > prev.ml) wmPlay('wm-sip', 1100);
+    else if (w.todayMl < prev.ml) wmPlay('wm-ue', 700);
+  }
+  // Chamado quando a página ou o estado da ilha mudam: comemoração que ficou esperando a página Água aparecer
+  function wmCheckPending() {
+    if (!wmPendingCheer || !waterVisible()) return;
+    const day = wmPendingCheer;
+    wmPendingCheer = '';
+    if (day === (water.day || localDay())) setTimeout(() => { if (waterVisible()) wmCheer(day); }, 350);   // depois de a página entrar
   }
   // Direita do player: o que está ativo agora. Pomodoro rodando = a bolha de fora, que entra na ilha e para aqui
   // quando ela abre no player; sem nada ativo, um espaço vazio do mesmo tamanho, para voltar, tocar/pausar e avançar
@@ -638,12 +754,17 @@
   function showMonitors(m) {
     if (m) monitors = m;
     const b = $('monBtn');
+    const was = b.hidden;
     b.hidden = !(monitors.count > 1);
+    // No Vidro, o botão de monitor muda o espaço à esquerda da barra de abas: a pílula vai junto (senão fica no lugar velho)
+    if (was !== b.hidden) { tabPos = null; requestAnimationFrame(moveTabPill); }
     b.title = t('islandNextMon').replace('{0}', monitors.index).replace('{1}', monitors.count);
     b.setAttribute('aria-label', b.title);
   }
   $('gearBtn').addEventListener('click', () => post({ type: 'openSettings' }));
   $('monBtn').addEventListener('click', () => post({ type: 'nextMonitor' }));
+  // 0.11.0 (S1): esconde a ilha por 10 s para usar o que está embaixo dela (o C# fecha, some e volta sozinho)
+  $('hideBtn').addEventListener('click', () => { closeVol(); post({ type: 'hideFor', sec: 10 }); });
 
   // Centro de um elemento da ilha aberta em coordenadas do #island, pelo layout (sem as animações).
   // O .full fica centralizado com translateX(-50%); o resto não tem transformação parado.
@@ -789,15 +910,39 @@
   }
 
   // Só os que cabem: a direita da ilha fechada também tem o clima e a onda. Confere de novo quando eles aparecem/somem.
+  /* Visual mais limpo (0.11.0): esconder a onda, a bateria do notebook e a hora com música (só na ilha fechada).
+     Depois de mudar, refaz o encaixe dos aparelhos (o espaço livre mudou). */
+  function applyLook(l) {
+    const h = document.documentElement;
+    h.classList.toggle('look-nowave', !!l.hideWave);
+    h.classList.toggle('look-nobatt', !!l.hideBattery);
+    h.classList.toggle('look-noclock', !!l.hideClockPlaying);
+    navIcons = l.navIcons !== false;   // 0.11.0 (S2): ícones no lugar das bolinhas (padrão ligado)
+    requestAnimationFrame(fitMiniDevices);
+  }
+  let navIcons = true;
+  // A hora pode estar escondida (música tocando + "esconder a hora"): aí o meio da ilha fechada é a referência
+  function clockBox() {
+    const c = $('clock').getBoundingClientRect();
+    if (c.width) return c;
+    const m = document.querySelector('.mini').getBoundingClientRect(), x = m.left + m.width / 2;
+    return { left: x, right: x };
+  }
   function fitMiniDevices() {
     // Cabe se nada encosta na hora: a esquerda (capa, bateria, tarefas) e a direita (aparelhos, clima, onda)
     // (comparado com a ilha sem aparelhos: o que já estava apertado à esquerda não é culpa deles)
-    const leftGap = () => $('clock').getBoundingClientRect().left - document.querySelector('.mini-left').getBoundingClientRect().right;
+    const leftGap = () => clockBox().left - document.querySelector('.mini-left').getBoundingClientRect().right;
     const fits = (base) => {
-      const c = $('clock').getBoundingClientRect(), r = document.querySelector('.mini-right'), rr = r.getBoundingClientRect();
+      const c = clockBox(), r = document.querySelector('.mini-right'), rr = r.getBoundingClientRect();
       return leftGap() >= base - 0.5 && rr.left >= c.right + 4 && r.scrollWidth <= r.clientWidth + 1;
     };
     miniDevMax = 0; showMiniDevices();
+    // Esquerda apertada (ex.: capa + bateria + tarefas com a hora "10:07 AM"): o contador de tarefas sai, senão fica embaixo da hora
+    const mini = document.querySelector('.mini');
+    mini.classList.remove('mini-tight');
+    let leftEnd = -Infinity;
+    document.querySelectorAll('.mini-left > *').forEach((e) => { if (e.offsetWidth) leftEnd = Math.max(leftEnd, e.getBoundingClientRect().right); });
+    if (leftEnd > clockBox().left - 3) mini.classList.add('mini-tight');
     const base = leftGap();
     for (let n = Math.min(2, devices.length); n > 0; n--) { miniDevMax = n; showMiniDevices(); if (fits(base)) return; }
     miniDevMax = 0; showMiniDevices();
@@ -930,17 +1075,25 @@
     const many = list.length > 1;
     $('pagePrev').hidden = !many;
     $('pageNext').hidden = !many;
-    $('dots').replaceChildren(...(many ? list.map((_, i) => {
-      const dot = document.createElement('i');
-      dot.className = i === page ? 'on' : '';
-      dot.addEventListener('click', () => { const step = i - page; if (!step) return; page = i; showPages(); slideIn(step); });
-      return dot;
-    }) : []));
+    // 0.11.0 (S2): "Páginas com ícones" troca as bolinhas (e a gota) por ícones pequenos; o Vidro segue com a barra de abas
+    const icons = navIcons && document.documentElement.dataset.skin !== 'glass';
+    document.documentElement.classList.toggle('nav-icons', icons);
+    if (icons) showNavIcons(many ? list : []);
+    else {
+      navKey = '';
+      $('dots').replaceChildren(...(many ? list.map((_, i) => {
+        const dot = document.createElement('i');
+        dot.className = i === page ? 'on' : '';
+        dot.addEventListener('click', () => { const step = i - page; if (!step) return; page = i; showPages(); slideIn(step); });
+        return dot;
+      }) : []));
+    }
     showTabs(list);
     reportHeight();
     showQuick();
-    dotsTo(many ? list.length : 0, page);
+    dotsTo(many && !icons ? list.length : 0, page);
     todoArm();
+    wmCheckPending();   // mascote da água: comemoração que esperava a página aparecer
   }
 
   // Página Tarefas na tela com a ilha aberta: o C# deixa a ilha aceitar foco ao ser clicada (para digitar)
@@ -1030,6 +1183,44 @@
   };
   TAB_ICONS.todo = '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><mask id="tdTa"><rect width="24" height="24" fill="#fff"/><path d="M5.4 12l3.3 3.3L19.8 4.2" fill="none" stroke="#000" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></mask></defs><rect x="2.5" y="6.5" width="15" height="15" rx="4.5" fill="currentColor" mask="url(#tdTa)"/></svg>';
   const TAB_LABELS = { media: 'tabMedia', focus: 'tabFocus', water: 'tabWater', agenda: 'tabAgenda', weather: 'tabWeather', todo: 'tabTodo', devices: 'tabDevices' };
+  /* ---------------- Páginas com ícones (0.11.0, S2) ----------------
+     Uma fileira de ícones de traço (um por página) no lugar das bolinhas, na mesma faixa de 18 px.
+     O atual fica aceso, numa pílula clarinha que desliza até ele (CSS; parada no modo leve). title = nome da página. */
+  const sv = (d) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>';
+  const NAV_ICONS = {
+    media: sv('<path d="M9 18V5.5l11-2.2V16"/><circle cx="6.3" cy="18" r="2.7"/><circle cx="17.3" cy="16" r="2.7"/>'),
+    focus: sv('<circle cx="12" cy="13.5" r="7.5"/><path d="M12 10v3.7l2.4 1.5M9.5 2.8h5"/>'),
+    water: sv('<path d="M12 3.2c3.6 4.3 6.2 7.6 6.2 10.9a6.2 6.2 0 0 1-12.4 0C5.8 10.8 8.4 7.5 12 3.2z"/>'),
+    agenda: sv('<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),
+    todo: sv('<rect x="4" y="4" width="16" height="16" rx="4.5"/><path d="M8.5 12.2l2.4 2.4 4.6-5"/>'),
+    weather: sv('<path d="M7.2 19h10.2a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.2 12.2 3.4 3.4 0 0 0 7.2 19z"/>'),
+    devices: sv('<path d="M4.5 15v-3a7.5 7.5 0 0 1 15 0v3"/><rect x="4" y="14" width="4" height="6.5" rx="1.6"/><rect x="16" y="14" width="4" height="6.5" rx="1.6"/>'),
+  };
+  let navKey = '';
+  function showNavIcons(list) {
+    const box = $('dots');
+    const key = lang + '|' + list.map((p) => p.dataset.page).join(',');
+    if (key !== navKey) {
+      navKey = key;
+      const pill = document.createElement('span');
+      pill.className = 'nav-pill';
+      box.replaceChildren(...(list.length ? [pill] : []), ...list.map((p, i) => {
+        const b = document.createElement('button');
+        b.className = 'nav-ico';
+        b.title = t(TAB_LABELS[p.dataset.page]);
+        b.setAttribute('aria-label', b.title);
+        b.innerHTML = NAV_ICONS[p.dataset.page] || '';   // desenho fixo daqui (nada de fora)
+        b.addEventListener('click', () => { const step = i - page; if (!step) return; page = i; showPages(); slideIn(step); });
+        return b;
+      }));
+    }
+    const btns = [...box.querySelectorAll('.nav-ico')];
+    btns.forEach((b, i) => { b.classList.toggle('on', i === page); b.setAttribute('aria-current', i === page ? 'page' : 'false'); });
+    const on = btns[page], pill = box.querySelector('.nav-pill');
+    if (on && pill) pill.style.transform = 'translateX(' + on.offsetLeft + 'px)';
+    if (pill && on && !pill.classList.contains('ready')) { void pill.offsetWidth; pill.classList.add('ready'); }   // a primeira vez não desliza
+  }
+
   let tabKey = '', tabPos = null, tabGoal = null, tabVel = { l: 0, r: 0 }, tabRaf = 0, tabT = 0, tabLead = 1;
   function showTabs(list) {
     const bar = $('tabbar');
@@ -1189,6 +1380,7 @@
     mic: '<svg viewBox="0 0 24 24"><g fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M18.5 10.5a6.5 6.5 0 0 1-13 0M12 17v4"/></g></svg>',
     micoff: '<svg viewBox="0 0 24 24"><g fill="none" stroke="#ff6b6b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M18.5 10.5a6.5 6.5 0 0 1-13 0M12 17v4M4 3l16 18"/></g></svg>',
     // Teclas de mídia e brilho (no lugar dos avisos do Windows)
+    music: '<svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12M9 18a3 3 0 1 1-3-3 3 3 0 0 1 3 3zm10-2a3 3 0 1 1-3-3 3 3 0 0 1 3 3z" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     play: '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="#ffffff" stroke="#ffffff" stroke-width="1.6" stroke-linejoin="round"/></svg>',
     pause: '<svg viewBox="0 0 24 24"><g fill="#ffffff"><rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/></g></svg>',
     next: '<svg viewBox="0 0 24 24"><g fill="#ffffff"><path d="M4 6.5v11l7.5-5.5zM12 6.5v11l7.5-5.5z"/></g></svg>',
@@ -1225,6 +1417,10 @@
     bar.hidden = !((n.kind === 'osd' || n.kind === 'act') && n.level >= 0);
     if (!bar.hidden) bar.firstElementChild.style.width = Math.round(n.level * 100) + '%';
     $('noticeIcon').innerHTML = n.icon === 'greet' ? '' : NOTICE_ICONS[n.icon] || (String(n.icon).startsWith('dev-') ? '<span class="dev-notice-ico">' + (DEV_ICONS[n.icon.slice(4)] || DEV_ICONS.device) + '</span>' : NOTICE_ICONS.bell);   // ícones fixos daqui; o "bom dia" é só a frase
+    if (n.kind === 'watergoal') {   // 0.11.0: meta de água batida com a ilha fechada: o mascote comemorando (coroa, pulos, confete)
+      $('noticeIcon').innerHTML = waterMascotSvg();
+      $('noticeIcon').firstElementChild.classList.add('mood-champion', 'wm-party');
+    }
     if (n.img && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(n.img)) {   // notificação de outro app: o ícone dele (só imagem embutida)
       const img = document.createElement('img');
       img.src = n.img;
@@ -1235,6 +1431,28 @@
     $('noticeBody').textContent = n.text || '';
     $('noticeAction').hidden = !n.action;
     $('noticeAction').textContent = n.action || '';
+    // Tecla de mídia com uma música conhecida (0.11.0): capa + música + artista, e o ícone de tocar/pausar à direita.
+    // Sem música (ou sem título), fica o aviso de sempre.
+    mediaOsdIcon = n.kind === 'osd' && MEDIA_OSD.has(n.icon) ? n.icon : '';
+    showMediaOsd();
+  }
+
+  const MEDIA_OSD = new Set(['play', 'pause', 'next', 'prev']);
+  let mediaOsdIcon = '';
+  function showMediaOsd() {
+    const on = !!mediaOsdIcon && !!(media && media.title);
+    $('notice').classList.toggle('media-osd', on);
+    $('noticeMediaIco').hidden = !on;
+    if (!on) return;
+    if (media.cover) {
+      const img = document.createElement('img');
+      img.src = media.cover;
+      img.alt = '';
+      $('noticeIcon').replaceChildren(img);
+    } else $('noticeIcon').innerHTML = NOTICE_ICONS.music;   // sem capa: a notinha musical
+    $('noticeTitle').textContent = media.title;                // textos de fora: só como texto
+    $('noticeBody').textContent = media.artist || media.app || '';
+    $('noticeMediaIco').innerHTML = NOTICE_ICONS[mediaOsdIcon];   // ícone fixo daqui
   }
 
   $('noticeAction').addEventListener('click', () => post({ type: 'noticeAction' }));
@@ -1242,8 +1460,32 @@
 
   /* ---------------- Abrir e fechar ---------------- */
   // O C# cresce a janela e manda "mode"; aqui a pílula anima (CSS) até o tamanho novo.
-  document.documentElement.addEventListener('mouseenter', () => post({ type: 'hover', on: true }));
-  document.documentElement.addEventListener('mouseleave', () => post({ type: 'hover', on: false }));
+  // Abrir (0.11.0): "hover" = passar o mouse (com espera opcional hoverMs, mouse parado em cima); "click" = só abre no
+  // clique (manda clickOpen) e não manda hover:true. Nos dois, o mouse saindo manda hover:false (é assim que o C# fecha).
+  let openMode = 'hover', hoverMs = 0, hoverT = 0, hoverAt = null;
+  const HOVER_STILL_PX = 6;   // tremidinha da mão não conta como mexer
+  function hoverArm(x, y) {
+    clearTimeout(hoverT);
+    hoverAt = { x, y };
+    hoverT = setTimeout(() => { hoverT = 0; post({ type: 'hover', on: true }); }, hoverMs);
+  }
+  document.documentElement.addEventListener('mouseenter', (e) => {
+    // modo clique: não abre, mas avisa que o mouse está em cima (o C# não esconde a ilha embaixo do mouse)
+    if (openMode === 'click') { post({ type: 'pointer', on: true }); return; }
+    if (hoverMs > 0) hoverArm(e.clientX, e.clientY);
+    else post({ type: 'hover', on: true });
+  });
+  document.documentElement.addEventListener('mousemove', (e) => {
+    // com espera: mexeu o mouse antes de dar o tempo, conta de novo (só abre com ele parado em cima)
+    if (hoverT && hoverAt && Math.hypot(e.clientX - hoverAt.x, e.clientY - hoverAt.y) > HOVER_STILL_PX) hoverArm(e.clientX, e.clientY);
+  });
+  document.documentElement.addEventListener('mouseleave', () => {
+    clearTimeout(hoverT); hoverT = 0; hoverAt = null;
+    post({ type: 'hover', on: false });
+  });
+  island.addEventListener('click', () => {
+    if (openMode === 'click' && (mode === 'closed' || mode === 'idle')) post({ type: 'clickOpen' });
+  });
   // Tracinho (opção): recolhida em cima das abas ela fica travada; só abre com o mouse parado em cima por 3 s
   // (pedido do Esdras, 18/11). Clique e passadas rápidas não abrem. O traço vai crescendo até a borda enquanto espera.
   const TUCK_HOLD_MS = 3000;
@@ -1262,6 +1504,7 @@
     if (m !== 'open' && todo.classList.contains('adding')) todoAdding(false);   // fechou a ilha: larga o campo
     setTimeout(todoArm, 0);
     mode = m;
+    if (m === 'open') setTimeout(wmCheckPending, 0);
     island.classList.remove('tucked', 'closed', 'idle', 'alerting', 'open');
     island.classList.add(m === 'notice' ? 'alerting' : m);   // "notice" vira "alerting": a classe .notice já tem outro uso
     if (m === 'open') { showProgress(); showFocusTime(); aimBubble(); }
@@ -1564,6 +1807,10 @@
         if (V.useSkin) V.useSkin(m.skin);   // carrega só o arquivo desse tema
         tabPos = null; tabKey = ''; setTimeout(showPages, 0);                   // tema (Configurações → Temas)           // embaixo (acima da barra de tarefas): cresce para cima
         pomoOn = m.pomodoro !== false;
+        openMode = m.openMode === 'click' ? 'click' : 'hover';
+        hoverMs = Math.min(1500, Math.max(0, Number(m.hoverMs) || 0));
+        document.documentElement.classList.toggle('open-click', openMode === 'click');
+        applyLook(m.look || {});
         V.applyI18n(lang);
         showMonitors();
         tickClock();
@@ -1587,6 +1834,7 @@
       case 'media': {
         const changed = media && m.media && media.title !== m.media.title;
         media = m.media; showMedia();
+        if (mediaOsdIcon && island.classList.contains('alerting')) showMediaOsd();   // aviso de mídia na tela: mostra a música nova
         if (changed && mode === 'open') { const t = document.querySelector('.track'); t.classList.remove('swap'); void t.offsetWidth; t.classList.add('swap'); }
         break;
       }
@@ -1608,6 +1856,7 @@
       case 'todo':    todoOn = m.on !== false; todos = m.items || []; showTodo(); showPages(); break;
       case 'devices': devicesOn = m.on !== false; devices = m.items || []; devUnsup = m.on !== false ? m.unsupported || [] : []; showDevices(); showPages(); break;
       case 'monitors': showMonitors(m); break;
+      case 'peek':    island.classList.toggle('peek', !!m.on); requestAnimationFrame(fitMiniDevices); break;   // 0.11.0 (S4): ilha escondida mostrando só a hora + data
       case 'hz':      monitorHz = m.hz || 60; lastFpsSent = 0; break;   // taxa do monitor onde a ilha está
     }
   });

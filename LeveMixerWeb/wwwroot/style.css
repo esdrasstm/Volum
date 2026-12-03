@@ -1524,3 +1524,100 @@ html.rtl-text input[type="text"], html.rtl-text input:not([type]) { unicode-bidi
   .na-heart { animation: none; }
   .na-up { display: none; }
 }
+
+/* ---------- Novidades 0.11.0: cara nova, mascote na água, mixer ----------
+   No modo leve e em "reduzir movimento" fica o quadro final parado (copos cheios, mascote feliz, linhas no lugar). */
+/* Cara nova: mini janela de configurações (menu em pílulas com o item aceso andando + cartão branco quente com o número) */
+.na-set { display: grid; grid-template-columns: 58px 1fr; gap: 9px; width: 210px; height: 90px; padding: 9px; border-radius: 12px; background: #18181b;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08), 0 10px 24px rgba(0, 0, 0, .45); text-align: left; }
+.na-set-nav { position: relative; display: grid; align-content: start; gap: 5px; padding-top: 2px; }
+.na-set-nav i { position: relative; z-index: 1; height: 9px; border-radius: 5px; background: rgba(255, 255, 255, .12); }
+.na-set-nav i:nth-of-type(3) { width: 80%; } .na-set-nav i:nth-of-type(4) { width: 90%; } .na-set-nav i:nth-of-type(5) { width: 70%; }
+.na-set-nav i.q { height: 11px; background: transparent; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2); }
+.na-set-on { position: absolute; left: -4px; right: -4px; top: 15px; height: 15px; border-radius: 8px; background: rgba(255, 255, 255, .1);
+  animation: na-set-on 6s cubic-bezier(.3, .8, .3, 1) infinite; }
+@keyframes na-set-on { 0%, 22% { top: 15px; } 30%, 52% { top: 29px; } 60%, 82% { top: 43px; } 90%, 100% { top: 15px; } }
+.na-set-main { display: grid; align-content: start; gap: 7px; }
+.na-set-spot { display: grid; gap: 6px; padding: 7px 9px 8px; border-radius: 9px; background: #f1efea; color: #111; }
+.na-set-spot b { font-size: 24px; font-weight: 300; line-height: 1; letter-spacing: -1px; }
+.na-set-spot b::after { content: "%"; margin-left: 2px; font-size: 10px; letter-spacing: 0; opacity: .5; }
+.na-set-spot i { display: block; height: 3px; border-radius: 2px; background: rgba(17, 17, 17, .12); }
+.na-set-spot s { display: block; width: 72%; height: 100%; border-radius: 2px; background: #111; animation: na-set-bar 6s cubic-bezier(.3, .8, .3, 1) infinite; }
+@keyframes na-set-bar { 0%, 22% { width: 72%; } 30%, 52% { width: 45%; } 60%, 82% { width: 88%; } 90%, 100% { width: 72%; } }
+.na-set-main p { display: flex; gap: 5px; margin: 0; }
+.na-set-main p i { flex: 1; height: 9px; border-radius: 5px; background: rgba(255, 255, 255, .12); }
+.na-set-main p i + i { flex: none; width: 34%; }
+
+/* Mascote na água: os copos enchem um por um; no último, o mascote pula e solta o confete de gotas */
+.na-wpet { display: flex; flex-direction: column; align-items: center; gap: 9px; }
+.na-wpet-m { width: 70px; height: 54px; overflow: visible; shape-rendering: crispEdges; }
+.na-wpet-m g, .na-wpet-m rect { transform-box: fill-box; }
+.na-wpet-b { transform-origin: 50% 100%; animation: na-wpet-hop 6s cubic-bezier(.3, .7, .4, 1) infinite; }
+.na-wbit { opacity: 0; animation: na-wbit 6s cubic-bezier(.2, .7, .3, 1) var(--d, 0s) infinite; }
+@keyframes na-wpet-hop {
+  0%, 58%, 100% { transform: none; }
+  62% { transform: scale(1.08, .9); }
+  67% { transform: translateY(-2px) scale(.96, 1.05); }
+  72% { transform: scale(1.05, .94); }
+  77% { transform: translateY(-1.4px) scale(.98, 1.03); }
+  82% { transform: none; }
+}
+@keyframes na-wbit { 0%, 60% { opacity: 0; transform: none; } 63% { opacity: 1; } 80% { opacity: 1; transform: translate(var(--dx), var(--dy)); }
+  90%, 100% { opacity: 0; transform: translate(var(--dx), calc(var(--dy) + 2px)); } }
+.na-cups { display: flex; gap: 8px; }
+.na-cups i { position: relative; width: 13px; height: 17px; overflow: hidden; border-radius: 2px 2px 4px 4px; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .35); }
+.na-cups i::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 78%; background: #1e8fe6; }
+.na-cups i:nth-child(1)::after { animation: na-cup1 6s ease-out infinite; }
+.na-cups i:nth-child(2)::after { animation: na-cup2 6s ease-out infinite; }
+.na-cups i:nth-child(3)::after { animation: na-cup3 6s ease-out infinite; }
+.na-cups i:nth-child(4)::after { animation: na-cup4 6s ease-out infinite; }
+@keyframes na-cup1 { 0%, 6% { height: 0; } 12%, 92% { height: 78%; } 97%, 100% { height: 0; } }
+@keyframes na-cup2 { 0%, 18% { height: 0; } 24%, 92% { height: 78%; } 97%, 100% { height: 0; } }
+@keyframes na-cup3 { 0%, 30% { height: 0; } 36%, 92% { height: 78%; } 97%, 100% { height: 0; } }
+@keyframes na-cup4 { 0%, 44% { height: 0; } 52%, 92% { height: 78%; } 97%, 100% { height: 0; } }
+
+/* Mixer e bandeja: a linha de baixo é levantada e arrastada para o topo; as outras abrem espaço (e voltam) */
+.na-rows { display: grid; gap: 6px; width: 190px; }
+.na-rows p { display: flex; align-items: center; gap: 10px; height: 24px; margin: 0; padding: 0 10px; border-radius: 8px; }
+.na-rows p > i { flex: none; width: 14px; height: 14px; border-radius: 4px; }
+.na-rows b { flex: 1; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .12); }
+.na-rows s { display: block; height: 100%; border-radius: 2px; background: #fff; opacity: .85; }
+.na-rows .r0, .na-rows .r1 { animation: na-row-shift 5s cubic-bezier(.3, .8, .3, 1) infinite; }
+.na-rows .r2 { position: relative; z-index: 1; animation: na-row-lift 5s cubic-bezier(.3, .8, .3, 1) infinite; }
+@keyframes na-row-shift { 0%, 24% { transform: none; } 44%, 70% { transform: translateY(30px); } 90%, 100% { transform: none; } }
+@keyframes na-row-lift {
+  0%, 12% { transform: none; background: transparent; box-shadow: none; }
+  20% { transform: scale(1.04); background: #26262a; box-shadow: 0 6px 16px rgba(0, 0, 0, .5), inset 0 0 0 1px rgba(255, 255, 255, .1); }
+  44%, 56% { transform: translateY(-60px) scale(1.04); background: #26262a; box-shadow: 0 6px 16px rgba(0, 0, 0, .5), inset 0 0 0 1px rgba(255, 255, 255, .1); }
+  64%, 70% { transform: translateY(-60px); background: transparent; box-shadow: none; }
+  90%, 100% { transform: none; background: transparent; box-shadow: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .na-set-on, .na-set-spot s, .na-wpet-b, .na-wbit, .na-cups i::after, .na-rows p { animation: none !important; }
+}
+
+/* =========================================================
+   0.11.0: arrastar para reordenar e ocultar linhas do mixer
+   O ícone do app é a alça (cursor de mão). A linha levantada fica por cima com um fundo leve; as outras abrem espaço
+   com "translate" (não briga com a animação de entrada, que usa "transform").
+   ========================================================= */
+.apps .row-icon { cursor: grab; touch-action: none; }
+.apps.reordering, .apps.reordering * { cursor: grabbing; }
+.apps.reordering .row { transition: translate .32s var(--spring), background .2s ease, box-shadow .2s ease, opacity .3s ease; }
+.apps .row.lifting { position: relative; z-index: 2; transition: background .2s ease, box-shadow .2s ease;
+  background: var(--surface-hover); box-shadow: 0 6px 18px rgba(0, 0, 0, .35), inset 0 0 0 1px var(--border); border-radius: 10px; }
+.apps.reordering .row:not(.lifting) { pointer-events: none; }
+:root.lite .apps.reordering .row, :root.lite .apps .row.lifting { transition: none; box-shadow: none; }
+#master[hidden], .panel.master[hidden] { display: none; }
+
+/* Menu do botão direito na linha */
+.row-menu { position: absolute; z-index: 20; display: grid; gap: 2px; min-width: 170px; max-width: 250px; padding: 4px; border-radius: 10px;
+  background: var(--bg); box-shadow: 0 10px 28px rgba(0, 0, 0, .45), inset 0 0 0 1px var(--track); animation: row-menu-in .16s ease both; }
+.row-menu[hidden] { display: none; }
+.row-menu-item { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 9px; border: 0; border-radius: 7px; background: transparent;
+  color: var(--text); font: inherit; font-size: 12px; text-align: start; cursor: pointer; }
+.row-menu-item:hover, .row-menu-item:focus-visible { background: var(--ink-hover); outline: none; }
+.row-menu-item .ico { flex: none; width: 15px; height: 15px; }
+.row-menu small { padding: 2px 9px 5px 32px; font-size: 10.5px; line-height: 1.35; color: var(--ink-dim); }
+@keyframes row-menu-in { from { opacity: 0; transform: translateY(-3px) scale(.98); } }
+:root.lite .row-menu { animation: none; }

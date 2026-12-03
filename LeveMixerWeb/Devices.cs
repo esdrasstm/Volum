@@ -172,7 +172,16 @@ static class Devices
                 .ToList();
         }
         // receptores USB (2.4 GHz): padrão HID e Logitech HID++
-        list.AddRange(UsbBattery.List.Where(u => !list.Any(b => b.Name.Equals(u.Name, StringComparison.OrdinalIgnoreCase))));
+        // Controle Xbox por Bluetooth já aparece pelo Windows e a XInput mostra o mesmo controle de novo: pula só tantas
+        // entradas XInput quantos controles Xbox houver por Bluetooth (DualSense e genéricos por Bluetooth não contam)
+        int xboxBt = list.Count(b => b.Kind == "gamepad" && !b.Id.StartsWith("usb:") && b.Name.Contains("Xbox", StringComparison.OrdinalIgnoreCase));
+        int skipped = 0;
+        foreach (var u in UsbBattery.List)
+        {
+            if (list.Any(b => b.Name.Equals(u.Name, StringComparison.OrdinalIgnoreCase))) continue;
+            if (u.Id.StartsWith("usb:xinput") && skipped < xboxBt) { skipped++; continue; }
+            list.Add(u);
+        }
         list = list.OrderBy(d => d.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
         var before = s_connectedBefore;
         s_connectedBefore = list.Select(d => d.Id).ToHashSet();

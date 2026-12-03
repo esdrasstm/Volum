@@ -12,6 +12,25 @@ sealed class TrayController : IDisposable
     MixerForm? _form;
     bool _syncingMenu;
     readonly EventWaitHandle _openSignal;
+    static TrayController? s_current;
+
+    /// <summary>Abre o mixer (menu "Volum ⌄" das configurações); se já estiver aberto, não faz nada.</summary>
+    public static void OpenMixer()
+    {
+        var t = s_current;
+        if (t == null || (t._form != null && !t._form.IsDisposed && t._form.IsOpen)) return;
+        t.EnsureForm().Open(false);
+    }
+
+    /// <summary>Trocou o ícone da bandeja nas configurações (ou a escala do Windows): troca na hora.</summary>
+    public static void ApplyIcon()
+    {
+        var t = s_current;
+        if (t == null) return;
+        var old = t._icon.Icon;
+        t._icon.Icon = IconFactory.Create(AppSettings.Current.TrayIcon);
+        old?.Dispose();
+    }
 
     public TrayController()
     {
@@ -36,6 +55,10 @@ sealed class TrayController : IDisposable
         // Janela de configurações (a engrenagem do mixer abre a mesma)
         var settings = new ToolStripMenuItem();
         settings.Click += (_, _) => SettingsForm.ShowWindow();
+        // Saída de áudio (0.11.0): a lista é lida só quando o submenu abre (nada fica rodando)
+        var output = new ToolStripMenuItem();
+        output.DropDownItems.Add(new ToolStripMenuItem("…") { Enabled = false });   // para a setinha aparecer
+        output.DropDownOpening += (_, _) => FillOutputs(output);
         var exit = new ToolStripMenuItem();
         exit.Click += (_, _) =>
         {
@@ -54,6 +77,7 @@ sealed class TrayController : IDisposable
             kbLock.Text = Strings.Get(lang, "kbLock");
             kbLock.Enabled = !KeyboardLock.IsLocked;
             exit.Text = Strings.Get(lang, "exit");
+            output.Text = Strings.Get(lang, "trayOutput");
             _syncingMenu = true;
             autoStart.Checked = AutoStart.IsEnabled;
             _syncingMenu = false;
@@ -64,6 +88,8 @@ sealed class TrayController : IDisposable
         // Versão no topo do menu (ajuda quem está testando a dizer qual versão tem)
         menu.Items.Add(new ToolStripMenuItem($"Volum {Updater.Version}") { Enabled = false });
         menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add(output);
+        menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(settings);
         menu.Items.Add(autoStart);
         menu.Items.Add(kbLock);
@@ -72,7 +98,7 @@ sealed class TrayController : IDisposable
 
         _icon = new NotifyIcon
         {
-            Icon = IconFactory.Create(),
+            Icon = IconFactory.Create(AppSettings.Current.TrayIcon),
             Text = "Volum",
             Visible = true,
             ContextMenuStrip = menu
@@ -86,6 +112,11 @@ sealed class TrayController : IDisposable
         var hotkey = AppSettings.Current;
         GlobalHotkey.Set(hotkey.HotkeyMods, hotkey.HotkeyKey);
         GlobalHotkey.Pressed += () => Toggle(fromHotkey: true);
+        // Atalho da ilha (0.11.0, desligado por padrão): abre/fecha a ilha aberta, mesmo escondida
+        GlobalHotkey.Island.Set(hotkey.IslandHotkeyMods, hotkey.IslandHotkeyKey);
+        GlobalHotkey.Island.Pressed += IslandForm.ToggleFromHotkey;
+        s_current = this;
+        Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (_, _) => { try { ApplyIcon(); } catch { } };   // escala mudou: ícone no tamanho novo (o evento chega na thread da janela)
 
         // Lembrete de água (só liga o timer se estiver ativado nas configurações)
         Water.Start();
@@ -169,6 +200,33 @@ sealed class TrayController : IDisposable
             if ((DateTime.UtcNow - _form.LastHiddenUtc).TotalMilliseconds < (fromLaunch ? 1500 : 300)) return;
         }
         EnsureForm().Open(fromHotkey);
+    }
+
+    // Submenu "Saída de áudio": lista as saídas ativas na hora em que abre e marca a padrão; escolher torna padrão
+    // do Windows (o mesmo do seletor do mixer). Os objetos de áudio são soltos logo depois.
+    static void FillOutputs(ToolStripMenuItem menu)
+    {
+        menu.DropDownItems.Clear();
+        try
+        {
+            using var en = new NAudio.CoreAudioApi.MMDeviceEnumerator();
+            string? current = null;
+            try { using var def = en.GetDefaultAudioEndpoint(NAudio.CoreAudioApi.DataFlow.Render, NAudio.CoreAudioApi.Role.Multimedia); current = def.ID; } catch { }
+            foreach (var d in en.EnumerateAudioEndPoints(NAudio.CoreAudioApi.DataFlow.Render, NAudio.CoreAudioApi.DeviceState.Active))
+            {
+                using (d)
+                {
+                    string id = d.ID, name;
+                    try { name = d.FriendlyName; } catch { name = id; }
+                    var item = new ToolStripMenuItem(name) { Checked = id == current };
+                    item.Click += (_, _) => { try { DefaultDevice.Set(id); } catch (Exception ex) { DevLog.Write("saída pela bandeja: " + ex.Message); } };
+                    menu.DropDownItems.Add(item);
+                }
+            }
+        }
+        catch (Exception ex) { DevLog.Write("saída pela bandeja: " + ex.Message); }
+        if (menu.DropDownItems.Count == 0)
+            menu.DropDownItems.Add(new ToolStripMenuItem(Strings.Get(AppSettings.Current.Language, "trayNoOutput")) { Enabled = false });
     }
 
     public void Dispose()

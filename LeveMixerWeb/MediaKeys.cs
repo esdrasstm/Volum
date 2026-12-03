@@ -26,6 +26,10 @@ static class MediaKeys
     /// <summary>Sem nada tocando: as teclas de mídia seguem para o Windows (ele abre/retoma o último player).</summary>
     public static volatile bool PassMedia;
 
+    /// <summary>Aviso de volume / de mídia desligado em Configurações (0.11.0): essas teclas seguem para o Windows,
+    /// que mostra o aviso dele.</summary>
+    public static volatile bool PassVolume, PassMediaAlways;
+
     /// <summary>Liga o gancho. onKey é chamado (na thread do gancho) a cada tecla apertada; repetir segurando também conta.</summary>
     public static void Start(Action<int> onKey)
     {
@@ -69,18 +73,28 @@ static class MediaKeys
 
     const int LLKHF_LOWER_IL_INJECTED = 0x02, LLKHF_INJECTED = 0x10;
 
+    /// <summary>Somado ao código da tecla no onKey: a tecla veio SIMULADA por outro programa (já seguiu para o Windows,
+    /// que faz a ação); a ilha só mostra o indicador.</summary>
+    public const int Injected = 0x1000;
+
     // Precisa ser rápido (o Windows desiste do gancho se demorar): só confere a tecla e avisa a ilha (BeginInvoke,
-    // nunca espera a ilha). Teclas simuladas por outro programa (PowerToys Keyboard Manager, AutoHotkey, macros)
-    // passam direto, sem o Volum engolir nem agir: quem remapeia é dono delas.
+    // nunca espera a ilha). Teclas simuladas por outro programa (PowerToys Keyboard Manager, AutoHotkey, macros, e os
+    // programas de teclados gamer como G HUB/Synapse, que mandam as teclas de mídia assim) seguem para o Windows sem o
+    // Volum engolir nem agir; nas de mídia a ilha ainda mostra o indicador (as de volume ela já vê pelo aviso de volume).
     static IntPtr Hook(int code, IntPtr wParam, IntPtr lParam)
     {
         if (code >= 0)
         {
             int vk = Marshal.ReadInt32(lParam);
             int flags = Marshal.ReadInt32(lParam, 8);   // KBDLLHOOKSTRUCT: vkCode, scanCode, flags
-            if ((flags & (LLKHF_INJECTED | LLKHF_LOWER_IL_INJECTED)) != 0)
-                return CallNextHookEx(IntPtr.Zero, code, wParam, lParam);
             bool media = vk is >= Next and <= PlayPause;
+            if ((flags & (LLKHF_INJECTED | LLKHF_LOWER_IL_INJECTED)) != 0)
+            {
+                if (media && !PassMediaAlways && !PassMedia && ((int)wParam is 0x0100 or 0x0104))
+                    try { _onKey?.Invoke(vk | Injected); } catch { }
+                return CallNextHookEx(IntPtr.Zero, code, wParam, lParam);
+            }
+            if (media ? PassMediaAlways : (PassVolume && vk is >= VolMute and <= VolUp)) return CallNextHookEx(IntPtr.Zero, code, wParam, lParam);
             if (vk is >= VolMute and <= PlayPause && !(media && PassMedia))
             {
                 int msg = (int)wParam;

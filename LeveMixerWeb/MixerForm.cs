@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
@@ -76,6 +77,7 @@ sealed class MixerForm : Form
 
     public MixerForm()
     {
+        s_live = this;
         FormBorderStyle = FormBorderStyle.None;
         StartPosition = FormStartPosition.Manual;
         ShowInTaskbar = false;
@@ -554,7 +556,10 @@ sealed class MixerForm : Form
             // para dar para testar o pop-up sem ficar apagando o que já foi visto
             newsSeen = Updater.IsRelease ? _settings.LastSeenVersion : s_testNewsSeen,
             store = Updater.IsStore,                   // pela Store: sem a novidade "está na Store"      // ainda não foi vista
-            water = WaterDto()
+            water = WaterDto(),
+            // 0.11.0: ordem e linhas ocultas (o JS ordena e esconde; o C# continua mandando todas no "state")
+            mixerOrder = _settings.MixerOrder.ToArray(),
+            mixerHidden = _settings.MixerHidden.Select(h => new { id = h.Id, name = h.Name }).ToArray()
         });
     }
 
@@ -562,7 +567,7 @@ sealed class MixerForm : Form
     static object WaterDto()
     {
         var w = Water.Data;
-        return new { enabled = w.Enabled, goalMl = w.GoalMl, intervalMin = w.IntervalMin, cupMl = w.CupMl, todayMl = w.TodayMl };
+        return new { enabled = w.Enabled, goalMl = w.GoalMl, intervalMin = w.IntervalMin, cupMl = w.CupMl, todayMl = w.TodayMl, day = w.Day, goalDoneToday = Water.GoalDoneToday };
     }
 
     // O contador mudou por fora (ex.: "Bebi um copo" no aviso): o mixer aberto se atualiza
@@ -593,6 +598,31 @@ sealed class MixerForm : Form
             if (_audio != null) Post(_audio.Peaks());
         }
         catch { /* sessão pode sumir entre um tick e outro */ }
+    }
+
+    // ---------- 0.11.0: ordem e linhas ocultas do mixer ----------
+    static MixerForm? s_live;   // o mixer que existe agora (pode ser descartado no modo leve)
+
+    /// <summary>Lê { hidden: [{id,name}] } de uma mensagem (máx. 200, ids curtos).</summary>
+    public static List<HiddenRow> ReadHidden(JsonElement root)
+    {
+        var list = new List<HiddenRow>();
+        if (!root.TryGetProperty("hidden", out var h) || h.ValueKind != JsonValueKind.Array) return list;
+        foreach (var x in h.EnumerateArray())
+        {
+            if (x.ValueKind != JsonValueKind.Object || !x.TryGetProperty("id", out var id) || id.GetString() is not { Length: > 0 and <= 200 } ids) continue;
+            string name = x.TryGetProperty("name", out var n) && n.ValueKind == JsonValueKind.String ? n.GetString()! : ids;
+            if (list.Count < 200 && !list.Any(r => r.Id == ids)) list.Add(new HiddenRow { Id = ids, Name = name.Length > 120 ? name[..120] : name });
+        }
+        return list;
+    }
+
+    /// <summary>Mudaram a ordem/ocultas pelas configurações: o mixer que existir recebe o settings de novo.</summary>
+    public static void LayoutChanged()
+    {
+        var m = s_live;
+        if (m == null || m.IsDisposed || !m.IsHandleCreated) return;
+        try { m.BeginInvoke(new Action(() => { if (!m.IsDisposed) m.PostSettings(); })); } catch { }
     }
 
     void OnWebMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
@@ -633,6 +663,7 @@ sealed class MixerForm : Form
                     break;
 
                 case "setVolume":
+                    if (root.GetProperty("id").GetString() == "__master") IslandForm.SelfVolumeUntil = DateTime.UtcNow.AddMilliseconds(600);   // slider do mixer: não é aviso
                     _audio?.SetVolume(
                         root.GetProperty("id").GetString()!,
                         (float)root.GetProperty("value").GetDouble());
@@ -679,6 +710,14 @@ sealed class MixerForm : Form
                     Water.Add(root.GetProperty("ml").GetInt32());
                     break;
 
+                case "setMixerLayout":   // arrastou uma linha ou ocultou: guarda a ordem e as ocultas
+                    if (root.TryGetProperty("order", out var ord) && ord.ValueKind == JsonValueKind.Array)
+                        _settings.MixerOrder = ord.EnumerateArray().Select(x => x.GetString() ?? "").Where(x => x.Length is > 0 and <= 200).Distinct().Take(200).ToList();
+                    if (root.TryGetProperty("hidden", out _)) _settings.MixerHidden = ReadHidden(root);
+                    _settings.Save();
+                    SettingsForm.RefreshIfOpen();   // a página Mixer das configurações mostra a lista nova
+                    break;
+
                 case "newsSeen":   // fechou o popup de novidades: não mostra de novo nesta versão
                     s_testNewsSeen = Updater.Version;
                     _settings.LastSeenVersion = Updater.Version;
@@ -704,6 +743,7 @@ sealed class MixerForm : Form
 
     protected override void Dispose(bool disposing)
     {
+        if (s_live == this) s_live = null;
         if (disposing)
         {
             Microsoft.Win32.SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;

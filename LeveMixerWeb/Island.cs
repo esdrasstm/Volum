@@ -97,6 +97,47 @@ sealed class IslandForm : Form
         if (IsOn) s_island!.PostDevices();
     }
 
+    /// <summary>Configurações → "Volum ⌄" → abrir a ilha: abre como o atalho (se já estiver aberta, deixa).</summary>
+    public static void OpenFromSettings()
+    {
+        if (IsOn && s_island!._mode != Mode.Open) ToggleFromHotkey();
+    }
+
+    /// <summary>Atalho da ilha (0.11.0): abre a ilha aberta, mesmo escondida, como se o mouse tivesse passado; de novo, fecha.
+    /// Sem o mouse em cima, fecha sozinha 6 s depois (um timer de uma vez, só depois do atalho).</summary>
+    public static void ToggleFromHotkey()
+    {
+        if (!IsOn) return;
+        var isl = s_island!;
+        if (isl._mode == Mode.Open) { isl._hover = false; isl._hotkeyClose?.Stop(); isl.SetMode(isl.Resting); return; }
+        if (isl._hiddenByFullscreen) return;
+        isl._hiddenByAuto = false;
+        isl._hiddenByTuck = false;
+        if (isl._hiddenByUser) { isl._hiddenByUser = false; isl._userHide?.Stop(); }   // o atalho vence o "esconder por um tempo"
+        isl.EndPeek(rehide: false);
+        isl.UpdateShown();
+        isl._collapse.Stop();
+        isl.SetMode(Mode.Open);
+        if (isl._hotkeyClose == null)
+        {
+            isl._hotkeyClose = new Timer { Interval = 6000 };
+            isl._hotkeyClose.Tick += (_, _) =>
+            {
+                isl._hotkeyClose!.Stop();
+                if (!isl.IsDisposed && isl._mode == Mode.Open && !isl._hover && !isl._typing) isl.SetMode(isl.Resting);
+            };
+        }
+        isl._hotkeyClose.Stop();
+        isl._hotkeyClose.Start();
+    }
+    Timer? _hotkeyClose;
+
+    /// <summary>Avisos por tipo (0.11.0): o IslandOsd é a chave geral; cada tipo pode ser desligado.</summary>
+    static bool OsdAllowed(Func<OsdKindSet, bool> kind) { var s = AppSettings.Current; return s.IslandOsd && kind(s.OsdKinds); }
+    // Atividades (carregador, saída de áudio, câmera/microfone, aparelhos): só a chave do tipo. A chave geral "Indicadores
+    // na ilha" é das teclas (volume, brilho, mídia, Caps/Num), como era antes da 0.11.0 — quem a desligou não perde estes avisos.
+    static bool ActivityAllowed(Func<OsdKindSet, bool> kind) => kind(AppSettings.Current.OsdKinds);
+
     /// <summary>Mudou algo nas configurações que a ilha mostra (ex.: Pomodoro ligado, tempos).</summary>
     public static void SettingsChanged()
     {
@@ -106,6 +147,8 @@ sealed class IslandForm : Form
     }
 
     public static bool IsOn => s_island != null && !s_island.IsDisposed;
+    /// <summary>A ilha está aberta agora (a página Água comemora sozinha; o aviso de meta não precisa sair).</summary>
+    public static bool IsOpenNow => IsOn && s_island!._mode == Mode.Open && s_island.Visible;
 
     /// <summary>Mostra um aviso do Volum na ilha (abre sozinha por alguns segundos).
     /// <paramref name="action"/> roda se a pessoa clicar no botão principal. Falso se a ilha não pode mostrar.</summary>
@@ -115,7 +158,12 @@ sealed class IslandForm : Form
         string? kind = null, bool queue = false)
     {
         if (!IsOn) return false;
-        if (s_island!._hiddenByFullscreen || !s_island._ready)
+        if (s_island!._hiddenByUser && s_island._ready && !s_island._hiddenByFullscreen)   // "esconder por um tempo": o aviso espera ela voltar
+        {
+            s_island._pending = () => s_island.ShowNotice(icon, title, text, actionLabel, action, ms, kind: kind);
+            return true;
+        }
+        if (s_island._hiddenByFullscreen || !s_island._ready)
         {
             if (queue) s_island._pending = () => s_island.ShowNotice(icon, title, text, actionLabel, action, ms, kind: kind);
             return false;
@@ -141,7 +189,7 @@ sealed class IslandForm : Form
 
     void ShowPending()
     {
-        if (_pending == null || _hiddenByFullscreen || !_ready) return;
+        if (_pending == null || _hiddenByFullscreen || _hiddenByUser || !_ready) return;
         var p = _pending;
         _pending = null;
         BeginInvoke(() => { if (!IsDisposed) p(); });
@@ -529,19 +577,102 @@ sealed class IslandForm : Form
     // Escondida por tela cheia ou por estar recolhida em cima das abas
     void UpdateShown()
     {
-        bool hide = _hiddenByFullscreen || _hiddenByTuck || _hiddenByAuto;
+        bool hide = _hiddenByFullscreen || _hiddenByTuck || _hiddenByAuto || _hiddenByUser;
         ShowPending();   // saiu da tela cheia: mostra o aviso que estava esperando
         if (hide && Visible) Hide();
         else if (!hide && !Visible) ShowWindow(Handle, 4 /* SW_SHOWNOACTIVATE */);
-        if ((_hiddenByTuck || _hiddenByAuto) && !_hiddenByFullscreen) { _dwellMs = 0; _dwell.Start(); }
+        if ((_hiddenByTuck || _hiddenByAuto) && !_hiddenByFullscreen && !_hiddenByUser)
+        {
+            // Escondida por "esconder quando parada"/"só com avisos" (quase o tempo todo nesse modo): basta ver o mouse passar
+            // 4×/s (só lê a posição do mouse: microssegundos por vez). Em cima das abas precisa do mouse PARADO: 10×/s.
+            _dwell.Interval = _hiddenByAuto && !_hiddenByTuck ? 250 : 100;
+            _dwellMs = 0; _dwell.Start();
+        }
+        else if (!_dwellOpened && !_peeking) _dwell.Stop();
+    }
+
+    // ---------- "esconder por um tempo" (botão – da ilha aberta, 0.11.0) ----------
+    bool _hiddenByUser;
+    Timer? _userHide;
+
+    void HideFor(int sec)
+    {
+        sec = Math.Clamp(sec, 1, 60);
+        EndPeek(rehide: false);
+        _hover = false;
+        _dwellOpened = false;
+        _collapse.Stop();
+        _hotkeyClose?.Stop();
+        if (_notice) EndNotice();
+        SetMode(Resting);
+        _hiddenByUser = true;
+        UpdateShown();
+        _userHide ??= new Timer();
+        _userHide.Stop();
+        _userHide.Interval = sec * 1000;
+        _userHide.Tick -= OnUserHideEnd;
+        _userHide.Tick += OnUserHideEnd;
+        _userHide.Start();
+    }
+
+    void OnUserHideEnd(object? sender, EventArgs e)
+    {
+        _userHide?.Stop();
+        if (IsDisposed || !_hiddenByUser) return;
+        _hiddenByUser = false;
+        UpdateShown();      // volta ao normal (tela cheia, sair da frente e auto-esconder continuam valendo) e solta a fila
+        ArmAutoHide();
+        CheckScreen();
+    }
+
+    // ---------- espiar a ilha escondida (0.11.0) ----------
+    // Mouse no lugar da ilha escondida (sair da frente, auto-esconder, só com avisos): ela aparece FECHADA (hora e data,
+    // "peek" no JS). Passar o mouse / clicar abre como sempre (conforme o modo); saiu sem abrir: some de novo em ~1,5 s.
+    bool _peeking;
+    int _peekOutMs;
+
+    // Tempo com o mouse parado no topo para espiar a ilha escondida em cima das abas: segue o "esperar" (IslandHoverMs),
+    // mínimo 250 ms (não abrir sem querer ao mirar nas abas); 0 = 400 ms
+    static int DwellMs => AppSettings.Current.IslandHoverMs <= 0 ? 400 : Math.Max(250, AppSettings.Current.IslandHoverMs);
+
+    void StartPeek()
+    {
+        _peeking = true; _peekOutMs = 0; _dwellMs = 0;
+        _hiddenByAuto = false;
+        _hiddenByTuck = false;
+        _collapse.Stop();
+        if (_mode == Mode.Tucked) SetMode(Mode.Closed);   // SetMode só mostra a janela se _hiddenByTuck ainda for true…
+        UpdateShown();                                    // …e ele já foi limpo acima: mostra aqui, em todos os caminhos
+        Post(new { type = "peek", on = true });
+        _dwell.Start();   // continua vigiando: abriu, ou o mouse saiu
+    }
+
+    void EndPeek(bool rehide)
+    {
+        if (!_peeking) return;
+        _peeking = false;
+        Post(new { type = "peek", on = false });
+        if (!rehide) return;
+        if (_tuck && _mode is Mode.Closed or Mode.Idle) SetMode(Mode.Tucked);   // volta a sumir em cima das abas
+        else if (AppSettings.Current.ShowMode is "idle" or "events" && !_notice) { _hiddenByAuto = true; UpdateShown(); }
         else if (!_dwellOpened) _dwell.Stop();
     }
 
-    // Escondida em cima das abas: abre só com o mouse PARADO na borda de cima, no meio da tela, por 0,6 s,
-    // sem botão apertado (clicar e arrastar abas nunca abre). Depois de aberta assim, fecha quando o mouse sai.
+    // Escondida em cima das abas: espia só com o mouse PARADO na borda de cima, no meio da tela (tempo do DwellMs),
+    // sem botão apertado (clicar e arrastar abas nunca abre). Depois de aberta, fecha quando o mouse sai.
     void CheckDwell()
     {
         var p = Cursor.Position;
+        if (_peeking)
+        {
+            if (_mode == Mode.Open) { _peeking = false; Post(new { type = "peek", on = false }); _dwellOpened = true; return; }   // abriu: segue como aberta
+            if (_notice) { EndPeek(rehide: false); return; }   // chegou um aviso: ele manda
+            var pb = Bounds; pb.Inflate(6, 6);
+            if (pb.Contains(p)) { _peekOutMs = 0; return; }
+            if ((_peekOutMs += _dwell.Interval) < 1500) return;
+            EndPeek(rehide: true);
+            return;
+        }
         if (_dwellOpened)
         {
             var b = Bounds; b.Inflate(4, 4);
@@ -553,19 +684,17 @@ sealed class IslandForm : Form
             }
             return;
         }
+        if (_hiddenByUser) { _dwell.Stop(); return; }
         if (!_hiddenByTuck && _hiddenByAuto && !_hiddenByFullscreen)
         {
-            // Escondida pela opção: volta assim que o mouse passa no lugar dela (sem precisar ficar parado), sem botão apertado
+            // Escondida pela opção: espia assim que o mouse passa no lugar dela (sem precisar ficar parado), sem botão apertado
             var zone = ClosedRect();
             var scr = IslandScreen.Bounds;
             var area = AtBottom ? Rectangle.FromLTRB(zone.Left, zone.Top - 2, zone.Right, scr.Bottom)
                                 : Rectangle.FromLTRB(zone.Left, scr.Top, zone.Right, zone.Bottom + 2);
             if (!area.Contains(p) || MouseButtons != MouseButtons.None) { _dwellMs = 0; return; }
             if ((_dwellMs += _dwell.Interval) < 200) return;
-            _dwellMs = 0;
-            _hiddenByAuto = false;
-            UpdateShown();
-            ArmAutoHide();
+            StartPeek();
             return;
         }
         if (!_hiddenByTuck || _hiddenByFullscreen) { _dwell.Stop(); return; }
@@ -574,12 +703,8 @@ sealed class IslandForm : Form
         bool still = Math.Abs(p.X - _dwellPt.X) <= 3 && Math.Abs(p.Y - _dwellPt.Y) <= 3;
         _dwellPt = p;
         if (!atTop || !still || MouseButtons != MouseButtons.None) { _dwellMs = 0; return; }
-        if ((_dwellMs += _dwell.Interval) < 900) return;   // 0,9 s (era 0,6 s: abria sem querer ao mirar nas abas)
-        _dwellMs = 0;
-        _dwellOpened = true;   // o timer continua, agora vigiando a saída do mouse
-        _hover = true;
-        _collapse.Stop();
-        SetMode(Mode.Open);
+        if ((_dwellMs += _dwell.Interval) < DwellMs) return;
+        StartPeek();
     }
 
     void SetTuck(bool tuck)
@@ -588,6 +713,8 @@ sealed class IslandForm : Form
         if (!AllowFlip(_tuckGuard, tuck, "recolher")) return;
         _tuck = tuck;
         if (_mode is Mode.Closed or Mode.Tucked or Mode.Idle) SetMode(Resting);
+        // "Só com avisos": a janela que cobria saiu, mas a ilha não volta só por isso
+        if (!tuck && EventsOnly && !_notice && !_hover && !_pointerOver && _mode != Mode.Open && !_hiddenByAuto) { _hiddenByAuto = true; UpdateShown(); }
     }
 
     // Lugar da ilha fechada na tela (pixels de verdade)
@@ -793,13 +920,16 @@ sealed class IslandForm : Form
         bool on = p.PowerLineStatus == PowerLineStatus.Online;
         int pct = (int)Math.Round(p.BatteryLifePercent * 100);
         var lang = AppSettings.Current.Language;
+        bool chargerOn = ActivityAllowed(k => k.Charger);
+        MarkOsdEvent("charger", chargerOn);   // o aviso do Windows do carregador sai só na ilha (se ligado)
+        if (!chargerOn) return;   // aviso do carregador desligado (0.11.0)
         ShowActivity(on ? "charging" : "battery", Strings.Get(lang, on ? "actCharging" : "actOnBattery"), $"{pct}%", pct / 100.0);
     }
 
     // Faixa rápida de uma atividade: não atropela aviso de verdade (água, Pomodoro...) e some com tela cheia
     void ShowActivity(string icon, string title, string text, double level = -1)
     {
-        if (!_ready || _hiddenByFullscreen) return;
+        if (!_ready || _hiddenByFullscreen || _hiddenByUser) return;   // escondida pelo botão –: atividades não aparecem
         if (_notice && _noticeKind is not ("osd" or "act")) return;
         ShowNotice(icon, title, text, null, null, 2600, level, kind: "act");
     }
@@ -865,6 +995,7 @@ sealed class IslandForm : Form
         try
         {
             if (IsDisposed) return;
+            if (!ActivityAllowed(k => k.Devices)) return;   // aviso de aparelho conectado desligado (0.11.0)
             BeginInvoke(new Action(() => ShowActivity("dev-" + d.Kind, d.Name, Strings.Get(AppSettings.Current.Language, "devConnected").Replace("{0}", d.Battery.ToString()), d.Battery / 100.0)));
         }
         catch { }
@@ -880,6 +1011,7 @@ sealed class IslandForm : Form
             {
                 if (!_ready || _hiddenByFullscreen) return;
                 if (_notice && _noticeKind is not ("osd" or "act" or "app")) return;   // não atropela água/Pomodoro
+                if (!ActivityAllowed(k => k.Devices)) return;   // aviso de bateria fraca dos aparelhos desligado
                 var lang = AppSettings.Current.Language;
                 ShowNotice("dev-" + d.Kind, Strings.Get(lang, "devLow"), $"{d.Name} · {d.Battery}%", null, null, 8000, d.Battery / 100.0, kind: "act");
             }));
@@ -1010,7 +1142,9 @@ sealed class IslandForm : Form
             // Fone Bluetooth: o aviso dos aparelhos (com a bateria) já saiu ou vai sair; não repete
             if (phones && AppSettings.Current.DevicesEnabled && (DateTime.Now - Devices.LastConnectAt).TotalSeconds < 6) return;
             var lang = AppSettings.Current.Language;
-            ShowActivity(phones ? "headphones" : "speaker", Strings.Get(lang, phones ? "actHeadphones" : "actOutput"), dev.FriendlyName);
+            bool outOn = ActivityAllowed(k => k.AudioOut);
+            MarkOsdEvent("audioOut", outOn);
+            if (outOn) ShowActivity(phones ? "headphones" : "speaker", Strings.Get(lang, phones ? "actHeadphones" : "actOutput"), dev.FriendlyName);
         }
         catch { }
     }
@@ -1027,7 +1161,8 @@ sealed class IslandForm : Form
         var newMic = mic.Except(_micApps).FirstOrDefault();
         _micApps = mic; _camApps = cam;
         Post(new { type = "privacy", mic, cam });
-        if (newCam != null) ShowActivity("camera", Strings.Get(lang, "actCamInUse"), newCam);
+        if (!ActivityAllowed(k => k.Privacy)) { }   // só os pontinhos (aviso de câmera/microfone desligado)
+        else if (newCam != null) ShowActivity("camera", Strings.Get(lang, "actCamInUse"), newCam);
         else if (newMic != null) ShowActivity("mic", Strings.Get(lang, "actMicInUse"), newMic);
     }
 
@@ -1049,6 +1184,12 @@ sealed class IslandForm : Form
 
     void ShowNotice(string icon, string title, string text, string? actionLabel, Action? action, int ms, double level = -1, string? kind = null, string? img = null)
     {
+        if (_hiddenByUser)   // escondida pelo botão –: indicadores somem; avisos de verdade (agenda, Pomodoro, água) esperam
+        {
+            if ((kind ?? icon) is "osd" || ((kind ?? icon) is "act" && icon != "calendar")) return;
+            _pending = () => ShowNotice(icon, title, text, actionLabel, action, ms, level, kind, img);
+            return;
+        }
         _notice = true;
         kind ??= icon;
         bool resize = _mode == Mode.Notice && _noticeKind != kind;   // trocou de um aviso para outro de outro tamanho
@@ -1070,7 +1211,9 @@ sealed class IslandForm : Form
         _noticeKind = "";
         _noticeAction = null;
         Post(new { type = "notice", icon = (string?)null });
-        SetMode(_hover ? Mode.Open : Resting);
+        // aberta pelo atalho e os 6 s ainda correndo: volta para a ilha aberta (o timer do atalho é que fecha)
+        bool byHotkey = _hotkeyClose != null && _hotkeyClose.Enabled;
+        SetMode(_hover || byHotkey ? Mode.Open : Resting);
     }
 
     // ---------- WebView2 ----------
@@ -1101,7 +1244,9 @@ sealed class IslandForm : Form
             _media = await MediaService.CreateAsync();
             _media.Changed += (info) => { if (!IsDisposed) BeginInvoke(new Action(() =>
             {
+                bool newTrack = info != null && (info.Title != _lastMedia?.Title || info.Artist != _lastMedia?.Artist);
                 _lastMedia = info;
+                if (newTrack) OnEventShow();   // modo "só com avisos": música nova mostra a ilha por um tempo
                 MediaKeys.PassMedia = info == null;   // sem nada tocando, as teclas de mídia seguem para o Windows (abrir o último player)
                 Post(new { type = "media", media = info });
             })); };
@@ -1201,14 +1346,27 @@ sealed class IslandForm : Form
     }
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool EnumDisplayDevices(string device, uint index, ref DISPLAY_DEVICE dd, uint flags);
 
-    bool CanAutoHide => AppSettings.Current.IslandAutoHide && _mode is Mode.Closed or Mode.Idle && !_hover && !_notice && !_hiddenByAuto;
+    // "Quando mostrar a ilha" (0.11.0): "idle" esconde depois de um tempo parada; "events" fica escondida e só aparece com
+    // aviso, música nova ou tecla de mídia, e some de novo o mesmo tempo depois (mesmo timer do esconder; nada novo rodando)
+    static bool EventsOnly => AppSettings.Current.ShowMode == "events";
+    bool _pointerOver;   // modo clique: mouse em cima da ilha fechada (sem abrir)
+    bool CanAutoHide => AppSettings.Current.ShowMode is "idle" or "events" && _mode is Mode.Closed or Mode.Idle && !_hover && !_pointerOver && !_notice && !_hiddenByAuto && !_peeking;
+
+    // Algo aconteceu (música nova): no modo "só com avisos" a ilha aparece fechada e conta o tempo para sumir de novo
+    void OnEventShow()
+    {
+        if (!EventsOnly || !_hiddenByAuto || _hiddenByFullscreen) return;
+        _hiddenByAuto = false;
+        UpdateShown();
+        ArmAutoHide();
+    }
 
     // Começa (ou recomeça) a contar o tempo parada; qualquer outra coisa cancela
     void ArmAutoHide()
     {
         _autoHide.Stop();
         if (!CanAutoHide) return;
-        _autoHide.Interval = Math.Clamp(AppSettings.Current.IslandAutoHideSec, 5, 300) * 1000;
+        _autoHide.Interval = Math.Clamp(AppSettings.Current.IslandAutoHideSec, 1, 300) * 1000;
         _autoHide.Start();
     }
 
@@ -1217,7 +1375,10 @@ sealed class IslandForm : Form
     {
         if (!IsOn) return;
         var isl = s_island!;
-        if (!AppSettings.Current.IslandAutoHide && isl._hiddenByAuto) { isl._hiddenByAuto = false; isl.UpdateShown(); }
+        var mode = AppSettings.Current.ShowMode;
+        if (mode == "always" && isl._hiddenByAuto) { isl._hiddenByAuto = false; isl.UpdateShown(); }
+        // "só com avisos": já começa escondida (sem aviso ou mouse em cima)
+        else if (mode == "events" && !isl._hiddenByAuto && !isl._notice && !isl._hover && !isl._pointerOver && isl._mode != Mode.Open) { isl._hiddenByAuto = true; isl.UpdateShown(); }
         isl.ArmAutoHide();
         if (ChosenScreen() == null && isl._otherScreen != null && isl._fullWnd == IntPtr.Zero) isl._otherScreen = null;   // voltou para o principal
         isl.PostSettings();      // formato (embaixo é sempre flutuante) e a posição
@@ -1228,7 +1389,7 @@ sealed class IslandForm : Form
     public static void ApplyOsd()
     {
         if (!IsOn) return;
-        if (AppSettings.Current.IslandOsd) s_island!.StartOsd(); else s_island!.StopOsd();
+        if (AppSettings.Current.IslandOsd) { s_island!.StartOsd(); s_island.ApplyKeyHook(); } else s_island!.StopOsd();
     }
 
     void StartOsd()
@@ -1241,9 +1402,21 @@ sealed class IslandForm : Form
         HookAudio();
         // Teclas de volume e de mídia: só pela ilha (o aviso do Windows não aparece)
         MediaKeys.PassMedia = _lastMedia == null;
-        MediaKeys.Start(vk => { try { BeginInvoke(new Action(() => OnMediaKey(vk))); } catch { } });
+        ApplyKeyHook();
         _ = System.Threading.Tasks.Task.Run(StartBrightness);   // conectar no WMI leva um instante: fora da thread da janela
         HookFlyout();   // aviso de brilho do Windows (precisa estar na thread da janela, que recebe os avisos)
+    }
+
+    // Gancho das teclas de volume/mídia (0.11.0): só existe se pelo menos um dos dois avisos estiver ligado; com um deles
+    // desligado, as teclas dele seguem para o Windows (que mostra o aviso dele), sem o Volum engolir.
+    void ApplyKeyHook()
+    {
+        var k = AppSettings.Current.OsdKinds;
+        MediaKeys.PassVolume = !k.Volume;
+        MediaKeys.PassMediaAlways = !k.Media;
+        bool want = _osdOn && (k.Volume || k.Media);
+        if (want && !MediaKeys.Running) MediaKeys.Start(vk => { try { BeginInvoke(new Action(() => OnMediaKey(vk))); } catch { } });
+        else if (!want && MediaKeys.Running) MediaKeys.Stop();
     }
 
     void StopOsd()
@@ -1263,20 +1436,24 @@ sealed class IslandForm : Form
     void OnMediaKey(int vk)
     {
         if (IsDisposed) return;
+        // Tecla simulada por outro programa (teclado gamer, macro): o Windows já fez a ação; a ilha só mostra o indicador
+        bool injected = (vk & MediaKeys.Injected) != 0;
+        vk &= ~MediaKeys.Injected;
         var lang = AppSettings.Current.Language;
+        if (vk is >= MediaKeys.Next and <= MediaKeys.PlayPause) MarkOsdEvent("media", OsdAllowed(k => k.Media));   // esconde o aviso do Windows
         switch (vk)
         {
             case MediaKeys.VolUp or MediaKeys.VolDown or MediaKeys.VolMute:
-                KeyVolume(vk);
+                if (!injected) KeyVolume(vk);   // simulada: o aviso de volume do Windows (OnVolumeNotification) já mostra
                 break;
             case MediaKeys.PlayPause:
-                _media?.PlayPause();
+                if (!injected) _media?.PlayPause();
                 bool willPlay = !(_lastMedia?.Playing ?? false);
                 ShowMediaOsd(willPlay ? "play" : "pause", Strings.Get(lang, willPlay ? "osdPlay" : "osdPause"));
                 break;
-            case MediaKeys.Next: _media?.Next(); ShowMediaOsd("next", Strings.Get(lang, "osdNext")); break;
-            case MediaKeys.Prev: _media?.Previous(); ShowMediaOsd("prev", Strings.Get(lang, "osdPrev")); break;
-            case MediaKeys.StopKey: _media?.Stop(); ShowMediaOsd("pause", Strings.Get(lang, "osdPause")); break;
+            case MediaKeys.Next: if (!injected) _media?.Next(); ShowMediaOsd("next", Strings.Get(lang, "osdNext")); break;
+            case MediaKeys.Prev: if (!injected) _media?.Previous(); ShowMediaOsd("prev", Strings.Get(lang, "osdPrev")); break;
+            case MediaKeys.StopKey: if (!injected) _media?.Stop(); ShowMediaOsd("pause", Strings.Get(lang, "osdPause")); break;
         }
     }
 
@@ -1300,7 +1477,7 @@ sealed class IslandForm : Form
         catch { }
     }
 
-    void ShowMediaOsd(string icon, string title) => ShowOsd(icon, title, _lastMedia?.Title ?? "", -1);
+    void ShowMediaOsd(string icon, string title) { if (OsdAllowed(k => k.Media)) ShowOsd(icon, title, _lastMedia?.Title ?? "", -1); }
 
     // ---------- brilho da tela (notebooks): o Windows avisa pelo WMI quando muda ----------
     // A tecla de brilho não passa pelo teclado (o notebook trata direto; conferido no PC do Esdras), então não dá
@@ -1312,14 +1489,47 @@ sealed class IslandForm : Form
     System.Management.ManagementEventWatcher? _bright;
     IntPtr _flyoutHook, _flyout;
     WinEventProc? _flyoutProc;   // guardado: o Windows chama este delegate enquanto o gancho existir
+    IntPtr _devShowHook;          // --dev: janelas de outros processos perto de um evento
+    WinEventProc? _devShowProc;
     uint _explorerPid;
-    DateTime _lastBright = DateTime.MinValue, _flyoutAt = DateTime.MinValue;
+    DateTime _flyoutAt = DateTime.MinValue;
+
+    // ---------- aviso do Windows só na ilha (0.11.0) ----------
+    // Cada coisa que a ilha mostra (carregador, Caps/Num Lock, volume, mudo do microfone, brilho, saída de áudio) anota a
+    // hora e se o tipo está ligado. Quando o Explorer mostra a janelinha de aviso dele até 1,5 s antes ou depois de um evento
+    // de tipo LIGADO, ela é escondida (sai só o da ilha). Tipo desligado: o aviso do Windows fica.
+    const int OsdWindowMs = 1500;
+    string _osdKind = "";             // último evento
+    DateTime _osdAt = DateTime.MinValue;
+    bool _osdAllowed;
+
+    bool _flyoutLow;   // o aviso visto estava embaixo da tela (lugar do de volume/brilho)
+
+    /// <summary>O próprio Volum mudou o volume (slider do mixer, da ilha, rodinha): não conta como evento de aviso.</summary>
+    public static DateTime SelfVolumeUntil;
+
+    // Só o aviso do carregador pode estar fora do pé da tela (build 26300); o resto tem de estar embaixo, como sempre
+    static bool LooseKind(string kind) => kind == "charger";
+
+    void MarkOsdEvent(string kind, bool allowed)
+    {
+        if (kind == "volume" && DateTime.UtcNow < SelfVolumeUntil) return;   // mexida do próprio Volum: não arma nada
+        // Só esconde o aviso do Windows se a ilha for mesmo mostrar o dela agora (mesmas guardas do ShowOsd/ShowActivity);
+        // senão (tela cheia, botão –, aviso de verdade na tela, mixer aberto) a pessoa ficaria sem retorno nenhum
+        allowed = allowed && (kind is "charger" or "audioOut" ? CanShowActivityNow : CanShowOsdNow);
+        _osdKind = kind; _osdAt = DateTime.UtcNow; _osdAllowed = allowed;
+        if (!allowed) return;
+        if ((DateTime.UtcNow - _flyoutAt).TotalMilliseconds < OsdWindowMs && (_flyoutLow || LooseKind(kind))) HideFlyout();   // o do Windows saiu antes do nosso evento
+        else if (s_win10 && kind is "brightness" or "volume") FindWin10Flyout();
+    }
+
+    bool RecentOsdEvent => (DateTime.UtcNow - _osdAt).TotalMilliseconds < OsdWindowMs;
 
     void OnBrightness(int b)
     {
-        _lastBright = DateTime.UtcNow;
-        if ((DateTime.UtcNow - _flyoutAt).TotalMilliseconds < 1500) HideFlyout();
-        else if (s_win10) FindWin10Flyout();
+        bool on = OsdAllowed(k => k.Brightness);
+        MarkOsdEvent("brightness", on);
+        if (!on) return;   // aviso de brilho desligado: o do Windows aparece normal (não esconde)
         ShowOsd("bright", Strings.Get(AppSettings.Current.Language, "osdBright"), $"{b}%", b / 100.0);
     }
 
@@ -1332,11 +1542,29 @@ sealed class IslandForm : Form
         GetWindowThreadProcessId(tray, out _explorerPid);
         _flyoutProc = OnShellShow;
         _flyoutHook = SetWinEventHook(0x8002 /* EVENT_OBJECT_SHOW */, 0x8002, IntPtr.Zero, _flyoutProc, _explorerPid, 0, 0);
+        // Só no --dev: também janelas de OUTROS processos perto de um evento (o aviso pode não ser do Explorer em algum build)
+        if (Program.DevMode && _devShowHook == IntPtr.Zero)
+        {
+            _devShowProc = (_, _, h, o, _, _, _) =>
+            {
+                if (o != 0 || h == IntPtr.Zero || !RecentOsdEvent || (GetWindowLong(h, -16 /* GWL_STYLE */) & 0x40000000 /* WS_CHILD */) != 0) return;
+                GetWindowThreadProcessId(h, out uint p);
+                if (p == _explorerPid || p == Environment.ProcessId) return;
+                string exe = "?";
+                try { exe = System.Diagnostics.Process.GetProcessById((int)p).ProcessName; } catch { }
+                var c = new System.Text.StringBuilder(64); GetClassName(h, c, c.Capacity);
+                GetWindowRect(h, out var rr);
+                DevLog.Write($"aviso do Windows? evento {_osdKind}: {exe} mostrou {c} em {rr.Left},{rr.Top} {rr.Right - rr.Left}×{rr.Bottom - rr.Top} (não é do Explorer: não mexe)");
+            };
+            _devShowHook = SetWinEventHook(0x8002, 0x8002, IntPtr.Zero, _devShowProc, 0, 0, 0);
+        }
     }
 
     void UnhookFlyout()
     {
         if (_flyoutHook != IntPtr.Zero) UnhookWinEvent(_flyoutHook);
+        if (_devShowHook != IntPtr.Zero) UnhookWinEvent(_devShowHook);
+        _devShowHook = IntPtr.Zero;
         _flyoutHook = IntPtr.Zero;
     }
 
@@ -1352,22 +1580,27 @@ sealed class IslandForm : Form
     void OnShellShow(IntPtr hook, uint ev, IntPtr hwnd, int obj, int child, uint thread, uint time)
     {
         if (obj != 0 || hwnd == IntPtr.Zero) return;
-        bool osd = IsOsdFlyout(hwnd);
-        if ((DateTime.UtcNow - _lastBright).TotalMilliseconds < 1500) LogShellWindow(hwnd, osd);
+        bool recent = RecentOsdEvent;
+        bool osd = IsOsdFlyout(hwnd, loose: true);
+        bool low = osd && IsOsdFlyout(hwnd, loose: false);
+        if (recent) LogShellWindow(hwnd, osd, _osdKind, _osdAllowed);   // --dev: toda janela do Explorer perto de um evento
         if (!osd) return;
         _flyout = hwnd;
         _flyoutAt = DateTime.UtcNow;
-        if ((DateTime.UtcNow - _lastBright).TotalMilliseconds < 1500) HideFlyout();
+        _flyoutLow = low;
+        if (recent && _osdAllowed && (low || LooseKind(_osdKind))) HideFlyout();
     }
 
-    // O aviso do Windows: classe do Explorer, pequeno, centralizado e encostado embaixo (acima da barra de tarefas)
+    // O aviso do Windows 11 é uma janela "XamlExplorerHostIslandWindow" do Explorer, pequena e centralizada na horizontal.
+    // Volume/brilho saem embaixo; o do carregador (build 26300) sai mais para o meio da tela, então a altura não conta mais.
+    // Iniciar, busca, central de notificações, Alt+Tab e a bandeja são bem maiores (ou não ficam no centro), e de qualquer
+    // forma só se esconde algo até 1,5 s depois de um evento que a ilha mostrou.
     // Windows 10: o aviso de volume/brilho é outra janela do Explorer, "NativeHWNDHost" com uma filha "DirectUIHWND",
-    // estreita e alta (~65×140, mais larga com os controles de música), no canto de cima à esquerda (relato de 20/11,
-    // build 19045). Só é reconhecida no Windows 10 e só quando o Explorer a mostra junto com uma mudança de brilho
-    // (a regra de 1,5 s fica em OnShellShow/OnBrightness).
+    // estreita e alta (~65×140, mais larga com os controles de música), no canto de cima à esquerda (relato de 20/11, build 19045).
     static readonly bool s_win10 = Environment.OSVersion.Version.Build < 22000;
 
-    static bool IsOsdFlyout(IntPtr hwnd)
+    // loose: aceita o aviso fora do pé da tela (só vale para o carregador); sem loose, exige o lugar do volume/brilho
+    static bool IsOsdFlyout(IntPtr hwnd, bool loose = false)
     {
         var cls = new System.Text.StringBuilder(64);
         if (GetClassName(hwnd, cls, cls.Capacity) == 0) return false;
@@ -1375,14 +1608,15 @@ sealed class IslandForm : Form
         float k = Math.Max(1, GetDpiForWindow(hwnd)) / 96f;
         var scr = Screen.FromHandle(hwnd).Bounds;
         int w = r.Right - r.Left, h = r.Bottom - r.Top;
+        if (w <= 0 || h <= 0) return false;
         if (s_win10 && cls.ToString() == "NativeHWNDHost")
             return FindWindowEx(hwnd, IntPtr.Zero, "DirectUIHWND", null) != IntPtr.Zero
                 && w > 20 * k && w < 420 * k && h > 60 * k && h < 260 * k
                 && r.Left < scr.Left + 200 * k && r.Top < scr.Top + 200 * k;
         if (cls.ToString() != "XamlExplorerHostIslandWindow") return false;
-        return w < 420 * k && h < 140 * k
-            && Math.Abs((r.Left + r.Right) / 2 - (scr.Left + scr.Right) / 2) < 60 * k
-            && r.Bottom > scr.Bottom - 220 * k;
+        bool centered = Math.Abs((r.Left + r.Right) / 2 - (scr.Left + scr.Right) / 2) < 80 * k;
+        if (!loose) return centered && w < 420 * k && h < 140 * k && r.Bottom > scr.Bottom - 220 * k;   // regra de sempre
+        return centered && w < 480 * k && h < 200 * k;
     }
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string cls, string? title);
@@ -1397,7 +1631,7 @@ sealed class IslandForm : Form
             GetWindowThreadProcessId(w, out uint pid);
             if (pid != _explorerPid || !IsWindowVisible(w)) continue;
             bool osd = IsOsdFlyout(w);
-            LogShellWindow(w, osd);
+            LogShellWindow(w, osd, _osdKind, _osdAllowed);
             if (!osd) continue;
             _flyout = w;
             _flyoutAt = DateTime.UtcNow;
@@ -1406,19 +1640,23 @@ sealed class IslandForm : Form
         }
     }
 
-    // Só no --dev: o que o Explorer mostrou perto de uma mudança de brilho (para achar o aviso em outras versões do Windows)
-    static void LogShellWindow(IntPtr hwnd, bool matched)
+    // Só no --dev: toda janela que o Explorer mostrou até 1,5 s de um evento da ilha (para calibrar o aviso em outras versões)
+    static void LogShellWindow(IntPtr hwnd, bool matched, string kind, bool allowed)
     {
         if (!Program.DevMode) return;
         var cls = new System.Text.StringBuilder(64);
         GetClassName(hwnd, cls, cls.Capacity);
+        var title = new System.Text.StringBuilder(64);
+        GetWindowText(hwnd, title, title.Capacity);
         GetWindowRect(hwnd, out var r);
-        DevLog.Write($"brilho: Explorer mostrou {cls} {r.Left},{r.Top} {r.Right - r.Left}×{r.Bottom - r.Top} (build {Environment.OSVersion.Version.Build}) → {(matched ? "é o aviso" : "não é")}");
+        var scr = Screen.FromHandle(hwnd).Bounds;
+        DevLog.Write($"aviso do Windows? evento {kind} ({(allowed ? "ligado" : "desligado")}): Explorer mostrou {cls} \"{title}\" em {r.Left},{r.Top} " +
+                     $"{r.Right - r.Left}×{r.Bottom - r.Top} (tela {scr.Width}×{scr.Height}, dpi {GetDpiForWindow(hwnd)}, build {Environment.OSVersion.Version.Build}) → " +
+                     (matched ? (allowed ? "é o aviso: escondido" : "é o aviso: fica (tipo desligado)") : "não é"));
     }
-
     void HideFlyout()
     {
-        if (_flyout != IntPtr.Zero && IsWindowVisible(_flyout) && IsOsdFlyout(_flyout)) ShowWindow(_flyout, 0 /* SW_HIDE */);
+        if (_flyout != IntPtr.Zero && IsWindowVisible(_flyout) && IsOsdFlyout(_flyout, LooseKind(_osdKind))) ShowWindow(_flyout, 0 /* SW_HIDE */);
     }
 
     void StartBrightness()
@@ -1489,6 +1727,7 @@ sealed class IslandForm : Form
     {
         if (up) { down = false; return; }
         if (down) return;   // tecla segurada (repetição): ignora
+        MarkOsdEvent(caps ? "caps" : "num", OsdAllowed(k => caps ? k.Caps : k.Num));
         down = true;
         // Espera o Windows trocar o estado e lê; se ainda não trocou, conta como trocado (apertou, trocou)
         var t = new Timer { Interval = 80 };
@@ -1501,7 +1740,7 @@ sealed class IslandForm : Form
             state = now != state ? now : !state;
             var lang = AppSettings.Current.Language;
             string key = caps ? (state ? "osdCapsOn" : "osdCapsOff") : (state ? "osdNumOn" : "osdNumOff");
-            ShowOsd(caps ? "caps" : "num", Strings.Get(lang, key), "", -1);
+            if (OsdAllowed(k => caps ? k.Caps : k.Num)) ShowOsd(caps ? "caps" : "num", Strings.Get(lang, key), "", -1);
         };
         t.Start();
     }
@@ -1563,8 +1802,11 @@ sealed class IslandForm : Form
     {
         if (Math.Abs(v - _lastVol) < 0.004f && muted == _lastMute) return;   // nada mudou de verdade
         _lastVol = v; _lastMute = muted;
+        bool volOn = OsdAllowed(k => k.Volume);
+        MarkOsdEvent("volume", volOn);   // volume mudado por outro app ou teclado que não passa pelo gancho
         Post(new { type = "mute", muted });
-        if (_hover && _mode == Mode.Open) { Post(new { type = "volume", v, muted }); return; }   // ilha aberta: mostra dentro dela
+        if ((_hover || (_hotkeyClose?.Enabled ?? false)) && _mode == Mode.Open) { Post(new { type = "volume", v, muted }); return; }   // ilha aberta: mostra dentro dela
+        if (!volOn) return;   // aviso de volume desligado (0.11.0)
         var lang = AppSettings.Current.Language;
         bool silent = muted || v < 0.005f;
         ShowOsd(silent ? "volmute" : "vol", Strings.Get(lang, muted ? "osdMuted" : "osdVolume"),
@@ -1620,10 +1862,11 @@ sealed class IslandForm : Form
             _osdEnum ??= new NAudio.CoreAudioApi.MMDeviceEnumerator();
             using var dev = _osdEnum.GetDefaultAudioEndpoint(NAudio.CoreAudioApi.DataFlow.Render, NAudio.CoreAudioApi.Role.Multimedia);
             var ep = dev.AudioEndpointVolume;
+            SelfVolumeUntil = DateTime.UtcNow.AddMilliseconds(600);   // mexida do próprio Volum: não arma o esconder do aviso do Windows
             ep.MasterVolumeLevelScalar = v;
             if (ep.Mute && v > 0.005f) ep.Mute = false;
             _lastVol = v; _lastMute = ep.Mute;   // o aviso do Windows sobre essa mudança não vira indicador de novo
-            if (_tickVol < 0 || Math.Abs(v - _tickVol) >= 0.05f) { _tickVol = v; TickSound.Play(); }
+            if (_tickVol < 0 || Math.Abs(v - _tickVol) >= 0.05f) { _tickVol = v; if (AppSettings.Current.IslandScrollSound) TickSound.Play(); }
         }
         catch { }
     }
@@ -1637,11 +1880,12 @@ sealed class IslandForm : Form
             using var dev = _osdEnum.GetDefaultAudioEndpoint(NAudio.CoreAudioApi.DataFlow.Render, NAudio.CoreAudioApi.Role.Multimedia);
             var ep = dev.AudioEndpointVolume;
             float v = Math.Clamp(ep.MasterVolumeLevelScalar + Math.Sign(d) * 0.02f, 0f, 1f);
+            SelfVolumeUntil = DateTime.UtcNow.AddMilliseconds(600);   // mexida do próprio Volum: não arma o esconder do aviso do Windows
             ep.MasterVolumeLevelScalar = v;
             if (ep.Mute && d > 0) ep.Mute = false;   // subir o volume tira do mudo
             _lastVol = v; _lastMute = ep.Mute;
             Post(new { type = "volume", v, muted = ep.Mute });
-            TickSound.Play();
+            if (AppSettings.Current.IslandScrollSound) TickSound.Play();   // som da rodinha (opção, 0.11.0)
         }
         catch { }
     }
@@ -1650,13 +1894,19 @@ sealed class IslandForm : Form
     {
         if (muted == _lastMicMute) return;   // só interessa quando muta ou desmuta
         _lastMicMute = muted;
+        bool micOn = OsdAllowed(k => k.Volume);   // mudo do microfone segue o tipo "volume"
+        MarkOsdEvent("mic", micOn);
+        if (!micOn) return;
         var lang = AppSettings.Current.Language;
         ShowOsd(muted ? "micoff" : "mic", Strings.Get(lang, muted ? "osdMicOff" : "osdMicOn"), "", -1);
     }
 
+    bool CanShowActivityNow => _ready && !_hiddenByFullscreen && !_hiddenByUser && !(_notice && _noticeKind is not ("osd" or "act"));
+    bool CanShowOsdNow => _osdOn && CanShowActivityNow && !Application.OpenForms.OfType<MixerForm>().Any(mf => mf.IsOpen);
+
     void ShowOsd(string icon, string title, string text, double level)
     {
-        if (!_osdOn || !_ready || _hiddenByFullscreen) return;
+        if (!_osdOn || !_ready || _hiddenByFullscreen || _hiddenByUser) return;
         if (_notice && _noticeKind is not ("osd" or "act")) return;   // não atropela um aviso de verdade (água, Pomodoro...)
         foreach (Form f in Application.OpenForms)
             if (f is MixerForm mf && mf.IsOpen) return;   // com o mixer aberto, ele mesmo já mostra
@@ -1836,7 +2086,13 @@ sealed class IslandForm : Form
     void PostSettings()
     {
         var s = AppSettings.Current;
-        Post(new { type = "settings", language = Strings.Resolve(s.Language), lite = s.LightMode, pomodoro = s.PomodoroEnabled, style = Floating ? "float" : "notch", bottom = AtBottom, skin = s.Skin, tuckLine = s.IslandTuckLine });
+        Post(new
+        {
+            type = "settings", language = Strings.Resolve(s.Language), lite = s.LightMode, pomodoro = s.PomodoroEnabled, style = Floating ? "float" : "notch", bottom = AtBottom, skin = s.Skin, tuckLine = s.IslandTuckLine,
+            // 0.11.0 (sugestões dos usuários)
+            showMode = s.ShowMode, openMode = s.IslandOpenMode == "click" ? "click" : "hover", hoverMs = Math.Clamp(s.IslandHoverMs, 0, 1500),
+            look = new { hideWave = s.IslandHideWave, hideBattery = s.IslandHideBattery, hideClockPlaying = s.IslandHideClockPlaying, navIcons = s.IslandNavIcons },
+        });
     }
 
     // Estado do Pomodoro: a ilha conta o tempo sozinha a partir de "leftMs" (nada vem do C# a cada segundo)
@@ -1860,7 +2116,7 @@ sealed class IslandForm : Form
     void OnWaterChanged()
     {
         var w = Water.Data;
-        Post(new { type = "water", water = new { enabled = w.Enabled, goalMl = w.GoalMl, cupMl = w.CupMl, todayMl = w.TodayMl } });
+        Post(new { type = "water", water = new { enabled = w.Enabled, goalMl = w.GoalMl, cupMl = w.CupMl, todayMl = w.TodayMl, day = w.Day, goalDoneToday = Water.GoalDoneToday } });
     }
 
     void OnWebMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
@@ -1888,6 +2144,7 @@ sealed class IslandForm : Form
 
                 case "ready":
                     _ready = true;
+                    if (EventsOnly && !_notice && !_hiddenByAuto) { _hiddenByAuto = true; UpdateShown(); }   // "só com avisos": começa escondida
                     PostMute();
                     PostSettings();
                     PostPomodoro();
@@ -1912,14 +2169,31 @@ sealed class IslandForm : Form
                     if (_mode == Mode.Open) MoveTo(Mode.Open);
                     break;
 
+                case "pointer":  // modo clique: mouse parado em cima da ilha fechada (não abre, mas não deixa esconder)
+                    _pointerOver = root.GetProperty("on").GetBoolean();
+                    _autoHide.Stop();
+                    break;
+
                 case "hover":    // mouse entrou/saiu da ilha
                     _hover = root.GetProperty("on").GetBoolean();
+                    if (!_hover) _pointerOver = false;
                     // Recolhida (em cima das abas) nunca abre só por passar o mouse: enquanto ela ainda encolhia, a janela continuava
                     // grande e o mouse voltando para as abas caía em cima dela e reabria na hora (Esdras, 18/11). Abre pelo tracinho
                     // (mouse parado 3 s, "tuckClick") ou, escondida de vez, pelo mouse parado no topo (CheckDwell).
                     if (_hover && _mode == Mode.Tucked) { _collapse.Stop(); break; }
                     if (_hover && !_notice) { _collapse.Stop(); SetMode(Mode.Open); }   // com aviso na tela, fica a faixa (os botões não saem do lugar)
                     else if (!_notice) { _collapse.Stop(); _collapse.Start(); }
+                    ArmAutoHide();
+                    break;
+
+                case "hideFor":   // botão – da ilha aberta (0.11.0): some por alguns segundos e volta sozinha
+                    HideFor(root.TryGetProperty("sec", out var hfs) && hfs.TryGetInt32(out var hfv) ? hfv : 10);
+                    break;
+
+                case "clickOpen":   // modo "abrir com clique" (0.11.0): o JS não manda "hover" ao passar; clicou = abre como o hover
+                    if (_mode == Mode.Tucked) break;
+                    _hover = true;
+                    if (!_notice) { _collapse.Stop(); SetMode(Mode.Open); }
                     ArmAutoHide();
                     break;
 
@@ -2030,6 +2304,8 @@ sealed class IslandForm : Form
             _petTimer.Dispose();
             _dwell.Dispose();
             _autoHide.Dispose();
+            _hotkeyClose?.Dispose();
+            _userHide?.Dispose();
             StopOsd();
             StopActivities();
             StopAppNotes();

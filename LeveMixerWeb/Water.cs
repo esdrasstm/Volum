@@ -21,6 +21,7 @@ sealed class WaterData
     public int TodayMl { get; set; }             // quanto já bebeu hoje
     public string Day { get; set; } = "";        // dia do contador (zera quando muda)
     public bool Sound { get; set; } = true;      // toca o som de notificação do Windows no aviso
+    public string GoalDay { get; set; } = "";    // dia em que a comemoração da meta já saiu (uma vez por dia)
 }
 
 /// <summary>
@@ -36,6 +37,11 @@ static class Water
 
     static readonly WaterData s_data = Load();
     static readonly Timer s_timer = new();
+    static readonly Timer s_midnight = new();
+    static DateTime? s_nextAtUtc;   // quando sai o próximo lembrete (para as configurações mostrarem)
+
+    /// <summary>Minutos até o próximo lembrete (nulo com o lembrete desligado).</summary>
+    public static int? NextInMin => s_data.Enabled && s_timer.Enabled && s_nextAtUtc is { } t ? Math.Max(0, (int)Math.Ceiling((t - DateTime.UtcNow).TotalMinutes)) : null;
     static Notice? s_notice;
 
     /// <summary>O contador ou a configuração mudou (o mixer aberto se atualiza).</summary>
@@ -49,6 +55,13 @@ static class Water
     public static void Start()
     {
         s_timer.Tick += (_, _) => Remind();
+        // Virada do dia na hora: um timer de uma vez para a próxima meia-noite (refeito na virada, ao acordar e quando
+        // o relógio ou o fuso mudam). Nada fica checando.
+        s_midnight.Tick += (_, _) => OnNewDay();
+        Microsoft.Win32.SystemEvents.TimeChanged += (_, _) => OnNewDay();
+        Microsoft.Win32.SystemEvents.PowerModeChanged += (_, e) => { if (e.Mode == Microsoft.Win32.PowerModes.Resume) OnNewDay(); };
+        ScheduleMidnight();
+        if (Program.TestWaterGoal) TestGoalSoon();
         Reschedule();
     }
 
@@ -73,11 +86,59 @@ static class Water
         // Som de confirmação do clique, antes de gravar o arquivo (sai na hora): gota ao marcar um copo, "tuc" ao tirar
         if (ml > 0) UiSound.Play(UiSound.Kind.WaterAdd); else if (ml < 0) UiSound.Play(UiSound.Kind.WaterRemove);
         RollDay();
+        int before = s_data.TodayMl;
         s_data.TodayMl = Math.Clamp(s_data.TodayMl + ml, 0, 20000);
+        bool goal = before < s_data.GoalMl && s_data.TodayMl >= s_data.GoalMl && s_data.GoalDay != s_data.Day;
+        if (goal) s_data.GoalDay = s_data.Day;
         Save();
         if (ml > 0) Reschedule();   // bebeu agora: o próximo lembrete é no intervalo inteiro
         if (s_data.TodayMl >= s_data.GoalMl) s_notice?.Close();
         Changed?.Invoke();
+        if (goal) Celebrate();
+    }
+
+    /// <summary>A comemoração da meta de hoje já saiu?</summary>
+    public static bool GoalDoneToday { get { RollDay(); return s_data.GoalDay == s_data.Day; } }
+
+    static void ScheduleMidnight()
+    {
+        s_midnight.Stop();
+        var now = DateTime.Now;
+        double ms = (now.Date.AddDays(1) - now).TotalMilliseconds + 2000;   // 2 s depois da meia-noite
+        s_midnight.Interval = (int)Math.Clamp(ms, 1000, int.MaxValue);
+        s_midnight.Start();
+    }
+
+    // Meia-noite, acordou do sono ou o relógio/fuso mudou: zera o contador se o dia virou e avisa a ilha e o mixer
+    static void OnNewDay()
+    {
+        ScheduleMidnight();
+        if (RollDay()) Changed?.Invoke();
+    }
+
+    // Comemoração ao bater a meta (uma vez por dia). Com a ilha aberta, quem comemora é o mascote na página Água (JS);
+    // com ela fechada ou escondida, um aviso (na fila se estiver escondida). Ilha desligada: só não avisa.
+    static void Celebrate()
+    {
+        if (IslandForm.IsOpenNow) return;
+        var lang = AppSettings.Current.Language;
+        string text = string.Format(Strings.Get(lang, "waterGoalText"), Format(s_data.TodayMl, lang));
+        IslandForm.Notify("watergoal", Strings.Get(lang, "waterGoalTitle"), text, null, null, 6000, kind: "watergoal", queue: true);
+    }
+
+    // --test-water-goal: 5 s depois de abrir, deixa o contador a um copo da meta e soma o copo (comemora de novo)
+    static void TestGoalSoon()
+    {
+        var t = new Timer { Interval = 5000 };
+        t.Tick += (_, _) =>
+        {
+            t.Dispose();
+            RollDay();
+            s_data.GoalDay = "";
+            s_data.TodayMl = Math.Max(0, s_data.GoalMl - s_data.CupMl);
+            Add(s_data.CupMl);
+        };
+        t.Start();
     }
 
     /// <summary>"2 L", "1,25 L" ou "250 ml", com a vírgula ou o ponto do idioma.</summary>
@@ -92,6 +153,7 @@ static class Water
         s_timer.Stop();
         if (!s_data.Enabled) return;
         s_timer.Interval = (minutes ?? s_data.IntervalMin) * 60_000;
+        s_nextAtUtc = DateTime.UtcNow.AddMilliseconds(s_timer.Interval);
         s_timer.Start();
     }
 
@@ -132,13 +194,14 @@ static class Water
         s_notice.Show();
     }
 
-    static void RollDay()
+    static bool RollDay()
     {
         var today = DateTime.Now.ToString("yyyy-MM-dd");
-        if (s_data.Day == today) return;
+        if (s_data.Day == today) return false;
         s_data.Day = today;
         s_data.TodayMl = 0;
         Save();
+        return true;
     }
 
     static WaterData Load()

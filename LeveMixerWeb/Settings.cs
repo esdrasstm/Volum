@@ -7,6 +7,37 @@ namespace Volum;
 
 enum ThemeMode { System, Dark, Light }
 
+/// <summary>Avisos rápidos da ilha, um por tipo (todos ligados por padrão).</summary>
+sealed class OsdKindSet
+{
+    public bool Caps { get; set; } = true;
+    public bool Num { get; set; } = true;
+    public bool Volume { get; set; } = true;
+    public bool Brightness { get; set; } = true;
+    public bool Media { get; set; } = true;
+    public bool Charger { get; set; } = true;
+    public bool AudioOut { get; set; } = true;
+    public bool Privacy { get; set; } = true;
+    public bool Devices { get; set; } = true;
+
+    /// <summary>Para o JS: { caps: true, ... } com os mesmos nomes usados no JS.</summary>
+    public object ToJs() => new { caps = Caps, num = Num, volume = Volume, brightness = Brightness, media = Media, charger = Charger, audioOut = AudioOut, privacy = Privacy, devices = Devices };
+
+    public void FromJs(System.Text.Json.JsonElement k)
+    {
+        bool B(string n, bool cur) => k.TryGetProperty(n, out var v) && v.ValueKind is System.Text.Json.JsonValueKind.True or System.Text.Json.JsonValueKind.False ? v.GetBoolean() : cur;
+        Caps = B("caps", Caps); Num = B("num", Num); Volume = B("volume", Volume); Brightness = B("brightness", Brightness);
+        Media = B("media", Media); Charger = B("charger", Charger); AudioOut = B("audioOut", AudioOut); Privacy = B("privacy", Privacy); Devices = B("devices", Devices);
+    }
+}
+
+/// <summary>Linha oculta no mixer (o nome serve para mostrar na lista de reexibir, mesmo com o app fechado).</summary>
+sealed class HiddenRow
+{
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+}
+
 /// <summary>Configurações salvas em %AppData%\Volum\settings.json</summary>
 sealed class AppSettings
 {
@@ -65,7 +96,44 @@ sealed class AppSettings
     // Esconder a ilha quando não estiver em uso (pedido para telas OLED). Desligado por padrão: o Volum é para a ilha ficar à vista.
     // Some depois de IslandAutoHideSec segundos parada e volta quando o mouse passa no lugar dela; avisos continuam aparecendo.
     public bool IslandAutoHide { get; set; }
-    public int IslandAutoHideSec { get; set; } = 10;
+    public int IslandAutoHideSec { get; set; } = 10;   // 1–300 s (antes 5–300)
+
+    // ---- 0.11.0 (sugestões dos usuários) ----
+    /// <summary>Quando mostrar a ilha: "always" (padrão), "idle" (esconde quando parada, o antigo IslandAutoHide) ou
+    /// "events" (escondida; aparece só com avisos, música nova ou tecla de mídia e some logo depois).
+    /// Nulo = ainda não migrado (vem do IslandAutoHide).</summary>
+    public string? IslandShowMode { get; set; }
+    /// <summary>Abrir a ilha: "hover" (passar o mouse, padrão) ou "click".</summary>
+    public string IslandOpenMode { get; set; } = "hover";
+    /// <summary>Tempo com o mouse parado em cima antes de abrir (0–1500 ms; quem espera é o JS).</summary>
+    public int IslandHoverMs { get; set; }
+    /// <summary>Atalho global para abrir/fechar a ilha (como o do mixer); Key 0 = desligado (padrão).</summary>
+    public uint IslandHotkeyMods { get; set; }
+    public uint IslandHotkeyKey { get; set; }
+    /// <summary>Quais avisos rápidos aparecem (o IslandOsd continua sendo a chave geral).</summary>
+    public OsdKindSet OsdKinds { get; set; } = new();
+    /// <summary>Tique ao mexer no volume pela ilha (rodinha e seletor).</summary>
+    public bool IslandScrollSound { get; set; } = true;
+    /// <summary>Visual mais limpo da ilha fechada.</summary>
+    public bool IslandHideWave { get; set; }
+    public bool IslandHideBattery { get; set; }
+    public bool IslandHideClockPlaying { get; set; }
+    /// <summary>Ícones no lugar das bolinhas para trocar de página na ilha (0.11.0, ligado por padrão).</summary>
+    public bool IslandNavIcons { get; set; } = true;
+    /// <summary>Ordem das linhas do mixer (ids como no "state"); vazio = ordem de sempre.</summary>
+    public System.Collections.Generic.List<string> MixerOrder { get; set; } = new();
+    /// <summary>Linhas ocultas no mixer.</summary>
+    public System.Collections.Generic.List<HiddenRow> MixerHidden { get; set; } = new();
+    /// <summary>Ícone da bandeja: "default", "mascot" ou "speaker".</summary>
+    public string TrayIcon { get; set; } = "default";
+
+    /// <summary>O modo de mostrar a ilha, já migrado (quem tinha "esconder quando parada" ligado vira "idle").</summary>
+    [JsonIgnore]
+    public string ShowMode
+    {
+        get => IslandShowMode is "always" or "idle" or "events" ? IslandShowMode : (IslandShowMode = IslandAutoHide ? "idle" : "always");
+        set { IslandShowMode = value is "idle" or "events" ? value : "always"; IslandAutoHide = IslandShowMode == "idle"; }
+    }
 
     // Monitor da ilha: "primary" (principal, padrão) ou o nome do monitor no Windows (ex.: \\.\DISPLAY2); "other" = o primeiro que não é o principal
     public string IslandMonitor { get; set; } = "primary";
