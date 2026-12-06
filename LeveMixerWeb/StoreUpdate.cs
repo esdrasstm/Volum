@@ -121,7 +121,7 @@ static class StoreUpdate
     /// <summary>"Atualizar": pede para a Store baixar e instalar (ela mostra a confirmação e fecha o Volum).</summary>
     public static void InstallNow() => _ = InstallAsync(s_found);
 
-    static StoreContext Ctx()
+    internal static StoreContext Ctx()
     {
         if (s_ctx != null) return s_ctx;
         s_ctx = StoreContext.GetDefault();

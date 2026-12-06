@@ -134,6 +134,7 @@ sealed class TrayController : IDisposable
 
         // Atualizou sozinho: aviso discreto perto da bandeja (uma vez por versão) para ver as novidades
         UpdateNotice.Start(() => Toggle());
+        SupportNotice.Start();   // 0.12.0: aviso de apoio na ilha, uma vez só
 
         // Versão da Microsoft Store: avisa quando a Store tem versão nova (com o botão Atualizar)
         StoreUpdate.Start(canInstall: () => _form == null || _form.IsDisposed || !_form.IsOpen);

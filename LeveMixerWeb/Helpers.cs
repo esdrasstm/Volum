@@ -142,6 +142,9 @@ static class Strings
         ["pomoGo"]        = new[] { "Focar", "Focus", "Enfocar" },
         ["pomoOk"]        = new[] { "Beleza!", "Got it!", "¡Vale!" },
         ["standTitle"]    = new[] { "Hora de levantar", "Time to stand up", "Hora de levantarse" },
+        ["supTitle"]      = new[] { "Feito por uma pessoa só", "Made by just one person", "Hecho por una sola persona" },
+        ["supText"]       = new[] { "Seu apoio mantém o Volum sempre atualizado", "Your support keeps Volum always up to date", "Tu apoyo mantiene Volum siempre actualizado" },
+        ["supAction"]     = new[] { "Apoiar", "Support", "Apoyar" },
         ["standText"]     = new[] { "Sentado há {0}: dê uma volta", "Sitting for {0}: take a walk", "Sentado hace {0}: da una vuelta" },
         ["standOk"]       = new[] { "Levantei", "I'm up", "Ya me levanté" },
         // Indicadores na ilha (Caps Lock, Num Lock, volume e microfone)

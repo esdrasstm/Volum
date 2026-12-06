@@ -38,7 +38,7 @@
 
   <div id="island" class="island closed">
     <!-- A forma é desenhada pelo island.js (SVG com cantos contínuos e as orelhas), animada por uma mola -->
-    <div class="shape" aria-hidden="true"><svg class="shape-svg"><path id="shapePath"/></svg><svg class="shape-svg blob-svg"><path id="blobNeck"/><path id="blobBody"/></svg><div class="deco" aria-hidden="true"><i class="d-snow1"></i><i class="d-snow2"></i><i class="d-cap"></i><i class="d-base"></i><i class="d-l d-l0"></i><i class="d-l d-l1"></i><i class="d-l d-l2"></i><i class="d-l d-l3"></i><i class="d-pile"></i><i class="d-sleigh"></i></div></div>
+    <div class="shape" aria-hidden="true"><svg class="shape-svg"><path id="shapePath"/></svg><svg class="shape-svg blob-svg"><path id="blobNeck"/><path id="blobBody"/></svg><div class="island-art" id="islandArt"><img id="artImg" alt=""></div><div class="deco" aria-hidden="true"><i class="d-snow1"></i><i class="d-snow2"></i><i class="d-cap"></i><i class="d-base"></i><i class="d-l d-l0"></i><i class="d-l d-l1"></i><i class="d-l d-l2"></i><i class="d-l d-l3"></i><i class="d-pile"></i><i class="d-sleigh"></i></div></div>
 
     <!-- Fechada -->
     <div class="mini">
@@ -56,6 +56,8 @@
         <span class="mini-todo" id="miniTodo" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><defs><mask id="tdMa"><rect width="24" height="24" fill="#fff"/><path d="M5.4 12l3.3 3.3L19.8 4.2" fill="none" stroke="#000" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></mask></defs><rect x="2.5" y="6.5" width="15" height="15" rx="4.5" fill="currentColor" mask="url(#tdMa)"/></svg><b id="miniTodoN"></b></span>
       </span>
       <b id="clock" class="clock">--:--</b>
+      <!-- "Esconder a hora quando toca música": a música e o artista ficam no lugar da hora -->
+      <span class="mini-song" id="miniSong" hidden><b id="miniSongTitle"></b><span id="miniSongArtist"></span></span>
       <!-- Direita: pontinhos de microfone/câmera em uso (como no iPhone) e a onda do som -->
       <span class="mini-right">
         <!-- Aparelhos sem fio conectados: ícone dentro de um anel com a carga (entre a hora e o clima) -->

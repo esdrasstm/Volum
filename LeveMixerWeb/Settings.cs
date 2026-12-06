@@ -71,6 +71,16 @@ sealed class AppSettings
 
     // Última versão em que o aviso "Volum atualizado" (perto da bandeja) já apareceu: aparece uma vez por versão
     public string? UpdateNoticeVersion { get; set; }
+    // Pop-up "Curtindo o Volum?" (0.12.0, Feedback.cs): aberturas do mixer contadas, até quando foi adiado, quantas vezes
+    // disseram "agora não" e se já acabou
+    public int RateOpens { get; set; }
+    public DateTime? RateSnoozeUntil { get; set; }
+    public int RateLaterCount { get; set; }
+    public bool RatePromptDone { get; set; }
+    /// <summary>Dia (aaaa-mm-dd) em que saiu o pop-up de avaliação ou o aviso de apoio: os dois nunca no mesmo dia.</summary>
+    public string? NagDay { get; set; }
+    /// <summary>O aviso de apoio da ilha (uma vez só, 0.12.0) já saiu.</summary>
+    public bool SupportNoticeDone { get; set; }
 
     // Ilha (estilo Dynamic Island) no topo da tela: desligada por padrão (fica visível o tempo todo e gasta memória)
     public bool IslandEnabled { get; set; }
@@ -120,6 +130,10 @@ sealed class AppSettings
     public bool IslandHideClockPlaying { get; set; }
     /// <summary>Ícones no lugar das bolinhas para trocar de página na ilha (0.11.0, ligado por padrão).</summary>
     public bool IslandNavIcons { get; set; } = true;
+    /// <summary>Na troca de música, a capa nova "queima" a antiga na ilha aberta (0.12.0, ligado por padrão).</summary>
+    public bool IslandCoverBurn { get; set; } = true;
+    /// <summary>Na página Música da ilha aberta, a capa ocupa a ilha inteira como fundo (0.12.0, desligado por padrão).</summary>
+    public bool IslandCoverArt { get; set; }
     /// <summary>Ordem das linhas do mixer (ids como no "state"); vazio = ordem de sempre.</summary>
     public System.Collections.Generic.List<string> MixerOrder { get; set; } = new();
     /// <summary>Linhas ocultas no mixer.</summary>

@@ -16,6 +16,8 @@ static class Program
 
     /// <summary>Volum.exe --test-store-update : mostra o aviso de versão nova da Store em 3 s (o botão abre a página na Store).</summary>
     internal static bool TestStoreUpdate { get; private set; }
+    internal static bool TestRatePrompt { get; private set; }      // --test-rate-prompt: pop-up de avaliação já na 1ª abertura
+    internal static bool TestSupportNotice { get; private set; }   // --test-support-notice: aviso de apoio 4 s depois de abrir
 
     /// <summary>Volum.exe --test-greet : o mascote da ilha dá oi ao iniciar, como se o PC tivesse acabado de ligar.</summary>
     internal static bool TestGreeting { get; private set; }
@@ -39,6 +41,8 @@ static class Program
         DevMode = args.Contains("--dev", StringComparer.OrdinalIgnoreCase);
         TestUpdateNotice = args.Contains("--test-update-notice", StringComparer.OrdinalIgnoreCase);
         TestStoreUpdate = args.Contains("--test-store-update", StringComparer.OrdinalIgnoreCase);
+        TestRatePrompt = args.Contains("--test-rate-prompt", StringComparer.OrdinalIgnoreCase);
+        TestSupportNotice = args.Contains("--test-support-notice", StringComparer.OrdinalIgnoreCase);
         TestGreeting = args.Contains("--test-greet", StringComparer.OrdinalIgnoreCase);
         TestWaterGoal = args.Contains("--test-water-goal", StringComparer.OrdinalIgnoreCase);
 

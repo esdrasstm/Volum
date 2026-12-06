@@ -183,6 +183,7 @@ sealed class SettingsForm : Form
             languagePref = Strings.Normalize(_settings.Language),
             autostart = AutoStart.IsEnabled,
             lite = _settings.LightMode,
+            ratePrompt = RatePrompt.ShouldShow,   // 0.12.0: "Curtindo o Volum?"
             skin = _settings.Skin,
             systemDark = MixerForm.WindowsIsDark(),
             hotkey = new { mods = _settings.HotkeyMods, key = _settings.HotkeyKey },
@@ -194,7 +195,7 @@ sealed class SettingsForm : Form
             islandHotkey = new { mods = _settings.IslandHotkeyMods, key = _settings.IslandHotkeyKey },
             osdKinds = _settings.OsdKinds.ToJs(),
             scrollSound = _settings.IslandScrollSound,
-            look = new { hideWave = _settings.IslandHideWave, hideBattery = _settings.IslandHideBattery, hideClockPlaying = _settings.IslandHideClockPlaying, navIcons = _settings.IslandNavIcons },
+            look = new { hideWave = _settings.IslandHideWave, hideBattery = _settings.IslandHideBattery, hideClockPlaying = _settings.IslandHideClockPlaying, navIcons = _settings.IslandNavIcons, coverBurn = _settings.IslandCoverBurn, coverArt = _settings.IslandCoverArt },
             trayIcon = _settings.TrayIcon,
             mixerHidden = _settings.MixerHidden.Select(h => new { id = h.Id, name = h.Name }).ToArray(),
             mixerOrder = _settings.MixerOrder.ToArray(),   // ordem salva (a página Mixer ordena por ela e junta os ids de apps fechados ao salvar)
@@ -573,6 +574,8 @@ sealed class SettingsForm : Form
                     _settings.IslandHideBattery = LookB("hideBattery", _settings.IslandHideBattery);
                     _settings.IslandHideClockPlaying = LookB("hideClockPlaying", _settings.IslandHideClockPlaying);
                     _settings.IslandNavIcons = LookB("navIcons", _settings.IslandNavIcons);
+                    _settings.IslandCoverBurn = LookB("coverBurn", _settings.IslandCoverBurn);
+                    _settings.IslandCoverArt = LookB("coverArt", _settings.IslandCoverArt);
                     _settings.Save();
                     IslandForm.SettingsChanged();
                     break;
@@ -608,6 +611,10 @@ sealed class SettingsForm : Form
 
                 case "testStand":   // "Testar aviso" do levantar
                     StandUp.Test();
+                    break;
+
+                case "rate":   // pop-up "Curtindo o Volum?"
+                    RatePrompt.Act(root.TryGetProperty("act", out var ract) ? ract.GetString() : null);
                     break;
 
                 case "copyPix":   // "Apoiar o Volum": copia o Pix copia e cola para colar no app do banco

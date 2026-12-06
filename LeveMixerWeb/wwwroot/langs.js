@@ -3730,7 +3730,16 @@ Volum.addLangs({
     "hideWave": "Schallwelle ausblenden",
     "hideBattery": "Laptop-Akku ausblenden",
     "hideClockPlaying": "Uhrzeit ausblenden, wenn Musik läuft",
-    "hideClockHint": "Wenn Musik läuft, zeigt die geschlossene Insel nur das Cover und das, was daneben ist",
+    "hideClockHint": "Wenn Musik läuft, zeigt die geschlossene Insel Titel und Interpret anstelle der Uhrzeit",
+    "coverBurn": "Brennendes Cover beim Songwechsel",
+    "coverBurnHint": "Auf der offenen Insel brennt das neue Cover durch das alte, wie Papier, das Feuer fängt",
+    "coverArt": "Cover füllt die Insel",
+    "coverArtHint": "Wenn Musik läuft, wird das Cover zum Hintergrund der offenen Insel",
+    "rateTitle": "Gefällt dir Volum?",
+    "rateText": "Eine Bewertung im Microsoft Store hilft vielen, Volum zu finden. Und sag uns, wie dir das neue Design gefällt!",
+    "rateStore": "Im Store bewerten",
+    "rateFeedback": "Meine Meinung sagen",
+    "rateLater": "Jetzt nicht",
     "trayIcon": "Symbol im Infobereich",
     "trayDefault": "Original",
     "trayMascot": "Maskottchen",
@@ -3780,7 +3789,16 @@ Volum.addLangs({
     "hideWave": "Masquer l’onde sonore",
     "hideBattery": "Masquer la batterie du portable",
     "hideClockPlaying": "Masquer l’heure pendant la musique",
-    "hideClockHint": "Pendant la musique, l’île fermée n’affiche que la pochette et ce qui est à côté",
+    "hideClockHint": "Pendant la musique, l’île fermée affiche le titre et l’artiste à la place de l’heure",
+    "coverBurn": "Pochette qui brûle au changement de titre",
+    "coverBurnHint": "Sur l’île ouverte, la nouvelle pochette apparaît en brûlant l’ancienne, comme du papier qui prend feu",
+    "coverArt": "Pochette sur toute l’île",
+    "coverArtHint": "Pendant la musique, la pochette devient le fond de l’île ouverte",
+    "rateTitle": "Tu aimes Volum ?",
+    "rateText": "Une note sur le Microsoft Store aide beaucoup de gens à trouver Volum. Et dis-nous ce que tu penses de la nouvelle interface !",
+    "rateStore": "Noter sur le Store",
+    "rateFeedback": "Donner mon avis",
+    "rateLater": "Pas maintenant",
     "trayIcon": "Icône de la barre d’état",
     "trayDefault": "Original",
     "trayMascot": "Mascotte",
@@ -3830,7 +3848,16 @@ Volum.addLangs({
     "hideWave": "Nascondi l’onda sonora",
     "hideBattery": "Nascondi la batteria del portatile",
     "hideClockPlaying": "Nascondi l’ora durante la musica",
-    "hideClockHint": "Con la musica in riproduzione, l’isola chiusa mostra solo la copertina e ciò che sta accanto",
+    "hideClockHint": "Con la musica in riproduzione, l’isola chiusa mostra brano e artista al posto dell’ora",
+    "coverBurn": "Copertina che brucia al cambio brano",
+    "coverBurnHint": "Sull’isola aperta, la nuova copertina compare bruciando la vecchia, come carta che prende fuoco",
+    "coverArt": "Copertina su tutta l’isola",
+    "coverArtHint": "Con la musica in riproduzione, la copertina diventa lo sfondo dell’isola aperta",
+    "rateTitle": "Ti piace Volum?",
+    "rateText": "Una recensione sul Microsoft Store aiuta tante persone a trovare Volum. E dicci cosa pensi della nuova interfaccia!",
+    "rateStore": "Valuta sullo Store",
+    "rateFeedback": "Dai il tuo parere",
+    "rateLater": "Non ora",
     "trayIcon": "Icona nell’area di notifica",
     "trayDefault": "Originale",
     "trayMascot": "Mascotte",
@@ -3880,7 +3907,16 @@ Volum.addLangs({
     "hideWave": "Ses dalgasını gizle",
     "hideBattery": "Dizüstü pilini gizle",
     "hideClockPlaying": "Müzik çalarken saati gizle",
-    "hideClockHint": "Müzik çalarken kapalı ada yalnızca kapağı ve yanındakini gösterir",
+    "hideClockHint": "Müzik çalarken kapalı ada saatin yerinde şarkıyı ve sanatçıyı gösterir",
+    "coverBurn": "Şarkı değişince yanan kapak",
+    "coverBurnHint": "Açık adada yeni kapak, tutuşan bir kâğıt gibi eskisini yakarak belirir",
+    "coverArt": "Kapak tüm adayı kaplasın",
+    "coverArtHint": "Müzik çalarken kapak, açık adanın arka planı olur",
+    "rateTitle": "Volum’u beğendin mi?",
+    "rateText": "Microsoft Store’daki bir değerlendirme, birçok kişinin Volum’u bulmasına yardım eder. Yeni arayüz hakkında ne düşündüğünü de bize anlat!",
+    "rateStore": "Store’da değerlendir",
+    "rateFeedback": "Fikrimi paylaş",
+    "rateLater": "Şimdi değil",
     "trayIcon": "Bildirim alanı simgesi",
     "trayDefault": "Orijinal",
     "trayMascot": "Maskot",
@@ -3930,7 +3966,16 @@ Volum.addLangs({
     "hideWave": "Ukryj falę dźwięku",
     "hideBattery": "Ukryj baterię laptopa",
     "hideClockPlaying": "Ukryj godzinę, gdy gra muzyka",
-    "hideClockHint": "Gdy gra muzyka, zamknięta wyspa pokazuje tylko okładkę i to, co obok",
+    "hideClockHint": "Gdy gra muzyka, zamknięta wyspa pokazuje utwór i wykonawcę zamiast godziny",
+    "coverBurn": "Płonąca okładka przy zmianie utworu",
+    "coverBurnHint": "Na otwartej wyspie nowa okładka wypala starą jak zapalający się papier",
+    "coverArt": "Okładka na całą wyspę",
+    "coverArtHint": "Gdy gra muzyka, okładka staje się tłem otwartej wyspy",
+    "rateTitle": "Podoba ci się Volum?",
+    "rateText": "Ocena w Microsoft Store pomaga wielu osobom znaleźć Volum. I powiedz nam, co sądzisz o nowym wyglądzie!",
+    "rateStore": "Oceń w Store",
+    "rateFeedback": "Podziel się opinią",
+    "rateLater": "Nie teraz",
     "trayIcon": "Ikona w zasobniku",
     "trayDefault": "Oryginalna",
     "trayMascot": "Maskotka",
@@ -3980,7 +4025,16 @@ Volum.addLangs({
     "hideWave": "Sembunyikan gelombang suara",
     "hideBattery": "Sembunyikan baterai laptop",
     "hideClockPlaying": "Sembunyikan jam saat musik diputar",
-    "hideClockHint": "Saat musik diputar, pulau tertutup hanya menampilkan sampul dan yang ada di sebelahnya",
+    "hideClockHint": "Saat musik diputar, pulau tertutup menampilkan lagu dan artis di tempat jam",
+    "coverBurn": "Sampul terbakar saat ganti lagu",
+    "coverBurnHint": "Di pulau terbuka, sampul baru muncul dengan membakar yang lama, seperti kertas yang terbakar",
+    "coverArt": "Sampul memenuhi pulau",
+    "coverArtHint": "Saat musik diputar, sampul menjadi latar pulau yang terbuka",
+    "rateTitle": "Suka Volum?",
+    "rateText": "Ulasan di Microsoft Store membantu banyak orang menemukan Volum. Dan ceritakan pendapatmu tentang tampilan barunya!",
+    "rateStore": "Beri nilai di Store",
+    "rateFeedback": "Beri pendapat",
+    "rateLater": "Nanti saja",
     "trayIcon": "Ikon baki",
     "trayDefault": "Asli",
     "trayMascot": "Maskot",
@@ -4030,7 +4084,16 @@ Volum.addLangs({
     "hideWave": "Ẩn sóng âm",
     "hideBattery": "Ẩn pin laptop",
     "hideClockPlaying": "Ẩn giờ khi đang phát nhạc",
-    "hideClockHint": "Khi phát nhạc, đảo đóng chỉ hiện ảnh bìa và những gì bên cạnh",
+    "hideClockHint": "Khi phát nhạc, đảo đóng hiện tên bài hát và nghệ sĩ thay cho giờ",
+    "coverBurn": "Ảnh bìa cháy khi đổi bài",
+    "coverBurnHint": "Trên đảo mở, ảnh bìa mới hiện ra bằng cách đốt ảnh cũ, như giấy bắt lửa",
+    "coverArt": "Ảnh bìa phủ cả đảo",
+    "coverArtHint": "Khi phát nhạc, ảnh bìa trở thành nền của đảo mở",
+    "rateTitle": "Bạn thích Volum chứ?",
+    "rateText": "Một đánh giá trên Microsoft Store giúp nhiều người tìm thấy Volum. Và hãy cho chúng tôi biết bạn nghĩ gì về giao diện mới!",
+    "rateStore": "Đánh giá trên Store",
+    "rateFeedback": "Gửi ý kiến",
+    "rateLater": "Để sau",
     "trayIcon": "Biểu tượng khay hệ thống",
     "trayDefault": "Gốc",
     "trayMascot": "Linh vật",
@@ -4080,7 +4143,16 @@ Volum.addLangs({
     "hideWave": "Скрыть звуковую волну",
     "hideBattery": "Скрыть батарею ноутбука",
     "hideClockPlaying": "Скрыть время, когда играет музыка",
-    "hideClockHint": "Когда играет музыка, закрытый остров показывает только обложку и то, что рядом",
+    "hideClockHint": "Когда играет музыка, закрытый остров показывает трек и исполнителя вместо времени",
+    "coverBurn": "Горящая обложка при смене трека",
+    "coverBurnHint": "На открытом острове новая обложка прожигает старую, как загорающаяся бумага",
+    "coverArt": "Обложка на весь остров",
+    "coverArtHint": "Когда играет музыка, обложка становится фоном открытого острова",
+    "rateTitle": "Нравится Volum?",
+    "rateText": "Оценка в Microsoft Store помогает многим найти Volum. И расскажите, как вам новый интерфейс!",
+    "rateStore": "Оценить в Store",
+    "rateFeedback": "Поделиться мнением",
+    "rateLater": "Не сейчас",
     "trayIcon": "Значок в трее",
     "trayDefault": "Обычный",
     "trayMascot": "Талисман",
@@ -4130,7 +4202,16 @@ Volum.addLangs({
     "hideWave": "إخفاء موجة الصوت",
     "hideBattery": "إخفاء بطارية الحاسوب المحمول",
     "hideClockPlaying": "إخفاء الوقت أثناء تشغيل الموسيقى",
-    "hideClockHint": "أثناء تشغيل الموسيقى، تعرض الجزيرة المغلقة الغلاف وما بجانبه فقط",
+    "hideClockHint": "أثناء تشغيل الموسيقى، تعرض الجزيرة المغلقة الأغنية والفنان بدلًا من الوقت",
+    "coverBurn": "غلاف يحترق عند تغيير الأغنية",
+    "coverBurnHint": "في الجزيرة المفتوحة، يظهر الغلاف الجديد وهو يحرق القديم مثل ورقة تشتعل",
+    "coverArt": "الغلاف يملأ الجزيرة",
+    "coverArtHint": "أثناء تشغيل الموسيقى، يصبح الغلاف خلفية الجزيرة المفتوحة",
+    "rateTitle": "هل يعجبك Volum؟",
+    "rateText": "تقييمك في Microsoft Store يساعد الكثيرين على اكتشاف Volum. وأخبرنا برأيك في الواجهة الجديدة!",
+    "rateStore": "قيّم في المتجر",
+    "rateFeedback": "شارك رأيي",
+    "rateLater": "ليس الآن",
     "trayIcon": "أيقونة شريط المهام",
     "trayDefault": "الأصلية",
     "trayMascot": "التميمة",
@@ -4180,7 +4261,16 @@ Volum.addLangs({
     "hideWave": "音の波形を隠す",
     "hideBattery": "ノート PC のバッテリーを隠す",
     "hideClockPlaying": "音楽の再生中は時刻を隠す",
-    "hideClockHint": "音楽の再生中、閉じたアイランドにはジャケットと横の項目だけが表示されます",
+    "hideClockHint": "音楽の再生中、閉じたアイランドには時刻の代わりに曲名とアーティストが表示されます",
+    "coverBurn": "曲の切り替えでジャケットが燃える",
+    "coverBurnHint": "開いたアイランドで、新しいジャケットが紙が燃えるように古いものを焼いて現れます",
+    "coverArt": "ジャケットをアイランド全体に",
+    "coverArtHint": "音楽の再生中、ジャケットが開いたアイランドの背景になります",
+    "rateTitle": "Volum を気に入っていますか？",
+    "rateText": "Microsoft Store での評価は、たくさんの人が Volum を見つける助けになります。新しいデザインの感想もぜひ教えてください！",
+    "rateStore": "Store で評価する",
+    "rateFeedback": "感想を送る",
+    "rateLater": "今はしない",
     "trayIcon": "トレイのアイコン",
     "trayDefault": "オリジナル",
     "trayMascot": "マスコット",
@@ -4230,7 +4320,16 @@ Volum.addLangs({
     "hideWave": "소리 파형 숨기기",
     "hideBattery": "노트북 배터리 숨기기",
     "hideClockPlaying": "음악 재생 중 시간 숨기기",
-    "hideClockHint": "음악이 재생되는 동안 닫힌 아일랜드에는 앨범 커버와 옆의 항목만 표시됩니다",
+    "hideClockHint": "음악이 재생되는 동안 닫힌 아일랜드에는 시간 대신 곡 제목과 아티스트가 표시됩니다",
+    "coverBurn": "곡이 바뀔 때 타오르는 커버",
+    "coverBurnHint": "열린 아일랜드에서 새 커버가 종이가 타듯 이전 커버를 태우며 나타납니다",
+    "coverArt": "커버로 아일랜드 채우기",
+    "coverArtHint": "음악이 재생되는 동안 커버가 열린 아일랜드의 배경이 됩니다",
+    "rateTitle": "Volum 마음에 드세요?",
+    "rateText": "Microsoft Store 평가는 많은 사람이 Volum을 찾는 데 도움이 돼요. 새 디자인에 대한 의견도 들려주세요!",
+    "rateStore": "Store에서 평가하기",
+    "rateFeedback": "의견 보내기",
+    "rateLater": "나중에",
     "trayIcon": "트레이 아이콘",
     "trayDefault": "기본",
     "trayMascot": "마스코트",
@@ -4280,7 +4379,16 @@ Volum.addLangs({
     "hideWave": "隐藏声波",
     "hideBattery": "隐藏笔记本电池",
     "hideClockPlaying": "播放音乐时隐藏时间",
-    "hideClockHint": "播放音乐时，收起的灵动岛只显示封面和旁边的内容",
+    "hideClockHint": "播放音乐时，收起的灵动岛在时间的位置显示歌曲和艺人",
+    "coverBurn": "切歌时封面燃烧",
+    "coverBurnHint": "在展开的灵动岛上，新封面会像纸张着火一样烧穿旧封面",
+    "coverArt": "封面铺满灵动岛",
+    "coverArtHint": "播放音乐时，封面会成为展开的灵动岛的背景",
+    "rateTitle": "喜欢 Volum 吗？",
+    "rateText": "在 Microsoft Store 留下评分能帮助更多人发现 Volum。也告诉我们你对新界面的看法吧！",
+    "rateStore": "去 Store 评分",
+    "rateFeedback": "分享我的意见",
+    "rateLater": "以后再说",
     "trayIcon": "托盘图标",
     "trayDefault": "原版",
     "trayMascot": "吉祥物",
@@ -4330,7 +4438,16 @@ Volum.addLangs({
     "hideWave": "隱藏聲波",
     "hideBattery": "隱藏筆電電池",
     "hideClockPlaying": "播放音樂時隱藏時間",
-    "hideClockHint": "播放音樂時，收起的動態島只顯示封面和旁邊的內容",
+    "hideClockHint": "播放音樂時，收起的動態島在時間的位置顯示歌曲和演出者",
+    "coverBurn": "切歌時封面燃燒",
+    "coverBurnHint": "在展開的動態島上，新封面會像紙張著火一樣燒穿舊封面",
+    "coverArt": "封面鋪滿動態島",
+    "coverArtHint": "播放音樂時，封面會成為展開的動態島的背景",
+    "rateTitle": "喜歡 Volum 嗎？",
+    "rateText": "在 Microsoft Store 留下評分能幫助更多人發現 Volum。也告訴我們你對新介面的看法吧！",
+    "rateStore": "去 Store 評分",
+    "rateFeedback": "分享我的意見",
+    "rateLater": "以後再說",
     "trayIcon": "系統匣圖示",
     "trayDefault": "原版",
     "trayMascot": "吉祥物",
@@ -6008,6 +6125,205 @@ Volum.addNews('0.11.0', {
     [
       "混音器與系統匣",
       "拖曳混音器的列來調整順序，不用的列可以隱藏（按右鍵）。選擇系統匣圖示，並從它的選單切換音訊輸出。電池現在也能讀取 Xbox 控制器、SteelSeries Arctis Nova Pro 和更多滑鼠。"
+    ],
+    [
+      "支持 Volum",
+      "Volum 免費、沒有廣告，由一個人開發。如果它在日常中幫到了你，任何支持都能讓它繼續下去。沒有壓力：使用並推薦給別人就已經很有意義。",
+      "支持 Volum"
+    ]
+  ]
+});
+
+// 0.12.0: capa queimando (e capa na ilha toda), correções, apoiar (mesmo texto)
+Volum.addNews('0.12.0', {
+  "de": [
+    [
+      "Songwechsel mit Funken",
+      "Bei offener Insel verbrennt beim Songwechsel das alte Cover wie Papier und gibt das neue frei. Lieber größer? In den Insel-Einstellungen kann das Cover die ganze Insel füllen."
+    ],
+    [
+      "Fehlerbehebungen",
+      "„Nur bei Hinweisen“ öffnet die Insel nicht mehr beim Überfahren mit der Maus, bei ausgeblendeter Uhrzeit erscheinen Song und Künstler, und Text dehnt sich bei Animationen nicht mehr. Danke für eure Meldungen!"
+    ],
+    [
+      "Volum unterstützen",
+      "Volum ist kostenlos, ohne Werbung und wird von einer einzigen Person gemacht. Wenn es dir im Alltag hilft, hilft jede Unterstützung beim Weitermachen. Kein Druck: Nutzen und Weiterempfehlen bedeutet schon viel.",
+      "Volum unterstützen"
+    ]
+  ],
+  "fr": [
+    [
+      "Changement de titre en étincelles",
+      "Île ouverte, en changeant de titre, l’ancienne pochette brûle comme du papier et révèle la nouvelle. Envie de plus ? Dans les réglages de l’île, la pochette peut occuper toute l’île."
+    ],
+    [
+      "Corrections de bugs",
+      "« Seulement avec les alertes » n’ouvre plus l’île au survol, l’heure masquée laisse place au titre et à l’artiste, et le texte ne s’étire plus pendant les animations. Merci pour vos signalements !"
+    ],
+    [
+      "Soutenir Volum",
+      "Volum est gratuit, sans pub et fait par une seule personne. S’il vous aide au quotidien, tout soutien aide à continuer. Sans pression : l’utiliser et en parler compte déjà beaucoup.",
+      "Soutenir Volum"
+    ]
+  ],
+  "it": [
+    [
+      "Cambio brano con una scintilla",
+      "Con l’isola aperta, quando cambi brano la vecchia copertina brucia come carta e rivela la nuova. Vuoi di più? Nelle impostazioni dell’isola la copertina può occupare tutta l’isola."
+    ],
+    [
+      "Correzioni",
+      "«Solo con gli avvisi» non apre più l’isola al passaggio del mouse, con l’ora nascosta compaiono brano e artista, e il testo non si allunga più durante le animazioni. Grazie per le segnalazioni!"
+    ],
+    [
+      "Sostieni Volum",
+      "Volum è gratis, senza pubblicità e fatto da una persona sola. Se ti aiuta ogni giorno, qualsiasi supporto aiuta ad andare avanti. Nessuna pressione: usarlo e consigliarlo vale già tanto.",
+      "Sostieni Volum"
+    ]
+  ],
+  "tr": [
+    [
+      "Kıvılcımlı şarkı geçişi",
+      "Ada açıkken şarkı değiştirdiğinde eski kapak kâğıt gibi yanar ve yenisini ortaya çıkarır. Daha fazlası mı? Ada ayarlarından kapağın tüm adayı kaplamasını seçebilirsin."
+    ],
+    [
+      "Hata düzeltmeleri",
+      "“Yalnızca uyarılarda” artık fare üzerine gelince adayı açmıyor, saat gizliyken yerine şarkı ve sanatçı çıkıyor ve yazılar animasyonlarda artık uzamıyor. Bildirimleriniz için teşekkürler!"
+    ],
+    [
+      "Volum’u destekle",
+      "Volum ücretsiz, reklamsız ve tek bir kişi tarafından yapılıyor. Günlük işlerinde sana yardımcı oluyorsa, her destek devam etmesine yardım eder. Baskı yok: kullanman ve önermen bile çok değerli.",
+      "Volum’u destekle"
+    ]
+  ],
+  "pl": [
+    [
+      "Zmiana utworu z iskrą",
+      "Gdy wyspa jest otwarta, przy zmianie utworu stara okładka spala się jak papier i odsłania nową. Chcesz więcej? W ustawieniach wyspy okładka może wypełnić całą wyspę."
+    ],
+    [
+      "Poprawki błędów",
+      "„Tylko z alertami” nie otwiera już wyspy po najechaniu myszą, przy ukrytej godzinie widać utwór i wykonawcę, a tekst nie rozciąga się już podczas animacji. Dzięki za zgłoszenia!"
+    ],
+    [
+      "Wesprzyj Volum",
+      "Volum jest darmowy, bez reklam i tworzy go jedna osoba. Jeśli pomaga ci na co dzień, każde wsparcie pomaga go rozwijać. Bez presji: samo używanie i polecanie już wiele znaczy.",
+      "Wesprzyj Volum"
+    ]
+  ],
+  "id": [
+    [
+      "Ganti lagu dengan percikan",
+      "Saat pulau terbuka, mengganti lagu membuat sampul lama terbakar seperti kertas dan menampilkan yang baru. Mau lebih? Di pengaturan pulau, sampul bisa memenuhi seluruh pulau."
+    ],
+    [
+      "Perbaikan bug",
+      "“Hanya dengan peringatan” tidak lagi membuka pulau saat kursor lewat, jam yang disembunyikan diganti lagu dan artis, dan teks tidak lagi melar saat animasi. Terima kasih atas laporannya!"
+    ],
+    [
+      "Dukung Volum",
+      "Volum gratis, tanpa iklan, dan dibuat oleh satu orang. Kalau Volum membantumu sehari-hari, dukungan apa pun membantunya terus berjalan. Tanpa paksaan: memakai dan merekomendasikannya saja sudah berarti.",
+      "Dukung Volum"
+    ]
+  ],
+  "vi": [
+    [
+      "Đổi bài thật lung linh",
+      "Khi đảo đang mở, đổi bài sẽ khiến bìa cũ cháy như giấy và lộ ra bìa mới. Muốn hơn nữa? Trong cài đặt đảo, bìa có thể phủ kín cả đảo."
+    ],
+    [
+      "Sửa lỗi",
+      "“Chỉ khi có thông báo” không còn mở đảo khi rê chuột, khi ẩn giờ sẽ hiện tên bài và nghệ sĩ, và chữ không còn bị kéo giãn khi chuyển động. Cảm ơn các bạn đã báo lỗi!"
+    ],
+    [
+      "Ủng hộ Volum",
+      "Volum miễn phí, không quảng cáo và do một người làm. Nếu nó giúp ích cho bạn mỗi ngày, mọi sự ủng hộ đều giúp Volum tiếp tục. Không áp lực: dùng và giới thiệu cho người khác cũng đã rất quý.",
+      "Ủng hộ Volum"
+    ]
+  ],
+  "ru": [
+    [
+      "Смена трека с искрой",
+      "Когда остров открыт, при смене трека старая обложка сгорает, как бумага, и открывает новую. Хотите больше? В настройках острова обложка может занять весь остров."
+    ],
+    [
+      "Исправления",
+      "«Только с уведомлениями» больше не открывает остров при наведении мыши, при скрытом времени вместо него видны трек и исполнитель, а текст больше не растягивается во время анимаций. Спасибо за сообщения!"
+    ],
+    [
+      "Поддержать Volum",
+      "Volum бесплатный, без рекламы, и его делает один человек. Если он помогает вам каждый день, любая поддержка помогает продолжать. Без давления: пользоваться и советовать друзьям — уже очень ценно.",
+      "Поддержать Volum"
+    ]
+  ],
+  "ar": [
+    [
+      "تبديل الأغنية بلمسة شرارة",
+      "عندما تكون الجزيرة مفتوحة، يحترق الغلاف القديم كالورق عند تبديل الأغنية ليظهر الجديد. تريد المزيد؟ من إعدادات الجزيرة يمكن للغلاف أن يملأ الجزيرة كلها."
+    ],
+    [
+      "إصلاح الأخطاء",
+      "خيار «مع التنبيهات فقط» لم يعد يفتح الجزيرة عند مرور الماوس، وعند إخفاء الساعة يظهر اسم الأغنية والفنان مكانها، ولم يعد النص يتمدد أثناء الحركة. شكرًا على بلاغاتكم!"
+    ],
+    [
+      "ادعم Volum",
+      "‏Volum مجاني وبلا إعلانات ويصنعه شخص واحد. إن كان يساعدك في يومك، فأي دعم يساعده على الاستمرار. بلا ضغط: استخدامه والتوصية به يعنيان الكثير.",
+      "ادعم Volum"
+    ]
+  ],
+  "ja": [
+    [
+      "火花で曲が切り替わる",
+      "アイランドを開いた状態で曲を変えると、前のジャケットが紙のように燃えて新しいジャケットが現れます。さらに、アイランドの設定でジャケットをアイランド全体に広げることもできます。"
+    ],
+    [
+      "不具合の修正",
+      "「通知のときだけ」でマウスを乗せてもアイランドが開かなくなり、時刻を隠すと代わりに曲名とアーティストが表示され、アニメーション中に文字が伸びなくなりました。報告ありがとうございます！"
+    ],
+    [
+      "Volum を応援",
+      "Volum は無料・広告なしで、ひとりで作っています。毎日の役に立っているなら、どんな応援も続ける力になります。無理なく：使って、誰かにすすめてくれるだけでも大きな支えです。",
+      "Volum を応援"
+    ]
+  ],
+  "ko": [
+    [
+      "불꽃처럼 바뀌는 곡",
+      "아일랜드가 열린 상태에서 곡을 바꾸면 이전 앨범 커버가 종이처럼 타면서 새 커버가 나타나요. 더 원한다면 아일랜드 설정에서 커버가 아일랜드 전체를 채우게 할 수 있어요."
+    ],
+    [
+      "버그 수정",
+      "'알림이 있을 때만'에서 마우스를 올려도 아일랜드가 더 이상 열리지 않고, 시간을 숨기면 그 자리에 곡과 아티스트가 나오며, 애니메이션 중에 글자가 늘어나지 않아요. 제보해 주셔서 감사해요!"
+    ],
+    [
+      "Volum 후원하기",
+      "Volum은 무료이고 광고가 없으며 한 사람이 만들어요. 매일 도움이 된다면 어떤 후원이든 계속 만드는 힘이 됩니다. 부담 없이: 사용하고 추천해 주는 것만으로도 큰 힘이에요.",
+      "Volum 후원하기"
+    ]
+  ],
+  "zh-CN": [
+    [
+      "换歌带点火花",
+      "灵动岛展开时切换歌曲，旧封面会像纸一样燃烧，露出新封面。还想更多？在岛的设置里可以让封面铺满整个岛。"
+    ],
+    [
+      "问题修复",
+      "“仅在有提醒时”时鼠标经过不再打开岛；隐藏时间后会显示歌曲和歌手；动画中文字不再被拉伸。感谢大家的反馈！"
+    ],
+    [
+      "支持 Volum",
+      "Volum 免费、无广告，由一个人开发。如果它在日常中帮到了你，任何支持都能让它继续下去。没有压力：使用并推荐给别人就已经很有意义。",
+      "支持 Volum"
+    ]
+  ],
+  "zh-TW": [
+    [
+      "換歌帶點火花",
+      "島展開時切換歌曲，舊封面會像紙一樣燃燒，露出新封面。還想要更多？在島的設定裡可以讓封面鋪滿整個島。"
+    ],
+    [
+      "問題修正",
+      "「僅在有提醒時」時滑鼠經過不再打開島；隱藏時間後會顯示歌曲和歌手；動畫中文字不再被拉長。感謝大家的回報！"
     ],
     [
       "支持 Volum",

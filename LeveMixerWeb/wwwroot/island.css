@@ -163,6 +163,9 @@ button:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; 
   color: var(--subtext);
 }
 .cover img { width: 100%; height: 100%; object-fit: cover; }
+/* Capa queimando (0.12.0): o canvas com a capa antiga fica por cima da nova só durante a troca */
+.cover { position: relative; }
+.cover-burn { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .cover img:not([hidden]) + svg { display: none; }
 .cover svg { width: 22px; height: 22px; }
 .meta { display: grid; flex: 1; min-width: 0; }
@@ -461,7 +464,7 @@ button:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; 
 .full { transform: translateX(-50%) translateY(-10px) scale(.9); }
 .mini { transform: translateX(-50%) scale(.92); }
 .island.closed .mini, .island.idle .mini { transform: translateX(-50%); transition: opacity .3s ease .18s, filter .3s ease .18s, transform var(--anim) var(--bounce) .1s, height var(--anim) var(--soft-spring); }
-.noticebar { animation: notice-in .5s var(--bounce) .12s both; }
+.noticebar { animation: notice-in .5s var(--soft-spring) .12s both; }   /* mola suave: o texto não passa do tamanho */
 @keyframes notice-in { from { opacity: 0; transform: translateX(-50%) scale(.9); filter: blur(4px); } }
 
 /* Apertar e segurar (abre o mixer): a ilha "afunda" um pouquinho enquanto segura */
@@ -1033,18 +1036,23 @@ html.at-bottom .island.pomo-on.open .pomo-bubble { transform: translate(-40px, -
 @keyframes page-prev { from { opacity: 0; filter: blur(4px); } }
 .page.enter-next, .page.enter-prev { transform: none; animation: page-next .32s ease both; }
 
-/* Música nova: a capa e o nome caem e assentam como gota */
+/* Música nova: a capa e o nome caem e assentam como gota. O texto nunca passa da largura final (relato de 06/12:
+   o "esticar" de 103% deformava as letras); quem balança é a forma da ilha */
 @keyframes track-swap {
-  0%   { opacity: 0; transform: translateY(8px) scale(.94, 1.08); filter: blur(4px); }
-  55%  { opacity: 1; transform: translateY(-2px) scale(1.03, .97); filter: blur(0); }
+  0%   { opacity: 0; transform: translateY(8px) scale(.96); filter: blur(4px); }
+  55%  { opacity: 1; transform: translateY(-1px); filter: blur(0); }
   100% { transform: none; }
 }
 .track.swap { animation: track-swap .55s cubic-bezier(.2, .8, .3, 1) both; }
+/* Com a capa queimando, quem cai e assenta é só o nome; a capa troca pelo fogo */
+html.cover-burn-on .track.swap { animation: none; }
+html.cover-burn-on .track.swap .meta { animation: track-swap .55s cubic-bezier(.2, .8, .3, 1) both; }
 
-/* Avisos: o conteúdo entra esticado e assenta junto com a forma da ilha */
+/* Avisos: o conteúdo cresce de dentro e assenta junto com a forma da ilha, sem passar da largura final
+   (antes ia a 103% e, com a mola, o texto esticava e voltava; relato de 06/12) */
 @keyframes notice-in {
-  0%   { opacity: 0; transform: translateX(-50%) scale(.86, .7); filter: blur(5px); }
-  60%  { opacity: 1; transform: translateX(-50%) scale(1.03, .97); filter: blur(0); }
+  0%   { opacity: 0; transform: translateX(-50%) scale(.92, .86); filter: blur(5px); }
+  60%  { opacity: 1; filter: blur(0); }
   100% { transform: translateX(-50%); }
 }
 
@@ -1237,6 +1245,16 @@ html.look-noclock .island.music-playing .mini .clock { display: none; }
 /* sem a hora, cada lado continua na sua coluna (senão a direita cairia na coluna do meio) */
 html.look-noclock .mini-left { grid-column: 1; }
 html.look-noclock .mini-right { grid-column: 3; }
+/* …e a música com o artista ocupam o meio (o que sobrar entre os lados), terminando em "…" se não couber */
+.mini-song { display: none; }
+html.look-noclock .island.music-playing:not(.peek):not(.idle) .mini { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 10px; }
+html.look-noclock .island.music-playing:not(.peek):not(.idle) .mini-song:not([hidden]) {
+  display: block; grid-column: 2; grid-row: 1; justify-self: center; min-width: 0; max-width: 100%;
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; line-height: 1.2;
+}
+.mini-song b { font-weight: 600; }
+.mini-song span { margin-left: 6px; color: var(--subtext); font-weight: 500; }
+.mini-song span:empty { display: none; }
 
 /* Tecla de mídia com a música conhecida: capa | música e artista | tocar/pausar (mesma faixa de 270 × 50 do indicador) */
 .noticebar.media-osd { gap: 10px; padding: 0 14px 0 12px; }
@@ -1409,3 +1427,21 @@ html.look-noclock .island.peek.music-playing .mini .clock { display: block; }
 /* Modo leve / reduzir movimento: só o rosto de cada humor, parado */
 :root.lite .wmascot *, :root.lite .water-text b.wm-title { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) { .wmascot *, .water-text b.wm-title { animation: none !important; transition: none !important; } }
+
+/* ---------- Capa ocupando a ilha (0.12.0, opção) ----------
+   Camada dentro da .shape, por cima do fundo e embaixo dos enfeites; o JS a deixa do tamanho do desenho (com as orelhas)
+   e a recorta com o mesmo caminho da forma. Só aparece com .art-on (página Música, ilha aberta, música com capa). */
+.island-art { position: absolute; top: 0; left: 0; display: none; overflow: hidden; opacity: 0; pointer-events: none;
+  transition: opacity .35s ease; }
+html.cover-art .island-art { display: block; }
+.island.art-on .island-art { opacity: 1; }
+.island-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.island-art img[hidden] { display: none; }
+/* Esfumado para ler o texto: mais leve em cima, mais forte onde ficam o tempo e os botões */
+.island-art::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(0, 0, 0, .28) 0%, rgba(0, 0, 0, .42) 45%, rgba(0, 0, 0, .7) 100%); }
+.island-art .cover-burn { z-index: 0; }
+/* Por cima da capa o texto é sempre claro (também no tema claro), e a capinha some: a capa já é o fundo */
+.island.art-on .full { --text: #fff; --subtext: rgba(255, 255, 255, .74); color: #fff; }
+.island.art-on .full .cover { display: none; }
+.island.art-on .full .meta b, .island.art-on .full .meta span { text-shadow: 0 1px 8px rgba(0, 0, 0, .35); }

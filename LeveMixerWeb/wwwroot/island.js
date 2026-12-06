@@ -500,6 +500,80 @@
   seekBar.addEventListener('pointerup', (e) => endSeek(e, true));
   seekBar.addEventListener('pointercancel', (e) => endSeek(e, false));
 
+  /* ---------- Capa queimando (0.12.0) ----------
+     Na troca de música, a capa antiga vira "papel" num canvas por cima da nova e um buraco de borda irregular cresce a
+     partir do lado do botão (próxima = direita, anterior = esquerda), com a beirada chamuscada e uma linha de brasa.
+     Só existe durante a troca (~0,6 s), num canvas do tamanho da capa (53 px): nada fica rodando depois. */
+  let coverBurn = true, burnDir = 1, burnStop = null;
+  /* Capa ocupando a ilha (0.12.0, opção): na página Música da ilha aberta, a capa vira o fundo da ilha inteira (recortada
+     pela forma no drawShape), com um esfumado escuro para o texto. Fechada, nas outras páginas ou sem capa: fundo normal. */
+  let coverArt = false;
+  const islandArt = $('islandArt'), artImg = $('artImg');
+  function updateArt() {
+    const cur = document.querySelector('.page:not(.off):not([hidden])');
+    const on = coverArt && mode === 'open' && !!media && !!media.cover && !!cur && cur.dataset.page === 'media';
+    island.classList.toggle('art-on', on);
+  }
+  const BURN_MS = 1400;   // devagar o bastante para ver o papel queimando (06/12: 620 ms era rápido demais)
+  function burnCover(img, src) {
+    if (burnStop) burnStop();
+    const box = img.parentElement, w = box.clientWidth, h = box.clientHeight;
+    if (!w || !h) { img.src = src; return; }
+    const dpr = window.devicePixelRatio || 1;
+    // Foto da capa antiga (recorte igual ao object-fit: cover), antes de trocar o src
+    const snap = document.createElement('canvas');
+    snap.width = Math.round(w * dpr); snap.height = Math.round(h * dpr);
+    const sg = snap.getContext('2d');
+    const iw = img.naturalWidth, ih = img.naturalHeight, k = Math.max(w / iw, h / ih);
+    try { sg.drawImage(img, (iw - w / k) / 2, (ih - h / k) / 2, w / k, h / k, 0, 0, snap.width, snap.height); }
+    catch { img.src = src; return; }
+    const cv = document.createElement('canvas');
+    cv.className = 'cover-burn';
+    cv.width = snap.width; cv.height = snap.height;
+    const g = cv.getContext('2d');
+    g.drawImage(snap, 0, 0);
+    box.appendChild(cv);
+    // Começa de um ponto no lado do botão, um pouco acima ou abaixo do meio; a borda é uma soma de ondas com fases sorteadas
+    const ox = (burnDir > 0 ? w : 0) * dpr, oy = h * (0.5 + (Math.random() - 0.5) * 0.5) * dpr;
+    const waves = [3, 5, 8, 13, 21].map((f, i) => ({ f, a: [0.5, 0.34, 0.22, 0.12, 0.06][i], p: Math.random() * 6.283, s: (Math.random() - 0.5) * 6 }));
+    const maxR = Math.hypot(w, h) * 1.2 * dpr;
+    const blob = (r, t) => {
+      g.beginPath();
+      for (let i = 0; i <= 72; i++) {
+        const th = (i / 72) * 6.283;
+        let n = 0;
+        for (const v of waves) n += v.a * Math.sin(v.f * th + v.p + v.s * t);
+        const rr = Math.max(0, r * (1 + 0.16 * n));
+        const x = ox + Math.cos(th) * rr, y = oy + Math.sin(th) * rr;
+        i ? g.lineTo(x, y) : g.moveTo(x, y);
+      }
+      g.closePath();
+    };
+    let raf = 0, t0 = 0, done = false, guard = 0;
+    const finish = () => { if (done) return; done = true; cancelAnimationFrame(raf); clearTimeout(guard); cv.remove(); burnStop = null; };
+    guard = setTimeout(finish, BURN_MS * 4);   // trava: se os quadros pararem (janela escondida), a capa velha não fica presa
+    burnStop = finish;
+    const frame = (now) => {
+      if (!t0) t0 = now;
+      const t = Math.min(1, (now - t0) / BURN_MS);
+      const e = (1 - Math.cos(Math.PI * t)) / 2;   // começa e termina suave, sem disparar no meio
+      const r = e * maxR;
+      g.globalCompositeOperation = 'source-over';
+      g.clearRect(0, 0, cv.width, cv.height);
+      g.drawImage(snap, 0, 0);
+      g.globalCompositeOperation = 'source-atop';           // só pinta em cima do papel que sobrou
+      g.fillStyle = 'rgba(40, 18, 6, .55)'; blob(r + 4.5 * dpr, t); g.fill();     // beirada chamuscada
+      g.fillStyle = 'rgba(255, 138, 48, .95)'; blob(r + 1.4 * dpr, t); g.fill();  // linha de brasa
+      g.globalCompositeOperation = 'destination-out';
+      blob(r, t); g.fill();                                  // o buraco: aparece a capa nova embaixo
+      if (t < 1) raf = requestAnimationFrame(frame); else finish();
+    };
+    img.src = src;
+    // Espera a capa nova estar pronta para não queimar em cima de um buraco vazio
+    (img.decode ? img.decode() : Promise.resolve()).then(() => { if (!done) raf = requestAnimationFrame(frame); }, finish);
+    burnDir = 1;   // o próximo (troca automática, tecla de mídia) vem da direita
+  }
+
   // O tempo só anda com a ilha aberta e a música tocando
   let progressTimer = 0;
   function syncProgressTimer() {
@@ -510,10 +584,19 @@
   function showMedia() {
     const has = !!media;
     showWave();
-    for (const img of [$('cover'), $('miniCover')]) {
+    const artShown = island.classList.contains('art-on');
+    for (const img of [$('cover'), $('miniCover'), artImg]) {
+      const was = !img.hidden && img.complete && img.naturalWidth > 0;
       img.hidden = !(has && media.cover);
-      if (has && media.cover && img.src !== media.cover) img.src = media.cover;
+      if (has && media.cover && img.src !== media.cover) {
+        // Ilha aberta à vista: a capa nova queima a antiga (opção "Capa queimando", ligada por padrão). Com a capa
+        // ocupando a ilha, quem queima é o fundo; a capinha pequena fica escondida e só troca.
+        const burnThis = img === artImg ? artShown : img.id === 'cover' && !artShown;
+        if (burnThis && was && coverBurn && mode === 'open' && !document.documentElement.classList.contains('lite')) burnCover(img, media.cover);
+        else img.src = media.cover;
+      }
     }
+    updateArt();
     if (has && media.cover) tintFromCover(media.cover);
     else { tintFor = ''; island.style.removeProperty('--tint'); island.classList.remove('tinted'); }
     $('title').textContent = has ? media.title : t('islandNothing');
@@ -524,6 +607,10 @@
       island.classList.toggle('music-playing', playingNow);
       if (document.documentElement.classList.contains('look-noclock')) requestAnimationFrame(fitMiniDevices);
     }
+    // Ilha fechada sem a hora: música e artista no lugar dela (pelo textContent, nunca como HTML)
+    $('miniSongTitle').textContent = has ? media.title || '' : '';
+    $('miniSongArtist').textContent = has ? media.artist || media.app || '' : '';
+    $('miniSong').hidden = !(has && (media.title || media.artist));
     $('play').disabled = !has;
     $('prev').disabled = !has || !media.canPrev;
     $('next').disabled = !has || !media.canNext;
@@ -536,8 +623,8 @@
   $('play').addEventListener('click', () => post({ type: 'playPause' }));
   // Capa da música: traz para a frente o app que está tocando (Spotify, navegador...)
   document.querySelector('.cover').addEventListener('click', () => { if (media) post({ type: 'showSource' }); });
-  $('next').addEventListener('click', () => post({ type: 'next' }));
-  $('prev').addEventListener('click', () => post({ type: 'prev' }));
+  $('next').addEventListener('click', () => { burnDir = 1; post({ type: 'next' }); });
+  $('prev').addEventListener('click', () => { burnDir = -1; post({ type: 'prev' }); });
   // Alto-falante do player: abre o seletor de volume no lugar dos controles (abrir o mixer continua no "apertar e segurar")
   $('muteBtn').addEventListener('click', () => openVol());
   function showMute(muted) {
@@ -918,6 +1005,12 @@
     h.classList.toggle('look-nobatt', !!l.hideBattery);
     h.classList.toggle('look-noclock', !!l.hideClockPlaying);
     navIcons = l.navIcons !== false;   // 0.11.0 (S2): ícones no lugar das bolinhas (padrão ligado)
+    coverBurn = l.coverBurn !== false; // 0.12.0: capa queimando na troca (padrão ligado)
+    h.classList.toggle('cover-burn-on', coverBurn);
+    coverArt = !!l.coverArt;            // 0.12.0: capa ocupando a ilha aberta (padrão desligado)
+    h.classList.toggle('cover-art', coverArt);
+    if (coverArt && cur) drawShape();
+    updateArt();
     requestAnimationFrame(fitMiniDevices);
   }
   let navIcons = true;
@@ -1072,6 +1165,7 @@
       p.hidden = !list.includes(p);          // desligada nas configurações: fora da conta
       p.classList.toggle('off', p !== list[page]);
     });
+    updateArt();
     const many = list.length > 1;
     $('pagePrev').hidden = !many;
     $('pageNext').hidden = !many;
@@ -1297,7 +1391,7 @@
   function swipe(dir) {   // dir 1 = próxima, -1 = anterior
     const cur = pages()[page];
     if (cur && cur.dataset.page === 'media' && media && media.title) {
-      if (dir > 0 ? media.canNext !== false : media.canPrev !== false) post({ type: dir > 0 ? 'next' : 'prev' });
+      if (dir > 0 ? media.canNext !== false : media.canPrev !== false) { burnDir = dir > 0 ? 1 : -1; post({ type: dir > 0 ? 'next' : 'prev' }); }
     } else turn(dir);
   }
 
@@ -1370,6 +1464,7 @@
 
   /* ---------------- Avisos do Volum ---------------- */
   const NOTICE_ICONS = {
+    heart: '<svg viewBox="0 0 24 24"><path d="M12 20.2s-7.6-4.6-7.6-10.1A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 7.6 2.7c0 5.5-7.6 10.1-7.6 10.1z" fill="#ff5470"/></svg>',   // 0.12.0: aviso de apoio
     drop: '<svg viewBox="0 0 24 24"><path d="M12 2.8c3.6 4.4 6.2 7.8 6.2 11a6.2 6.2 0 0 1-12.4 0c0-3.2 2.6-6.6 6.2-11z" fill="#38bdf8"/></svg>',
     keyboard: '<svg viewBox="0 0 16 16"><g fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round"><rect x="1.75" y="4" width="12.5" height="8" rx="1.5"/><path d="M4.5 6.75h.01M7 6.75h.01M9.5 6.75h.01M12 6.75h.01M5.5 9.5h5"/></g></svg>',
     // Indicadores (Caps Lock, Num Lock, volume, microfone)
@@ -1504,6 +1599,7 @@
     if (m !== 'open' && todo.classList.contains('adding')) todoAdding(false);   // fechou a ilha: larga o campo
     setTimeout(todoArm, 0);
     mode = m;
+    updateArt();
     if (m === 'open') setTimeout(wmCheckPending, 0);
     island.classList.remove('tucked', 'closed', 'idle', 'alerting', 'open');
     island.classList.add(m === 'notice' ? 'alerting' : m);   // "notice" vira "alerting": a classe .notice já tem outro uso
@@ -1723,6 +1819,7 @@
           ` C${f(L + c)},${f(h)} ${f(L)},${f(h - c)} ${f(L)},${f(h - p)}` + edge(L, h - p, L, e, -bx, 0) + ` Q${f(L)},0 0,0 Z`;
     }
     shapePath.setAttribute('d', d);
+    if (coverArt) { islandArt.style.left = (-e) + 'px'; islandArt.style.width = (w + 2 * e) + 'px'; islandArt.style.height = h + 'px'; islandArt.style.clipPath = `path('${d}')`; }
     drawBlob();   // o pescoço da gota acompanha a borda da ilha
   }
 

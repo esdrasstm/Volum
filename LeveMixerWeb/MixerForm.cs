@@ -35,6 +35,7 @@ sealed class MixerForm : Form
             "feedback" => $"{SiteUrl}?v={Uri.EscapeDataString(Updater.Version)}&w={Environment.OSVersion.Version.Build}#sugestoes",
             "github" => "https://github.com/esdrasstm/Volum",
             "store" => "ms-windows-store://pdp/?productid=9PKPDGQ211L4",   // abre o app da Microsoft Store na página do Volum
+            "review" => "ms-windows-store://review/?ProductId=9PKPDGQ211L4", // direto nas avaliações (pop-up "Curtindo o Volum?")
             "kofi" => "https://ko-fi.com/volum",                            // apoiar o Volum (quem está fora do Brasil)
             // pesquisa sobre os temas (novidades e Configurações → Temas): leva a versão, o tema em uso e o idioma
             "survey" => $"{SiteUrl}temas.html?v={Uri.EscapeDataString(Updater.Version)}&skin={Uri.EscapeDataString(AppSettings.Current.Skin)}&lang={Uri.EscapeDataString(Strings.Resolve(AppSettings.Current.Language))}",
@@ -299,6 +300,7 @@ sealed class MixerForm : Form
         _shown = true;
         _closing = false;
         _contentShown = false;
+        RatePrompt.CountOpen();   // 0.12.0: o pop-up de avaliação sai a partir da 3ª abertura
         _slideOffsetPx = 0;
         _presentedAt = DateTime.UtcNow;
         Reposition();
@@ -556,6 +558,7 @@ sealed class MixerForm : Form
             // para dar para testar o pop-up sem ficar apagando o que já foi visto
             newsSeen = Updater.IsRelease ? _settings.LastSeenVersion : s_testNewsSeen,
             store = Updater.IsStore,                   // pela Store: sem a novidade "está na Store"      // ainda não foi vista
+            ratePrompt = RatePrompt.ShouldShow,        // 0.12.0: "Curtindo o Volum?" (o JS não mostra junto com as novidades)
             water = WaterDto(),
             // 0.11.0: ordem e linhas ocultas (o JS ordena e esconde; o C# continua mandando todas no "state")
             mixerOrder = _settings.MixerOrder.ToArray(),
@@ -700,6 +703,11 @@ sealed class MixerForm : Form
 
                 case "openSettings":   // engrenagem: abre a janela de configurações (o mixer fecha ao perder o foco)
                     SettingsForm.ShowWindow();
+                    break;
+
+                case "rate":   // pop-up "Curtindo o Volum?": store / feedback / later / close
+                    RatePrompt.Act(root.TryGetProperty("act", out var ract) ? ract.GetString() : null);
+                    if (ract.ValueKind == JsonValueKind.String && ract.GetString() is "store" or "feedback") _ = CloseAnimatedAsync();
                     break;
 
                 case "openSupport":   // coração: abre as configurações direto em "Apoiar o Volum"

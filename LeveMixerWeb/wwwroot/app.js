@@ -351,6 +351,8 @@
     fromStore = !!s.store;   // instalado pela Microsoft Store: sem o aviso "está na Store"
     setNewsOpen(!!s.version && V.compareVersions(s.version, V.NEWS.version) >= 0 &&
       (!s.newsSeen || V.compareVersions(s.newsSeen, V.NEWS.version) < 0));
+    // 0.12.0: "Curtindo o Volum?" (o C# decide quando); nunca junto com as novidades. Entra depois da abertura do mixer.
+    if (s.ratePrompt && !newsOpen && V.showRatePrompt) setTimeout(showRate, 650);
     forceResize = true;                             // o C# espera um "resize" para mostrar a janela
   }
 
@@ -491,6 +493,13 @@
     newsEl.hidden = !on;
     if (on) { if (!was) newsIdx = 0; renderNews(); if (!was) confetti(); }
     card.classList.toggle('has-news', on);
+  }
+
+  function showRate() {
+    if (newsOpen || !card.classList.contains('enter') && card.classList.contains('leave')) return;
+    const el = V.showRatePrompt(card, t, post, () => { if (!newsOpen) card.classList.remove('has-news'); forceResize = true; reportHeight(); });
+    card.classList.add('has-news');                 // o cartão cresce o bastante para o pop-up caber
+    card.style.setProperty('--news-h', (el.firstElementChild.offsetHeight + 28) + 'px');
   }
 
   function dismissNews() {

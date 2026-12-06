@@ -79,7 +79,11 @@ window.Volum = (() => {
       osdkCaps: 'Caps Lock', osdkNum: 'Num Lock', osdkVolume: 'Volume', osdkBright: 'Brilho', osdkMedia: 'Teclas de mídia', osdkCharger: 'Carregador', osdkAudioOut: 'Saída de áudio',
       osdkPrivacy: 'Câmera e microfone', osdkDevices: 'Aparelhos sem fio', scrollSound: 'Som ao mudar o volume pela ilha',
       scrollSoundHint: 'Um tique a cada passo da rodinha do mouse em cima da ilha', lookLabel: 'Visual da ilha', hideWave: 'Esconder a onda do som',
-      hideBattery: 'Esconder a bateria do notebook', hideClockPlaying: 'Esconder a hora quando toca música', hideClockHint: 'Com música tocando, a ilha fechada mostra só a capa e o que está do lado',
+      hideBattery: 'Esconder a bateria do notebook', hideClockPlaying: 'Esconder a hora quando toca música', hideClockHint: 'Com música tocando, a ilha fechada mostra a música e o artista no lugar da hora',
+      rateTitle: 'Curtindo o Volum?', rateText: 'Uma avaliação na Microsoft Store ajuda muita gente a encontrar o Volum. E conta pra gente o que achou da interface nova!',
+      rateStore: 'Avaliar na Store', rateFeedback: 'Dar minha opinião', rateLater: 'Agora não',
+      coverArt: 'Capa ocupando a ilha', coverArtHint: 'Com música tocando, a capa vira o fundo da ilha aberta',
+      coverBurn: 'Capa queimando na troca de música', coverBurnHint: 'Na ilha aberta, a capa nova aparece queimando a antiga, como papel pegando fogo',
       navIcons: 'Páginas com ícones', navIconsHint: 'Na ilha aberta, ícones no lugar das bolinhas para ver e escolher a página', hideFor10: 'Esconder por 10 s',
       trayIcon: 'Ícone da bandeja', trayDefault: 'Original', trayMascot: 'Mascote', traySpeaker: 'Alto-falante', pageMixer: 'Mixer', mixerReorder: 'Ordem das linhas',
       mixerReorderHint: 'No mixer, arraste o ícone de uma linha para cima ou para baixo. Para esconder uma linha, clique nela com o botão direito', mixerReset: 'Restaurar ordem',
@@ -157,7 +161,11 @@ window.Volum = (() => {
       osdGroup: 'Alerts on the island', osdkCaps: 'Caps Lock', osdkNum: 'Num Lock', osdkVolume: 'Volume', osdkBright: 'Brightness', osdkMedia: 'Media keys', osdkCharger: 'Charger',
       osdkAudioOut: 'Audio output', osdkPrivacy: 'Camera and microphone', osdkDevices: 'Wireless devices', scrollSound: 'Sound when changing volume on the island',
       scrollSoundHint: 'A tick for each step of the mouse wheel over the island', lookLabel: 'Island look', hideWave: 'Hide the sound wave', hideBattery: 'Hide the laptop battery',
-      hideClockPlaying: 'Hide the time while music plays', hideClockHint: 'While music plays, the closed island shows only the cover and what is beside it',
+      hideClockPlaying: 'Hide the time while music plays', hideClockHint: 'While music plays, the closed island shows the song and artist where the time was',
+      rateTitle: 'Enjoying Volum?', rateText: 'A rating on the Microsoft Store helps lots of people find Volum. And tell us what you think of the new look!',
+      rateStore: 'Rate on the Store', rateFeedback: 'Share my feedback', rateLater: 'Not now',
+      coverArt: 'Cover fills the island', coverArtHint: 'While music plays, the cover becomes the background of the open island',
+      coverBurn: 'Burning cover on song change', coverBurnHint: 'On the open island, the new cover burns through the old one, like paper catching fire',
       navIcons: 'Pages with icons', navIconsHint: 'On the open island, icons instead of dots to see and pick the page', hideFor10: 'Hide for 10 s', trayIcon: 'Tray icon',
       trayDefault: 'Original', trayMascot: 'Mascot', traySpeaker: 'Speaker', pageMixer: 'Mixer', mixerReorder: 'Row order',
       mixerReorderHint: 'In the mixer, drag a row’s icon up or down. To hide a row, right-click it', mixerReset: 'Reset order', mixerHidden: 'Hidden rows', mixerNoneHidden: 'No hidden rows',
@@ -235,7 +243,11 @@ window.Volum = (() => {
       osdkMedia: 'Teclas multimedia', osdkCharger: 'Cargador', osdkAudioOut: 'Salida de audio', osdkPrivacy: 'Cámara y micrófono', osdkDevices: 'Dispositivos inalámbricos',
       scrollSound: 'Sonido al cambiar el volumen en la isla', scrollSoundHint: 'Un tic por cada paso de la rueda del ratón sobre la isla', lookLabel: 'Aspecto de la isla',
       hideWave: 'Ocultar la onda de sonido', hideBattery: 'Ocultar la batería del portátil', hideClockPlaying: 'Ocultar la hora cuando suena música',
-      hideClockHint: 'Con música sonando, la isla cerrada muestra solo la portada y lo que está al lado',
+      hideClockHint: 'Con música sonando, la isla cerrada muestra la canción y el artista en lugar de la hora',
+      rateTitle: '¿Te gusta Volum?', rateText: 'Una reseña en Microsoft Store ayuda a mucha gente a encontrar Volum. ¡Y cuéntanos qué te parece la nueva interfaz!',
+      rateStore: 'Calificar en la Store', rateFeedback: 'Dar mi opinión', rateLater: 'Ahora no',
+      coverArt: 'Portada ocupando la isla', coverArtHint: 'Con música sonando, la portada se vuelve el fondo de la isla abierta',
+      coverBurn: 'Portada que se quema al cambiar de canción', coverBurnHint: 'En la isla abierta, la portada nueva aparece quemando la anterior, como papel en llamas',
       navIcons: 'Páginas con iconos', navIconsHint: 'En la isla abierta, iconos en lugar de puntos para ver y elegir la página', hideFor10: 'Ocultar 10 s', trayIcon: 'Icono de la bandeja', trayDefault: 'Original', trayMascot: 'Mascota',
       traySpeaker: 'Altavoz', pageMixer: 'Mezclador', mixerReorder: 'Orden de las filas',
       mixerReorderHint: 'En el mezclador, arrastra el icono de una fila hacia arriba o abajo. Para ocultar una fila, haz clic derecho en ella', mixerReset: 'Restaurar orden',
@@ -551,30 +563,17 @@ window.Volum = (() => {
      Aparecem no popup do mixer (uma vez, depois de atualizar) e na página "Sobre" das configurações.
      Para a próxima versão: troque "version" e os itens (nos 3 idiomas). O ícone é uma chave de NEWS_ICONS. */
   const NEWS = {
-    version: '0.11.0',
-    // 0.10.1 (bateria sem fio beta, correções, apoio) e anteriores: ver o histórico do git
+    version: '0.12.0',
+    // 0.11.0 (cara nova, ilha do seu jeito, avisos, mascote na água, mixer e bandeja) e anteriores: ver o histórico do git
     items: [
-      { icon: 'gear', art: 'settings',
-        pt: ['Cara nova', 'As configurações foram redesenhadas: busca (Ctrl K), menu com subitens e a prévia da ilha mudando ao vivo enquanto você mexe. O mixer ganhou o mesmo visual.'],
-        en: ['A new look', 'Settings were redesigned: search (Ctrl K), a menu with sub-items and a live preview of the island as you change things. The mixer got the same look.'],
-        es: ['Cara nueva', 'La configuración fue rediseñada: búsqueda (Ctrl K), menú con subapartados y una vista previa de la isla que cambia en vivo mientras ajustas. El mezclador tiene el mismo estilo.'] },
-      { icon: 'island', art: 'island',
-        pt: ['A ilha do seu jeito', 'Escolha quando ela aparece (sempre, quando parada ou só com avisos), se abre passando o mouse ou com um clique, e um atalho só dela. O "–" esconde por 10 s e os ícones trocam de página. Muita coisa aqui veio de sugestões de quem usa.'],
-        en: ['The island your way', 'Choose when it shows up (always, when idle or only for alerts), whether it opens on hover or on click, and give it its own shortcut. The "–" hides it for 10 s and icons switch pages. A lot of this came from your suggestions.'],
-        es: ['La isla a tu manera', 'Elige cuándo aparece (siempre, en reposo o solo con avisos), si se abre al pasar el ratón o con un clic, y un atajo solo para ella. El "–" la oculta 10 s y los iconos cambian de página. Mucho de esto vino de sugerencias de quienes la usan.'] },
-      { icon: 'bolt', art: 'battery',
-        pt: ['Avisos sob controle', 'Escolha quais avisos aparecem na ilha: Caps Lock, volume, brilho, carregador e outros. O som da rodinha agora é opcional, e as teclas de mídia do teclado voltaram a mostrar a música.'],
-        en: ['Alerts under control', 'Pick which alerts show up on the island: Caps Lock, volume, brightness, charger and more. The scroll sound is now optional, and the keyboard media keys show the song again.'],
-        es: ['Avisos bajo control', 'Elige qué avisos aparecen en la isla: Bloq Mayús, volumen, brillo, cargador y más. El sonido de la rueda ahora es opcional, y las teclas multimedia del teclado vuelven a mostrar la canción.'] },
-      { icon: 'drop', art: 'waterpet',
-        pt: ['Mascote na água', 'Na página Água, o mascote fica mais feliz a cada copo e comemora quando você bate a meta do dia.'],
-        en: ['Mascot on water duty', 'On the Water page, the mascot gets happier with every glass and celebrates when you hit your daily goal.'],
-        es: ['Mascota del agua', 'En la página Agua, la mascota se pone más feliz con cada vaso y celebra cuando cumples la meta del día.'] },
-      // beta: true → etiqueta "Beta" (vale pela bateria dos aparelhos novos, ainda em testes)
-      { icon: 'speaker', art: 'rows', beta: true,
-        pt: ['Mixer e bandeja', 'Arraste as linhas do mixer para mudar a ordem e oculte as que não usa (botão direito). Escolha o ícone da bandeja e troque a saída de áudio pelo menu dela. A bateria agora lê controles Xbox, SteelSeries Arctis Nova Pro e mais mouses.'],
-        en: ['Mixer and tray', 'Drag mixer rows to reorder them and hide the ones you don’t use (right-click). Pick the tray icon and switch the audio output from its menu. Battery now reads Xbox controllers, SteelSeries Arctis Nova Pro and more mice.'],
-        es: ['Mezclador y bandeja', 'Arrastra las filas del mezclador para cambiar el orden y oculta las que no usas (clic derecho). Elige el icono de la bandeja y cambia la salida de audio desde su menú. La batería ahora lee mandos Xbox, SteelSeries Arctis Nova Pro y más ratones.'] },
+      { icon: 'sparkle', art: 'island',
+        pt: ['Troca de música com faísca', 'Com a ilha aberta, ao trocar de música a capa antiga queima como papel e revela a nova. Quer mais? Nas configurações da ilha, a capa pode ocupar a ilha toda.'],
+        en: ['Song changes with a spark', 'With the island open, changing songs makes the old cover burn away like paper to reveal the new one. Want more? In the island settings, the cover can fill the whole island.'],
+        es: ['Cambio de canción con chispa', 'Con la isla abierta, al cambiar de canción la portada anterior se quema como papel y revela la nueva. ¿Quieres más? En la configuración de la isla, la portada puede ocupar toda la isla.'] },
+      { icon: 'fix', art: 'fix',
+        pt: ['Correções de bugs', '"Só com avisos" não abre mais a ilha ao passar o mouse, a hora escondida dá lugar à música e ao artista, e o texto não estica mais durante as animações. Obrigado pelos relatos!'],
+        en: ['Bug fixes', '"Only with alerts" no longer opens the island on hover, a hidden clock now gives way to the song and artist, and text no longer stretches during animations. Thanks for the reports!'],
+        es: ['Corrección de errores', '"Solo con avisos" ya no abre la isla al pasar el ratón, la hora oculta deja su lugar a la canción y el artista, y el texto ya no se estira durante las animaciones. ¡Gracias por los reportes!'] },
       // Toda versão (inclusive de correção) termina com o apoio (link 'support' abre Configurações → Apoiar)
       { icon: 'heart', art: 'support', link: 'support',
         pt: ['Apoiar o Volum', 'O Volum é grátis, sem anúncio e feito por uma pessoa só. Se ele te ajuda no dia a dia, qualquer apoio ajuda a continuar. Sem pressão: usar e indicar já vale muito.', 'Apoiar o Volum'],
@@ -824,6 +823,43 @@ window.Volum = (() => {
     if (link.getAttribute('href') !== href) link.setAttribute('href', href);
   }
 
-  return { I18N, LANGS, RTL, addLangs, addNews, t, langTag, applyI18n, NEWS, newsItems, newsSlides, compareVersions, fmtMl, fmtMin, pixels, MASCOT_PX, useSkin,
+  /* Pop-up "Curtindo o Volum?" (0.12.0): o mesmo no mixer e nas configurações. Pede a avaliação na Store e a opinião
+     sobre a interface nova e o Volum. Cada botão manda { type: 'rate', act } ao C# (store / feedback / later / close),
+     que decide se volta a aparecer. Textos sempre por textContent. Devolve o elemento (para medir a altura). */
+  const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.75 5.6 6.15.9-4.45 4.33 1.05 6.12L12 16.87l-5.5 2.88 1.05-6.12L3.1 9.3l6.15-.9z"/></svg>';
+  function showRatePrompt(host, t, post, onClose) {
+    const old = host.querySelector(':scope > .rate');
+    if (old) return old;
+    const el = document.createElement('div');
+    el.className = 'rate';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.innerHTML =
+      '<div class="rate-box">' +
+        '<button class="rate-x" data-act="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button>' +
+        '<span class="rate-mascot">' + MASCOT_PX + '</span>' +
+        '<div class="rate-stars">' + STAR.repeat(5) + '</div>' +
+        '<h2 class="rate-title"></h2><p class="rate-text"></p>' +
+        '<button class="rate-main" data-act="store"></button>' +
+        '<button class="rate-sec" data-act="feedback"></button>' +
+        '<button class="rate-later" data-act="later"></button>' +
+      '</div>';
+    const set = (sel, key) => { el.querySelector(sel).textContent = t(key); };
+    set('.rate-title', 'rateTitle'); set('.rate-text', 'rateText'); set('.rate-main', 'rateStore');
+    set('.rate-sec', 'rateFeedback'); set('.rate-later', 'rateLater');
+    el.querySelector('.rate-x').setAttribute('aria-label', t('rateLater'));
+    el.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-act]');
+      if (!b || el.classList.contains('out')) return;
+      post({ type: 'rate', act: b.dataset.act });
+      el.classList.add('out');
+      setTimeout(() => { el.remove(); if (onClose) onClose(); }, 220);
+    });
+    host.appendChild(el);
+    post({ type: 'rate', act: 'shown' });   // uma vez na vida: apareceu, não volta mais
+    return el;
+  }
+
+  return { I18N, LANGS, RTL, addLangs, addNews, t, langTag, applyI18n, NEWS, newsItems, newsSlides, compareVersions, fmtMl, fmtMin, pixels, MASCOT_PX, useSkin, showRatePrompt,
     MASCOT_PARTS: { pal: M_PAL, face: M_FACE, eyes: M_EYES, hat: M_HAT, hatPal: HAT_PAL, shades: M_SHADES, shadesPal: SHADES_PAL } };   // o site monta o mascote interativo com estas peças; a ilha, o mascote da água
 })();

@@ -517,7 +517,7 @@
      Cada bloco tem a própria mensagem (setIslandShow, setIslandOpen, setOsdKinds, setScrollSound, setIslandLook). */
   const OSD_KINDS = ['caps', 'num', 'volume', 'brightness', 'media', 'charger', 'audioOut', 'privacy', 'devices'];
   const isl = { show: 'always', autoHideSec: 10, openMode: 'hover', hoverMs: 0, scrollSound: true,
-    kinds: Object.fromEntries(OSD_KINDS.map((k) => [k, true])), look: { hideWave: false, hideBattery: false, hideClockPlaying: false, navIcons: true } };
+    kinds: Object.fromEntries(OSD_KINDS.map((k) => [k, true])), look: { hideWave: false, hideBattery: false, hideClockPlaying: false, navIcons: true, coverBurn: true, coverArt: false } };
   const ISL_KEYS = new Set(['autoHideSec', 'hoverMs']);   // steppers que moram no "isl" (os outros, no "focus")
   const stepObj = (key) => (ISL_KEYS.has(key) ? isl : focus);
 
@@ -546,6 +546,8 @@
     $('hideBatteryOn').checked = !!isl.look.hideBattery;
     $('hideClockOn').checked = !!isl.look.hideClockPlaying;
     $('navIconsOn').checked = isl.look.navIcons !== false;
+    $('coverBurnOn').checked = isl.look.coverBurn !== false;
+    $('coverArtOn').checked = !!isl.look.coverArt;
     showIslandHotkey();
   }
   // Escolha em lista (Quando mostrar a ilha): marca a opção, sem pílula deslizando
@@ -569,7 +571,7 @@
     post({ type: 'setOsdKinds', kinds: { ...isl.kinds } });
   });
   $('scrollSoundOn').addEventListener('change', (e) => { isl.scrollSound = e.target.checked; post({ type: 'setScrollSound', on: isl.scrollSound }); });
-  [['hideWaveOn', 'hideWave'], ['hideBatteryOn', 'hideBattery'], ['hideClockOn', 'hideClockPlaying'], ['navIconsOn', 'navIcons']].forEach(([id, key]) =>
+  [['hideWaveOn', 'hideWave'], ['hideBatteryOn', 'hideBattery'], ['hideClockOn', 'hideClockPlaying'], ['navIconsOn', 'navIcons'], ['coverBurnOn', 'coverBurn'], ['coverArtOn', 'coverArt']].forEach(([id, key]) =>
     $(id).addEventListener('change', (e) => { isl.look[key] = e.target.checked; post({ type: 'setIslandLook', ...isl.look }); }));
 
   /* ---------------- Ícone da bandeja (Geral) ----------------
@@ -764,7 +766,9 @@
   });
 
   /* ---------------- Mensagens do C# ---------------- */
+  let rateAsked = false;   // 0.12.0: o pop-up "Curtindo o Volum?" sai uma vez por janela aberta
   function applySettings(s) {
+    if (s.ratePrompt && !rateAsked && V.showRatePrompt) { rateAsked = true; setTimeout(() => V.showRatePrompt(document.body, t, post), 900); }
     if (typeof s.systemDark === 'boolean') systemDark = s.systemDark;
     version = s.version || '';
     fromStore = !!s.store;
@@ -801,7 +805,7 @@
     isl.scrollSound = s.scrollSound !== false;
     OSD_KINDS.forEach((k) => { isl.kinds[k] = !s.osdKinds || s.osdKinds[k] !== false; });
     isl.look = { hideWave: !!(s.look && s.look.hideWave), hideBattery: !!(s.look && s.look.hideBattery), hideClockPlaying: !!(s.look && s.look.hideClockPlaying),
-      navIcons: !(s.look && s.look.navIcons === false) };   // 0.11.0: padrão ligado
+      navIcons: !(s.look && s.look.navIcons === false), coverBurn: !(s.look && s.look.coverBurn === false), coverArt: !!(s.look && s.look.coverArt) };   // 0.11.0/0.12.0: padrão ligado
     if (s.islandHotkey) islandHotkey = s.islandHotkey;
     islandRecording = false;
     trayIcon = ['mascot', 'speaker'].includes(s.trayIcon) ? s.trayIcon : 'default';

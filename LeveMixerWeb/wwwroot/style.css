@@ -1621,3 +1621,47 @@ html.rtl-text input[type="text"], html.rtl-text input:not([type]) { unicode-bidi
 .row-menu small { padding: 2px 9px 5px 32px; font-size: 10.5px; line-height: 1.35; color: var(--ink-dim); }
 @keyframes row-menu-in { from { opacity: 0; transform: translateY(-3px) scale(.98); } }
 :root.lite .row-menu { animation: none; }
+
+/* ---------- "Curtindo o Volum?" (0.12.0, pop-up do shared.js no mixer e nas configurações) ---------- */
+.rate {
+  --rate-bg: #1f1f22; --rate-line: rgba(255, 255, 255, .08); --rate-text: #f5f5f7; --rate-sub: #a1a1a7; --rate-dim: rgba(0, 0, 0, .55);
+  --rate-btn: #fff; --rate-btn-text: #0a0a0a; --rate-sec: rgba(255, 255, 255, .08); --rate-star: #ffc83d;
+  position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; padding: 14px; border-radius: inherit;
+  background: var(--rate-dim); animation: rate-fade .25s ease both;
+}
+:root[data-scheme="light"] .rate {
+  --rate-bg: #fff; --rate-line: #e9e7e2; --rate-text: #151515; --rate-sub: #6b6b70; --rate-dim: rgba(40, 30, 20, .22);
+  --rate-btn: #151515; --rate-btn-text: #fff; --rate-sec: #f1efea;
+}
+body > .rate { position: fixed; border-radius: 0; }
+.rate.out { animation: rate-fade .22s ease reverse both; }
+.rate.out .rate-box { animation: rate-pop .22s ease reverse both; }
+.rate-box {
+  position: relative; width: 100%; max-width: 320px; padding: 18px 18px 12px; border: 1px solid var(--rate-line); border-radius: 18px;
+  background: var(--rate-bg); color: var(--rate-text); text-align: center; box-shadow: 0 20px 60px rgba(0, 0, 0, .45);
+  animation: rate-pop .5s var(--bounce, cubic-bezier(.34, 1.56, .64, 1)) both;
+}
+.rate-x { position: absolute; top: 10px; right: 10px; display: grid; place-items: center; width: 26px; height: 26px; padding: 0;
+  border: 0; border-radius: 999px; background: transparent; color: var(--rate-sub); cursor: pointer; }
+.rate-x:hover { background: var(--rate-sec); color: var(--rate-text); }
+.rate-x svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.rate-mascot { display: block; width: 64px; margin: 2px auto 4px; }
+.rate-mascot .mascot { width: 64px; height: auto; }
+.rate-stars { display: flex; justify-content: center; gap: 4px; margin-bottom: 8px; }
+.rate-stars svg { width: 18px; height: 18px; fill: var(--rate-star); animation: rate-star .5s var(--bounce, cubic-bezier(.34, 1.56, .64, 1)) both; }
+.rate-stars svg:nth-child(2) { animation-delay: .08s; } .rate-stars svg:nth-child(3) { animation-delay: .16s; }
+.rate-stars svg:nth-child(4) { animation-delay: .24s; } .rate-stars svg:nth-child(5) { animation-delay: .32s; }
+.rate-title { margin: 0 0 6px; font-size: 17px; font-weight: 600; }
+.rate-text { margin: 0 0 14px; font-size: 12.5px; line-height: 1.45; color: var(--rate-sub); }
+.rate-main, .rate-sec { display: block; width: 100%; padding: 10px 0; border: 0; border-radius: 999px; font: inherit; font-size: 13px;
+  font-weight: 600; cursor: pointer; transition: transform .2s var(--bounce, ease), filter .2s ease; }
+.rate-main { background: var(--rate-btn); color: var(--rate-btn-text); }
+.rate-sec { margin-top: 8px; background: var(--rate-sec); color: var(--rate-text); }
+.rate-main:hover, .rate-sec:hover { transform: translateY(-1px); filter: brightness(1.05); }
+.rate-main:active, .rate-sec:active { transform: scale(.97); }
+.rate-later { margin-top: 8px; padding: 6px 10px; border: 0; background: none; color: var(--rate-sub); font: inherit; font-size: 12px; cursor: pointer; }
+.rate-later:hover { color: var(--rate-text); text-decoration: underline; }
+@keyframes rate-fade { from { opacity: 0; } }
+@keyframes rate-pop { from { opacity: 0; transform: scale(.9) translateY(12px); } }
+@keyframes rate-star { from { opacity: 0; transform: scale(.3) rotate(-30deg); } }
+:root.lite .rate, :root.lite .rate * { animation: none !important; transition: none !important; }

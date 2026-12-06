@@ -581,7 +581,9 @@ sealed class IslandForm : Form
         ShowPending();   // saiu da tela cheia: mostra o aviso que estava esperando
         if (hide && Visible) Hide();
         else if (!hide && !Visible) ShowWindow(Handle, 4 /* SW_SHOWNOACTIVATE */);
-        if ((_hiddenByTuck || _hiddenByAuto) && !_hiddenByFullscreen && !_hiddenByUser)
+        // "Só com avisos": escondida, o mouse no lugar dela não faz aparecer (só aviso, música nova, tecla de mídia ou o
+        // atalho da ilha); assim nem precisa vigiar o mouse
+        if ((_hiddenByTuck || _hiddenByAuto) && !_hiddenByFullscreen && !_hiddenByUser && !EventsOnly)
         {
             // Escondida por "esconder quando parada"/"só com avisos" (quase o tempo todo nesse modo): basta ver o mouse passar
             // 4×/s (só lê a posição do mouse: microssegundos por vez). Em cima das abas precisa do mouse PARADO: 10×/s.
@@ -684,7 +686,7 @@ sealed class IslandForm : Form
             }
             return;
         }
-        if (_hiddenByUser) { _dwell.Stop(); return; }
+        if (_hiddenByUser || EventsOnly) { _dwell.Stop(); return; }   // "só com avisos": não espia pelo mouse
         if (!_hiddenByTuck && _hiddenByAuto && !_hiddenByFullscreen)
         {
             // Escondida pela opção: espia assim que o mouse passa no lugar dela (sem precisar ficar parado), sem botão apertado
@@ -2091,7 +2093,7 @@ sealed class IslandForm : Form
             type = "settings", language = Strings.Resolve(s.Language), lite = s.LightMode, pomodoro = s.PomodoroEnabled, style = Floating ? "float" : "notch", bottom = AtBottom, skin = s.Skin, tuckLine = s.IslandTuckLine,
             // 0.11.0 (sugestões dos usuários)
             showMode = s.ShowMode, openMode = s.IslandOpenMode == "click" ? "click" : "hover", hoverMs = Math.Clamp(s.IslandHoverMs, 0, 1500),
-            look = new { hideWave = s.IslandHideWave, hideBattery = s.IslandHideBattery, hideClockPlaying = s.IslandHideClockPlaying, navIcons = s.IslandNavIcons },
+            look = new { hideWave = s.IslandHideWave, hideBattery = s.IslandHideBattery, hideClockPlaying = s.IslandHideClockPlaying, navIcons = s.IslandNavIcons, coverBurn = s.IslandCoverBurn, coverArt = s.IslandCoverArt },
         });
     }
 
