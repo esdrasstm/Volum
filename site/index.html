@@ -23,22 +23,6 @@
 </head>
 <body>
 
-  <!-- Faixa de verão (protótipo): céu dos temas Miami/Pôr do sol, cidade e coqueiros em pixel, sol chapado.
-       Fecha com o ✕ e fica fechada (localStorage; ?summer=1 mostra de novo). Desenho montado no script do fim da página. -->
-  <aside class="summer" id="summer" hidden>
-    <div class="summer-sky" aria-hidden="true">
-      <div class="summer-sun"></div>
-      <div class="summer-city" id="summerCity"></div>
-    </div>
-    <a class="summer-pill" href="#temas" data-goatcounter-click="faixa-verao">
-      <span class="summer-mascot" id="summerMascot" aria-hidden="true"></span>
-      <b>Novos temas de verão</b>
-      <span class="summer-sub">Miami e Pôr do sol</span>
-      <span class="summer-go" aria-hidden="true">→</span>
-    </a>
-    <button class="summer-x" id="summerX" type="button" aria-label="Fechar">✕</button>
-  </aside>
-
   <div class="backdrop" aria-hidden="true">
     <div class="blob b1"></div>
     <div class="blob b2"></div>
@@ -134,7 +118,7 @@
       <div class="stat glass"><b><span data-count="1">1</span></b><span>clique para abrir</span></div>
       <div class="stat glass"><b>~<span data-count="0">0</span>%</b><span>de processador parado</span></div>
       <div class="stat glass"><b><span data-count="0.1" data-decimals="1">0,1</span> MB</b><span>por atualização</span></div>
-      <div class="stat glass"><b><span data-count="3">3</span></b><span>idiomas</span></div>
+      <div class="stat glass"><b><span data-count="16">16</span></b><span>idiomas</span></div>
     </div>
 
 
@@ -158,7 +142,22 @@
         <article class="card glass">
           <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="8" rx="4"/></svg></div>
           <h3>Ilha no topo da tela</h3>
-          <p>Uma pílula preta no topo, estilo iPhone: música tocando com capa e controles, água e os avisos do Volum. Some sozinha em jogos e vídeos em tela cheia.</p>
+          <p>Uma pílula preta no topo da tela: música com capa e controles, clima, agenda, água e os avisos do Volum. Some sozinha em jogos e vídeos em tela cheia.</p>
+        </article>
+        <article class="card glass">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c.5 3.5 4.5 5.5 4.5 10a4.5 4.5 0 0 1-9 0c0-2 1-3.4 2-4.5.3 1.6 1 2.5 2 3 0-3 .2-5.6.5-8.5z"/></svg></div>
+          <h3>Capa queimando <span class="theme-new">Novo</span></h3>
+          <p>Ao trocar de música com a ilha aberta, a capa antiga queima como papel e revela a nova. Se quiser, a capa ocupa a ilha toda.</p>
+        </article>
+        <article class="card glass">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3.5" y="13.5" width="4.5" height="7" rx="1.8"/><rect x="16" y="13.5" width="4.5" height="7" rx="1.8"/></svg></div>
+          <h3>Bateria dos aparelhos</h3>
+          <p>Fone, mouse, teclado e controle sem fio com a bateria na ilha, por Bluetooth ou receptor USB. Avisa quando está acabando.</p>
+        </article>
+        <article class="card glass">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></div>
+          <h3>Do seu jeito</h3>
+          <p>Escolha quando a ilha aparece, se abre com o mouse ou um clique, quais avisos mostrar, o tema e os atalhos, com prévia ao vivo.</p>
         </article>
         <article class="card glass">
           <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 2.5h5M12 2.5V6"/></svg></div>
@@ -188,7 +187,7 @@
         <article class="card glass">
           <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg></div>
           <h3>Atualiza sozinho</h3>
-          <p>Versões novas chegam em silêncio. Em português, inglês e espanhol, e abre com o Windows, se você quiser.</p>
+          <p>Versões novas chegam em silêncio. Fala 16 idiomas e abre com o Windows, se você quiser.</p>
         </article>
       </div>
     </section>
@@ -202,7 +201,7 @@
       <div class="themes reveal">
         <div class="themes-pick">
           <div class="theme-group">
-            <div class="theme-group-title">Verão Vice <span class="theme-new">Novo</span></div>
+            <div class="theme-group-title">Verão Vice</div>
             <button class="theme-chip" type="button" data-theme="miami" style="--sw: linear-gradient(160deg, #2a1a5e, #b8327f 60%, #ffb07a)"><i aria-hidden="true"></i><span>Miami</span></button>
             <button class="theme-chip" type="button" data-theme="sunset" style="--sw: linear-gradient(180deg, #5a2a6e, #ff7a59 55%, #ffd166)"><i aria-hidden="true"></i><span>Pôr do sol</span></button>
           </div>
@@ -283,7 +282,7 @@
         </details>
         <details class="glass">
           <summary>O Volum coleta meus dados?</summary>
-          <p>Não. A única conexão que ele faz é com o GitHub, para ver se existe versão nova.</p>
+          <p>Não. Ele só se conecta para ver se existe versão nova e, se você ligar, para buscar o clima e a sua agenda. Sem conta, sem anúncio.</p>
         </details>
         <details class="glass">
           <summary>Como posso apoiar o Volum?</summary>
@@ -706,52 +705,6 @@
       });
       // dica some depois que a pessoa passa o mouse na ilha
       isl.addEventListener('mouseenter', () => stage.classList.add('touched'));
-    })();
-
-    // ---------- Faixa de verão (protótipo) ----------
-    (() => {
-      const bar = document.getElementById('summer');
-      if (!bar) return;
-      let closed = false;
-      try { closed = localStorage.getItem('volum-summer') === '1'; } catch (e) {}
-      if (closed && !/[?&]summer=1/.test(location.search)) return;
-      bar.hidden = false;
-      document.getElementById('summerX').addEventListener('click', () => {
-        bar.classList.add('bye');
-        setTimeout(() => { bar.hidden = true; }, 320);
-        try { localStorage.setItem('volum-summer', '1'); } catch (e) {}
-      });
-      // Mascote de óculos escuros (o mesmo do tema Miami)
-      if (window.Volum && Volum.MASCOT_PX) document.getElementById('summerMascot').innerHTML = Volum.MASCOT_PX;
-      // Cidade em pixel: prédios com janelinhas acesas e coqueiros; sorteio fixo (igual a cada visita)
-      let seed = 7;
-      const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-      const W = 960, H = 32;
-      const r = (x, y, w, hh, c) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + hh + '" fill="' + c + '"/>';
-      let s = '', x = 0;
-      while (x < W) {
-        const w = 5 + Math.floor(rnd() * 9), bh = 3 + Math.floor(rnd() * (rnd() < .15 ? 15 : 9));
-        s += r(x, H - bh, w, bh, '#33134f');
-        for (let wy = H - bh + 2; wy < H - 2; wy += 3)
-          for (let wx = x + 1; wx < x + w - 1; wx += 2)
-            if (rnd() < .16) s += r(wx, wy, 1, 1, rnd() < .5 ? '#ff8fc0' : '#ffc27a');
-        x += w + (rnd() < .55 ? 3 + Math.floor(rnd() * 14) : 0);
-      }
-      // Coqueiro: tronco curvo e folhas caindo para os lados
-      const palm = (px, ph, flip) => {
-        const c = '#1d0b33';
-        let g = '';
-        for (let i = 0; i < ph; i++) g += r(Math.round(px + Math.sin(i / ph * 1.4) * 4 * flip), H - i - 1, 2, 1, c);
-        const tx = Math.round(px + Math.sin(1.4) * 4 * flip) + 1, ty = H - ph;
-        // copa desenhada pixel a pixel (17 de largura, centro no topo do tronco)
-        const CROWN = ['......XXXXX......', '...XXXXXXXXXXX...', '.XXX..XXXXX..XXX.', 'XX...XX.X.XX...XX', 'X...X...X...X...X', '...X.........X...'];
-        let f = '';
-        CROWN.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === 'X') f += r(tx - 8 + x, ty - 2 + y, 1, 1, c); }));
-        return g + '<g class="summer-leaf" style="transform-origin:' + tx + 'px ' + ty + 'px">' + f + '</g>';
-      };
-      for (const [p, ph, fl] of [[28, 24, 1], [44, 18, -1], [250, 26, 1], [610, 22, -1], [760, 25, 1], [778, 17, 1], [925, 23, -1]]) s += palm(p, ph, fl);
-      document.getElementById('summerCity').innerHTML =
-        '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMax slice" shape-rendering="crispEdges">' + s + '</svg>';
     })();
 
     // ---------- Mascote do Volum (pixel art, o mesmo do app: desenho no shared.js) ----------

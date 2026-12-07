@@ -228,8 +228,11 @@ sonido
 Volum is a tray volume mixer (.NET + WebView2). runFullTrust: Core Audio for per-app and mic volume. Keyboard hook only for "Lock keyboard to clean" and volume/media keys. Notifications (optional, user permission) shown locally. Device battery read locally: Bluetooth from Windows; USB receivers via HID reads; Xbox controllers via XInput (no network, no data sent). Optional network: iCal URL, Open-Meteo weather. Test: click the tray icon.
 
 ### Capturas de tela
-Mínimo 1, em 1366×768 ou maior (recomendado 1920×1080), PNG. Sugestões:
-1. Mixer aberto sobre a área de trabalho, com alguns apps tocando.
-2. Ilha aberta com a música tocando (capa e controles).
-3. Ilha com o Pomodoro rodando.
-4. Janela de configurações na página Ilha.
+1920×1080, PNG, em `Store/screenshots/<pt|en|es>/` (geradas por `.claude/social/store-shots/shots.html`, 0.12.0). Ordem e legenda (campo "Legenda" da Store):
+1. `01-music` — Sua música no topo da tela, com a capa queimando na troca. / Your music at the top of the screen, with the burning cover. / Tu música en lo alto de la pantalla, con la portada que se quema.
+2. `02-mixer` — O volume de cada app, a um clique. / Every app's volume, one click away. / El volumen de cada app, a un clic.
+3. `03-cover` — A capa ocupando a ilha toda. / Let the cover fill the island. / La portada ocupando toda la isla.
+4. `04-weather` — O tempo lá fora, sem sair daqui. / The weather outside, without leaving. / El tiempo afuera, sin salir de aquí.
+5. `05-focus` — Foco sem sair do que está fazendo. / Focus without leaving what you're doing. / Enfoque sin dejar lo que haces.
+6. `06-water` — Água em dia, com companhia. / Stay hydrated, with a buddy. / Agua al día, con compañía.
+7. `07-settings` — Do seu jeito. / Your way. / A tu manera.

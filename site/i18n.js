@@ -48,8 +48,6 @@
     'Passe o mouse na ilha': ['Hover over the island', 'Pasa el ratón por la isla'],
     'Ilha do Volum com o tema escolhido': ['Volum island with the chosen theme', 'Isla de Volum con el tema elegido'],
     'Mixer do Volum com o tema escolhido: mexa nos volumes': ['Volum mixer with the chosen theme: try the volumes', 'Mezclador de Volum con el tema elegido: prueba los volúmenes'],
-    'Novos temas de verão': ['New summer themes', 'Nuevos temas de verano'],
-    'Miami e Pôr do sol': ['Miami and Sunset', 'Miami y Atardecer'],
 
     // Hero
     'Mascote do Volum': ['Volum mascot', 'Mascota de Volum'],
@@ -105,9 +103,9 @@
     'Silencie, ajuste o ganho e troque de microfone sem abrir as configurações do Windows.':
       ['Mute it, adjust the gain and switch microphones without opening Windows settings.', 'Silencia, ajusta la ganancia y cambia de micrófono sin abrir la configuración de Windows.'],
     'Ilha no topo da tela': ['Dynamic island at the top', 'Isla en la parte superior'],
-    'Uma pílula preta no topo, estilo iPhone: música tocando com capa e controles, água e os avisos do Volum. Some sozinha em jogos e vídeos em tela cheia.':
-      ['A black pill at the top, iPhone style: what\'s playing with cover art and controls, water and Volum\'s alerts. It hides by itself in full-screen games and videos.',
-       'Una píldora negra arriba, estilo iPhone: la música que suena con portada y controles, agua y los avisos de Volum. Se oculta sola en juegos y videos a pantalla completa.'],
+    'Uma pílula preta no topo da tela: música com capa e controles, clima, agenda, água e os avisos do Volum. Some sozinha em jogos e vídeos em tela cheia.':
+      ['A black pill at the top of the screen: what\'s playing with cover art and controls, weather, calendar, water and Volum\'s alerts. It hides by itself in full-screen games and videos.',
+       'Una píldora negra en lo alto de la pantalla: la música con portada y controles, clima, agenda, agua y los avisos de Volum. Se oculta sola en juegos y videos a pantalla completa.'],
     'Pomodoro na ilha': ['Pomodoro on the island', 'Pomodoro en la isla'],
     'Foco e pausas com a contagem ali no topo: comece, pause e pule sem sair do que está fazendo. Os tempos você escolhe.':
       ['Focus and breaks with the countdown right at the top: start, pause and skip without leaving what you\'re doing. You pick the times.',
@@ -129,9 +127,21 @@
       ['When idle, it barely uses any CPU. For lower-end PCs, Light mode turns off the effects and saves even more memory.',
        'En reposo, casi no usa procesador. Para PCs más sencillos, el Modo ligero apaga los efectos y ahorra aún más memoria.'],
     'Atualiza sozinho': ['Updates itself', 'Se actualiza solo'],
-    'Versões novas chegam em silêncio. Em português, inglês e espanhol, e abre com o Windows, se você quiser.':
-      ['New versions arrive silently. In English, Portuguese and Spanish, and it starts with Windows if you want.',
-       'Las versiones nuevas llegan en silencio. En español, inglés y portugués, y se abre con Windows si quieres.'],
+    'Versões novas chegam em silêncio. Fala 16 idiomas e abre com o Windows, se você quiser.':
+      ['New versions arrive silently. It speaks 16 languages and starts with Windows if you want.',
+       'Las versiones nuevas llegan en silencio. Habla 16 idiomas y se abre con Windows si quieres.'],
+    'Capa queimando': ['Burning cover', 'Portada que se quema'],
+    'Ao trocar de música com a ilha aberta, a capa antiga queima como papel e revela a nova. Se quiser, a capa ocupa a ilha toda.':
+      ['When the song changes with the island open, the old cover burns away like paper to reveal the new one. If you like, the cover can fill the whole island.',
+       'Al cambiar de canción con la isla abierta, la portada anterior se quema como papel y revela la nueva. Si quieres, la portada ocupa toda la isla.'],
+    'Bateria dos aparelhos': ['Device battery', 'Batería de los dispositivos'],
+    'Fone, mouse, teclado e controle sem fio com a bateria na ilha, por Bluetooth ou receptor USB. Avisa quando está acabando.':
+      ['Wireless headphones, mouse, keyboard and controller battery on the island, over Bluetooth or a USB receiver. It warns you when it runs low.',
+       'Batería de auriculares, ratón, teclado y mando inalámbricos en la isla, por Bluetooth o receptor USB. Avisa cuando se está acabando.'],
+    'Do seu jeito': ['Your way', 'A tu manera'],
+    'Escolha quando a ilha aparece, se abre com o mouse ou um clique, quais avisos mostrar, o tema e os atalhos, com prévia ao vivo.':
+      ['Choose when the island shows up, whether it opens on hover or click, which alerts appear, the theme and shortcuts, with a live preview.',
+       'Elige cuándo aparece la isla, si se abre al pasar el ratón o con un clic, qué avisos mostrar, el tema y los atajos, con vista previa en vivo.'],
 
     // Como funciona
     'Pronto em três passos.': ['Ready in three steps.', 'Listo en tres pasos.'],
@@ -166,8 +176,8 @@
       ['No. In full screen it hides by itself, and when it sits over another app\'s tabs or menus it gets out of the way. You can also turn it off in Settings → Island.',
        'No. A pantalla completa se oculta sola, y si queda encima de pestañas o menús de otra app, se aparta. También puedes apagarla en Configuración → Isla.'],
     'O Volum coleta meus dados?': ['Does Volum collect my data?', '¿Volum recopila mis datos?'],
-    'Não. A única conexão que ele faz é com o GitHub, para ver se existe versão nova.':
-      ['No. It only connects to check for new versions and, if you turn them on, for the weather and your calendar.', 'No. Solo se conecta para buscar versiones nuevas y, si los activas, para el clima y tu agenda.'],
+    'Não. Ele só se conecta para ver se existe versão nova e, se você ligar, para buscar o clima e a sua agenda. Sem conta, sem anúncio.':
+      ['No. It only connects to check for new versions and, if you turn them on, for the weather and your calendar. No account, no ads.', 'No. Solo se conecta para buscar versiones nuevas y, si los activas, para el clima y tu agenda. Sin cuenta, sin anuncios.'],
     'Como posso apoiar o Volum?': ['How can I support Volum?', '¿Cómo puedo apoyar a Volum?'],
     'O Volum é grátis e vai continuar grátis. Se ele te ajuda e você quiser apoiar, qualquer valor ajuda a manter o projeto andando: no Brasil, pelo Pix; de fora, pelo Ko-fi.':
       ['Volum is free and will stay free. If it helps you and you\'d like to support it, any amount keeps the project going, through Ko-fi.',
