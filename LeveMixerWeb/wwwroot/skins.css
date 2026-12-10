@@ -159,7 +159,7 @@ html.floating .shape > .deco :is(.d-cap, .d-l) { left: calc(var(--r) * .6); righ
 
 /* ---------- Ilha ---------- */
 :root[data-skin="glass"] .shape-svg path { fill: rgba(14, 14, 18, .62); stroke: rgba(255, 255, 255, .16); stroke-width: 1; }
-:root[data-skin="glass"] .pomo-bubble { background: rgba(14, 14, 18, .62); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16); }
+:root[data-skin="glass"] :is(.pomo-bubble, .ai-bubble) { background: rgba(14, 14, 18, .62); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16); }
 :root[data-skin="glass"] .pomo-bubble .ring-fg { stroke: var(--lime); }
 :root[data-skin="glass"] :is(.mini, .full, .noticebar) { text-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
 /* Player: barra do tempo e o play em verde-limão (ícone preto) */
@@ -248,23 +248,23 @@ html.floating .shape > .deco :is(.d-cap, .d-l) { left: calc(var(--r) * .6); righ
    Bolha do Pomodoro (ao lado da ilha fechada): o mesmo fundo e a mesma borda da ilha em cada tema,
    com o enfeite do alto em miniatura (guirlanda, doces, neve) ou as estrelas
    ========================================================= */
-.pomo-bubble { overflow: hidden; isolation: isolate; }
-.pomo-bubble::before { content: none; position: absolute; left: 3px; right: 3px; top: 0; pointer-events: none; image-rendering: pixelated; z-index: -1; }
-:root[data-skin="christmas"] .pomo-bubble { background: linear-gradient(180deg, #102016, #0a120d); }
-:root[data-skin="christmas"].floating .pomo-bubble { box-shadow: inset 0 0 0 1px #5a4718; }
-:root[data-skin="christmas"] .pomo-bubble::before { content: ""; height: 17px; background: var(--deco-cap) 0 0 / 48px 17px repeat-x; }
-:root[data-skin="snowy"] .pomo-bubble { background: linear-gradient(180deg, #13214a, #0a1128); }
-:root[data-skin="snowy"].floating .pomo-bubble { box-shadow: inset 0 0 0 1px #26365e; }
-:root[data-skin="snowy"] .pomo-bubble::before { content: ""; left: 0; right: 0; height: 40px; background: var(--deco-l0) -8px 0 / 200px 40px repeat-x; opacity: .9; }
-:root[data-skin="candy"] .pomo-bubble { background: #170a11; }
-:root[data-skin="candy"] .pomo-bubble::before { content: ""; height: 16px; background: var(--deco-cap) -2px 0 / 48px 16px repeat-x; }
+:is(.pomo-bubble, .ai-bubble) { overflow: hidden; isolation: isolate; }
+:is(.pomo-bubble, .ai-bubble)::before { content: none; position: absolute; left: 3px; right: 3px; top: 0; pointer-events: none; image-rendering: pixelated; z-index: -1; }
+:root[data-skin="christmas"] :is(.pomo-bubble, .ai-bubble) { background: linear-gradient(180deg, #102016, #0a120d); }
+:root[data-skin="christmas"].floating :is(.pomo-bubble, .ai-bubble) { box-shadow: inset 0 0 0 1px #5a4718; }
+:root[data-skin="christmas"] :is(.pomo-bubble, .ai-bubble)::before { content: ""; height: 17px; background: var(--deco-cap) 0 0 / 48px 17px repeat-x; }
+:root[data-skin="snowy"] :is(.pomo-bubble, .ai-bubble) { background: linear-gradient(180deg, #13214a, #0a1128); }
+:root[data-skin="snowy"].floating :is(.pomo-bubble, .ai-bubble) { box-shadow: inset 0 0 0 1px #26365e; }
+:root[data-skin="snowy"] :is(.pomo-bubble, .ai-bubble)::before { content: ""; left: 0; right: 0; height: 40px; background: var(--deco-l0) -8px 0 / 200px 40px repeat-x; opacity: .9; }
+:root[data-skin="candy"] :is(.pomo-bubble, .ai-bubble) { background: #170a11; }
+:root[data-skin="candy"] :is(.pomo-bubble, .ai-bubble)::before { content: ""; height: 16px; background: var(--deco-cap) -2px 0 / 48px 16px repeat-x; }
 /* Bengala: borda listrada (anel de 3 px por máscara, como a do mixer) */
-:root[data-skin="candy"] .pomo-bubble::after { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 2px; pointer-events: none;
+:root[data-skin="candy"] :is(.pomo-bubble, .ai-bubble)::after { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 2px; pointer-events: none;
   background: repeating-linear-gradient(135deg, #e0283f 0 4px, #ffffff 4px 8px);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
-:root[data-skin="sleigh"] .pomo-bubble { background: #0a0f1a; }
-:root[data-skin="sleigh"].floating .pomo-bubble { box-shadow: inset 0 0 0 1px #27324a; }
-:root[data-skin="sleigh"] .pomo-bubble::before { content: ""; left: 0; right: 0; height: 18px; background: var(--deco-cap) 0 0 / 67px 18px repeat-x; }
+:root[data-skin="sleigh"] :is(.pomo-bubble, .ai-bubble) { background: #0a0f1a; }
+:root[data-skin="sleigh"].floating :is(.pomo-bubble, .ai-bubble) { box-shadow: inset 0 0 0 1px #27324a; }
+:root[data-skin="sleigh"] :is(.pomo-bubble, .ai-bubble)::before { content: ""; left: 0; right: 0; height: 18px; background: var(--deco-cap) 0 0 / 67px 18px repeat-x; }
 
 /* =========================================================
    Avisos na ilha (água, Pomodoro, levantar, atualização, atividades, indicadores, notificações dos apps):
@@ -343,7 +343,7 @@ html.floating .shape > .deco :is(.d-cap, .d-l) { left: calc(var(--r) * .6); righ
 :root[data-skin="miami"] .progress .bar span, :root[data-skin="miami"].island .progress .bar span { background: linear-gradient(90deg, #6f5cff, #ff6fa8 55%, #ffc078); }
 :root[data-skin="miami"] .controls .play, :root[data-skin="miami"] .focus-buttons .main { background: #ffc078; color: #1c1030; border-radius: 50%; text-shadow: none; box-shadow: 0 3px 0 rgba(28, 16, 48, .45); }
 :root[data-skin="miami"] .ring-fg { stroke: #ffc078; }
-:root[data-skin="miami"] .pomo-bubble { background: linear-gradient(180deg, #46307a, #c3547f); box-shadow: inset 0 0 0 2px #ff8cc0; }
+:root[data-skin="miami"] :is(.pomo-bubble, .ai-bubble) { background: linear-gradient(180deg, #46307a, #c3547f); box-shadow: inset 0 0 0 2px #ff8cc0; }
 :root[data-skin="miami"] .noticebar:not([data-kind="drop"]) .notice-action { background: #ffc078; color: #1c1030; text-shadow: none; }
 :root[data-skin="miami"] .noticebar .notice-close { background: rgba(28, 16, 48, .35); color: #ffefc2; }
 :root[data-skin="miami"] .noticebar[data-kind="osd"] .osd-bar i { background: linear-gradient(90deg, #6f5cff, #ff6fa8 55%, #ffc078); }
@@ -463,7 +463,7 @@ html.floating .shape > .deco :is(.d-cap, .d-l) { left: calc(var(--r) * .6); righ
 :root[data-skin="sunset"] .controls .play, :root[data-skin="sunset"] .focus-buttons .main { background: linear-gradient(135deg, #ffe7a3, #ffc24d 55%, #ff9a3d); color: #2a1626; border-radius: 50%; text-shadow: none;
   box-shadow: 0 0 14px rgba(255, 190, 80, .55), inset 0 1px 0 rgba(255, 255, 255, .6); }
 :root[data-skin="sunset"] .ring-fg { stroke: #ffcf7a; }
-:root[data-skin="sunset"] .pomo-bubble { background: linear-gradient(180deg, #2a1d3f, #8a3f63 70%, #f0905a); box-shadow: inset 0 0 0 1.2px rgba(255, 255, 255, .45); }
+:root[data-skin="sunset"] :is(.pomo-bubble, .ai-bubble) { background: linear-gradient(180deg, #2a1d3f, #8a3f63 70%, #f0905a); box-shadow: inset 0 0 0 1.2px rgba(255, 255, 255, .45); }
 :root[data-skin="sunset"] .noticebar:not([data-kind="drop"]) .notice-action { background: linear-gradient(135deg, #ffe7a3, #ffc24d 55%, #ff9a3d); color: #2a1626; text-shadow: none; }
 :root[data-skin="sunset"] .noticebar .notice-close { background: rgba(255, 255, 255, .14); color: #fff3d6; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2); }
 :root[data-skin="sunset"] .noticebar[data-kind="osd"] .osd-bar i { background: linear-gradient(90deg, #ff6f61, #ffa94d 55%, #ffe08a); }

@@ -23,9 +23,9 @@
 :root[data-skin="snowy"].floating .shape-svg path { stroke: #26365e; }
 .skin-prev[data-skin="snowy"] { background: linear-gradient(180deg, #13214a, #070b18); }
 .skin-prev[data-skin="snowy"] .sp-bar i { background: linear-gradient(90deg, #3a4a6e, #a9bde6 60%, #ffffff); }
-:root[data-skin="snowy"] .pomo-bubble { background: linear-gradient(180deg, #13214a, #0a1128); }
-:root[data-skin="snowy"].floating .pomo-bubble { box-shadow: inset 0 0 0 1px #26365e; }
-:root[data-skin="snowy"] .pomo-bubble::before { content: ""; left: 0; right: 0; height: 40px; background: var(--deco-l0) -8px 0 / 200px 40px repeat-x; opacity: .9; }
+:root[data-skin="snowy"] :is(.pomo-bubble, .ai-bubble) { background: linear-gradient(180deg, #13214a, #0a1128); }
+:root[data-skin="snowy"].floating :is(.pomo-bubble, .ai-bubble) { box-shadow: inset 0 0 0 1px #26365e; }
+:root[data-skin="snowy"] :is(.pomo-bubble, .ai-bubble)::before { content: ""; left: 0; right: 0; height: 40px; background: var(--deco-l0) -8px 0 / 200px 40px repeat-x; opacity: .9; }
 :root[data-skin="snowy"] .noticebar:not([data-kind="drop"]) .notice-action { background: linear-gradient(135deg, #f2f7ff, #a9c4ef); color: #0b1430; text-shadow: none; }
 :root[data-skin="snowy"] .noticebar .notice-close { background: rgba(169, 196, 239, .14); color: #c9dbf5; }
 :root[data-skin="snowy"] .noticebar[data-kind="osd"] .osd-bar i { background: linear-gradient(90deg, #6f86b8, #ffffff); }

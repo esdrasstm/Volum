@@ -42,8 +42,8 @@ html.floating .shape > .deco :is(.d-cap, .d-l) { left: calc(var(--r) * .6); righ
 @keyframes sleigh-bob { from { transform: translateY(-2px); } to { transform: translateY(2px); } }
 @keyframes sleigh-legs { 0% { background-position: 0 0; } 50% { background-position: 0 -28px; } }
 @keyframes sleigh-fly-prev { from { transform: translate(-106px, 4px); } to { transform: translate(240px, -6px); } }
-.pomo-bubble { overflow: hidden; isolation: isolate; }
-.pomo-bubble::before { content: none; position: absolute; left: 3px; right: 3px; top: 0; pointer-events: none; image-rendering: pixelated; z-index: -1; }
+:is(.pomo-bubble, .ai-bubble) { overflow: hidden; isolation: isolate; }
+:is(.pomo-bubble, .ai-bubble)::before { content: none; position: absolute; left: 3px; right: 3px; top: 0; pointer-events: none; image-rendering: pixelated; z-index: -1; }
 .mascot.px .px-shades { display: none; }
 @keyframes miami-sway { from { transform: rotate(-2deg); } to { transform: rotate(2.5deg); } }
 @keyframes miami-sway2 { from { transform: rotate(.8deg); } to { transform: rotate(-1deg); } }

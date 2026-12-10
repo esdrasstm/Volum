@@ -29,7 +29,7 @@
 :root[data-skin="miami"] .progress .bar span, :root[data-skin="miami"].island .progress .bar span { background: linear-gradient(90deg, #6f5cff, #ff6fa8 55%, #ffc078); }
 :root[data-skin="miami"] .controls .play, :root[data-skin="miami"] .focus-buttons .main { background: #ffc078; color: #1c1030; border-radius: 50%; text-shadow: none; box-shadow: 0 3px 0 rgba(28, 16, 48, .45); }
 :root[data-skin="miami"] .ring-fg { stroke: #ffc078; }
-:root[data-skin="miami"] .pomo-bubble { background: linear-gradient(180deg, #46307a, #c3547f); box-shadow: inset 0 0 0 2px #ff8cc0; }
+:root[data-skin="miami"] :is(.pomo-bubble, .ai-bubble) { background: linear-gradient(180deg, #46307a, #c3547f); box-shadow: inset 0 0 0 2px #ff8cc0; }
 :root[data-skin="miami"] .noticebar:not([data-kind="drop"]) .notice-action { background: #ffc078; color: #1c1030; text-shadow: none; }
 :root[data-skin="miami"] .noticebar .notice-close { background: rgba(28, 16, 48, .35); color: #ffefc2; }
 :root[data-skin="miami"] .noticebar[data-kind="osd"] .osd-bar i { background: linear-gradient(90deg, #6f5cff, #ff6fa8 55%, #ffc078); }

@@ -18,9 +18,9 @@
 :root[data-skin="christmas"].floating .shape-svg path { stroke: #5a4718; }
 .skin-prev[data-skin="christmas"] { background: linear-gradient(180deg, #102016, #0a120d); }
 .skin-prev[data-skin="christmas"] .sp-bar i { background: linear-gradient(90deg, #7a1522, #d7263d 55%, #ffc94d); }
-:root[data-skin="christmas"] .pomo-bubble { background: linear-gradient(180deg, #102016, #0a120d); }
-:root[data-skin="christmas"].floating .pomo-bubble { box-shadow: inset 0 0 0 1px #5a4718; }
-:root[data-skin="christmas"] .pomo-bubble::before { content: ""; height: 17px; background: var(--deco-cap) 0 0 / 48px 17px repeat-x; }
+:root[data-skin="christmas"] :is(.pomo-bubble, .ai-bubble) { background: linear-gradient(180deg, #102016, #0a120d); }
+:root[data-skin="christmas"].floating :is(.pomo-bubble, .ai-bubble) { box-shadow: inset 0 0 0 1px #5a4718; }
+:root[data-skin="christmas"] :is(.pomo-bubble, .ai-bubble)::before { content: ""; height: 17px; background: var(--deco-cap) 0 0 / 48px 17px repeat-x; }
 :root[data-skin="christmas"] .noticebar:not([data-kind="drop"]) .notice-action { background: linear-gradient(135deg, #e8384f, #a3162b); color: #ffe9a8; text-shadow: none; }
 :root[data-skin="christmas"] .noticebar .notice-close { background: rgba(255, 201, 77, .12); color: #ffc94d; }
 :root[data-skin="christmas"] .noticebar[data-kind="osd"] .osd-bar i { background: linear-gradient(90deg, #d7263d, #ffc94d); }

@@ -56,7 +56,7 @@
 :root[data-skin="sunset"] .controls .play, :root[data-skin="sunset"] .focus-buttons .main { background: linear-gradient(135deg, #ffe7a3, #ffc24d 55%, #ff9a3d); color: #2a1626; border-radius: 50%; text-shadow: none;
   box-shadow: 0 0 14px rgba(255, 190, 80, .55), inset 0 1px 0 rgba(255, 255, 255, .6); }
 :root[data-skin="sunset"] .ring-fg { stroke: #ffcf7a; }
-:root[data-skin="sunset"] .pomo-bubble { background: linear-gradient(180deg, #2a1d3f, #8a3f63 70%, #f0905a); box-shadow: inset 0 0 0 1.2px rgba(255, 255, 255, .45); }
+:root[data-skin="sunset"] :is(.pomo-bubble, .ai-bubble) { background: linear-gradient(180deg, #2a1d3f, #8a3f63 70%, #f0905a); box-shadow: inset 0 0 0 1.2px rgba(255, 255, 255, .45); }
 :root[data-skin="sunset"] .noticebar:not([data-kind="drop"]) .notice-action { background: linear-gradient(135deg, #ffe7a3, #ffc24d 55%, #ff9a3d); color: #2a1626; text-shadow: none; }
 :root[data-skin="sunset"] .noticebar .notice-close { background: rgba(255, 255, 255, .14); color: #fff3d6; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2); }
 :root[data-skin="sunset"] .noticebar[data-kind="osd"] .osd-bar i { background: linear-gradient(90deg, #ff6f61, #ffa94d 55%, #ffe08a); }

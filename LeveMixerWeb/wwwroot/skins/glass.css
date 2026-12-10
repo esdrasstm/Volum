@@ -14,7 +14,7 @@
 :root[data-skin="glass"] .slider-fill, :root[data-skin="glass"].glass .slider-fill { background: var(--lime-grad); box-shadow: 0 0 10px rgba(198, 242, 78, .4); }
 :root[data-skin="glass"] .slider-thumb, :root[data-skin="glass"] .row.dragging .slider-thumb { background: #fff; box-shadow: 0 0 0 3px rgba(198, 242, 78, .25), 0 0 8px rgba(198, 242, 78, .5); }
 :root[data-skin="glass"] .shape-svg path { fill: rgba(14, 14, 18, .62); stroke: rgba(255, 255, 255, .16); stroke-width: 1; }
-:root[data-skin="glass"] .pomo-bubble { background: rgba(14, 14, 18, .62); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16); }
+:root[data-skin="glass"] :is(.pomo-bubble, .ai-bubble) { background: rgba(14, 14, 18, .62); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16); }
 :root[data-skin="glass"] .pomo-bubble .ring-fg { stroke: var(--lime); }
 :root[data-skin="glass"] :is(.mini, .full, .noticebar) { text-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
 :root[data-skin="glass"] .progress .bar span, :root[data-skin="glass"].island .progress .bar span { background: var(--lime-grad); box-shadow: 0 0 8px rgba(198, 242, 78, .35); }
@@ -35,7 +35,7 @@
   transition: opacity .2s ease, max-width .3s ease; }
 :root[data-skin="glass"] .tab.on { color: #0b0d06; --tab-cut: #c6f24e; }
 :root[data-skin="glass"] .tab.on .tab-ico { width: 16px; background: none; box-shadow: none; }
-:root[data-skin="glass"] .tab.on .tab-label { max-width: 0; opacity: 0; }   /* só o ícone: os nomes cortavam (pedido do Esdras, 17/11) */
+:root[data-skin="glass"] .tab.on .tab-label { max-width: 0; opacity: 0; }
 :root[data-skin="glass"] .tab-pill { position: absolute; left: 0; top: 2px; height: 34px; width: 34px; border-radius: 17px; background: var(--lime-grad); box-shadow: var(--lime-glow); will-change: transform, width; }
 :root[data-skin="glass"] .tab-drop { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: #c6f24e; opacity: 0; pointer-events: none; }
 :root[data-skin="glass"] .tab-drop.go { animation: tab-drop .5s cubic-bezier(.2, .8, .3, 1) both; }

@@ -17,9 +17,9 @@
 :root.lite[data-skin="candy"] .shape-svg path { animation: none; }
 .skin-prev[data-skin="candy"] { background: linear-gradient(180deg, #1f0d17, #140910); box-shadow: inset 0 0 0 2px #e0283f; }
 .skin-prev[data-skin="candy"] .sp-bar i { background: repeating-linear-gradient(135deg, #e0283f 0 6px, #ffffff 6px 12px); }
-:root[data-skin="candy"] .pomo-bubble { background: #170a11; }
-:root[data-skin="candy"] .pomo-bubble::before { content: ""; height: 16px; background: var(--deco-cap) -2px 0 / 48px 16px repeat-x; }
-:root[data-skin="candy"] .pomo-bubble::after { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 2px; pointer-events: none;
+:root[data-skin="candy"] :is(.pomo-bubble, .ai-bubble) { background: #170a11; }
+:root[data-skin="candy"] :is(.pomo-bubble, .ai-bubble)::before { content: ""; height: 16px; background: var(--deco-cap) -2px 0 / 48px 16px repeat-x; }
+:root[data-skin="candy"] :is(.pomo-bubble, .ai-bubble)::after { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 2px; pointer-events: none;
   background: repeating-linear-gradient(135deg, #e0283f 0 4px, #ffffff 4px 8px);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
 :root[data-skin="candy"] .noticebar:not([data-kind="drop"]) .notice-action { background: linear-gradient(135deg, #ffb3d0, #ff6fa3); color: #3a0a1c; text-shadow: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .5); }

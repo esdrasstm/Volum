@@ -30,9 +30,9 @@
 .skin-prev[data-skin="sleigh"] .sp-bar i { background: linear-gradient(90deg, #4a5a7c, #c9dbf5 65%, #ffffff); }
 .skin-prev[data-skin="sleigh"] .deco .d-sleigh { display: block; top: 18px; left: 0; right: auto; width: 96px; height: 28px; animation: sleigh-fly-prev 5s linear infinite; }
 .skin-prev[data-skin="sleigh"] .deco .d-sleigh::before { animation: sleigh-legs .32s steps(1) infinite; }
-:root[data-skin="sleigh"] .pomo-bubble { background: #0a0f1a; }
-:root[data-skin="sleigh"].floating .pomo-bubble { box-shadow: inset 0 0 0 1px #27324a; }
-:root[data-skin="sleigh"] .pomo-bubble::before { content: ""; left: 0; right: 0; height: 18px; background: var(--deco-cap) 0 0 / 67px 18px repeat-x; }
+:root[data-skin="sleigh"] :is(.pomo-bubble, .ai-bubble) { background: #0a0f1a; }
+:root[data-skin="sleigh"].floating :is(.pomo-bubble, .ai-bubble) { box-shadow: inset 0 0 0 1px #27324a; }
+:root[data-skin="sleigh"] :is(.pomo-bubble, .ai-bubble)::before { content: ""; left: 0; right: 0; height: 18px; background: var(--deco-cap) 0 0 / 67px 18px repeat-x; }
 :root[data-skin="sleigh"] .noticebar:not([data-kind="drop"]) .notice-action { background: #f6f9ff; color: #0a0f1a; text-shadow: none; }
 :root[data-skin="sleigh"] .noticebar .notice-close { background: rgba(246, 249, 255, .12); color: #dcebfb; }
 :root[data-skin="sleigh"] .noticebar[data-kind="osd"] .osd-bar i { background: linear-gradient(90deg, #4a5a7c, #ffffff); }
