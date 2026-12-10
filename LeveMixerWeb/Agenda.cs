@@ -30,6 +30,9 @@ static class Agenda
     public static event Action<CalEvent, bool>? Alert;
 
     public static IReadOnlyList<CalEvent> Upcoming { get; private set; } = Array.Empty<CalEvent>();
+    /// <summary>Compromissos do mês passado até daqui a 3 meses (o mês da página Agenda). No máximo MonthMax.</summary>
+    public static IReadOnlyList<CalEvent> Month { get; private set; } = Array.Empty<CalEvent>();
+    const int MonthMax = 1500;
     public static string LastError { get; private set; } = "";
 
     // No máximo 5 MB: um endereço errado apontando para um arquivo enorme não enche a memória
@@ -53,7 +56,7 @@ static class Agenda
         _on = on;
         FetchTimer.Stop();
         AlertTimer.Stop();
-        if (!on) { Upcoming = Array.Empty<CalEvent>(); Changed?.Invoke(Upcoming); return; }
+        if (!on) { Upcoming = Month = Array.Empty<CalEvent>(); Changed?.Invoke(Upcoming); return; }
         FetchTimer.Start();
         _ = FetchAsync();
     }
@@ -71,7 +74,9 @@ static class Agenda
             var text = await Http.GetStringAsync(url);
             if (!text.Contains("BEGIN:VCALENDAR")) { LastError = "notIcs"; return -1; }
             var from = DateTime.Today;
-            Upcoming = Parse(text, from, from.AddDays(2)).OrderBy(e => e.Start).ToList();
+            var first = new DateTime(from.Year, from.Month, 1);
+            Month = Parse(text, first.AddMonths(-1), first.AddMonths(4)).OrderBy(e => e.Start).Take(MonthMax).ToList();
+            Upcoming = Month.Where(e => e.End > from && e.Start < from.AddDays(2)).ToList();
             LastError = "";
             Changed?.Invoke(Upcoming);
             ScheduleAlerts();

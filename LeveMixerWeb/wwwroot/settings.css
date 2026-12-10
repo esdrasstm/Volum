@@ -182,6 +182,7 @@ kbd { font-family: inherit; font-size: 9.5px; font-weight: 600; line-height: 1; 
 .segmented.seg-sm button { padding: 5px 10px; font-size: 11.5px; }
 .segmented.dyn { grid-template-columns: repeat(var(--n, 2), 1fr); }
 .segmented.dyn::before { width: calc((100% - 6px) / var(--n, 2)); }
+.segmented.none-on::before { opacity: 0; }   /* uso das IAs: uma IA fixada pela ilha (nenhuma das opções acesa) */
 .segmented.disabled { opacity: .45; pointer-events: none; }
 .stepper, .hotkey-btn { border-color: var(--line); background: var(--seg-bg); border-radius: 999px; }
 .stepper button { border-radius: 999px; }
@@ -619,3 +620,32 @@ details.more.inline .note { margin-top: 8px; }
 .box .setting-row:has(> .segmented) > .setting-text { flex: 1 0 auto; max-width: 100%; }
 .box .setting-row > .segmented { flex: 0 1 auto; max-width: 100%; min-width: 0; margin-left: auto; }
 .foot-card[hidden] { display: none; }
+
+/* Uso das IAs: lista das IAs (ícone, nome, achada ou não, chave) */
+.ai-apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; }
+.ai-app { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--seg-bg); min-width: 0; }
+.ai-app-ico { flex: none; width: 22px; height: 22px; display: grid; place-items: center; color: var(--text); opacity: .45; filter: grayscale(1); transition: opacity .2s, filter .2s; }
+.ai-app.on .ai-app-ico { opacity: 1; filter: none; }
+.ai-app-ico svg { width: 22px; height: 22px; display: block; }
+.ai-app-text { flex: 1; display: grid; gap: 1px; min-width: 0; }
+.ai-app-text b { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ai-app-text small { font-size: 11px; color: var(--ink-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ai-app .switch { flex: none; transform: scale(.85); transform-origin: right center; }
+
+/* Alarmes (Bem-estar): uma linha por alarme (hora, nome, chave, apagar) e os dias embaixo */
+.alarm-rows { display: grid; gap: 8px; padding: 4px 14px 8px; }
+.alarm-rows:empty { display: none; }
+.alarm-row { display: grid; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--seg-bg); transition: opacity .2s; }
+.alarm-row.off :is(input[type=time], input[type=text], .alarm-days) { opacity: .5; }
+.alarm-row-top { display: flex; align-items: center; gap: 8px; }
+.alarm-row input[type=time], .alarm-row input[type=text] { height: 32px; padding: 0 10px; border: 0; border-radius: 8px; background: var(--seg-active); color: var(--text); font: inherit; font-size: 13px; }
+.alarm-row input[type=time] { width: 100px; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; color-scheme: light dark; }
+.alarm-row input[type=text] { flex: 1; min-width: 0; }
+.alarm-row input:focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
+.alarm-del { flex: none; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--ink-dim); cursor: pointer; }
+.alarm-del:hover { background: var(--nav-hover); color: #ff5f57; }
+.alarm-del .ico { width: 16px; height: 16px; }
+.alarm-days { display: flex; gap: 4px; }
+.alarm-days button { width: 32px; height: 26px; padding: 0; border: 0; border-radius: 8px; background: var(--seg-active); color: var(--ink-dim); font: inherit; font-size: 11.5px; cursor: pointer; }
+.alarm-days button[aria-pressed="true"] { background: var(--text); color: var(--bg); font-weight: 600; }
+.feature.on .feat-ico.alarm { background: #ffb340; color: #000; }

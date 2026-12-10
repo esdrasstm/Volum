@@ -10,6 +10,7 @@
   <title>Volum</title>
   <link rel="stylesheet" href="../LeveMixerWeb/wwwroot/island.css">
   <link rel="stylesheet" href="../LeveMixerWeb/wwwroot/mascot.css">
+  <!-- Temas: a parte comum; o arquivo do tema escolhido entra pelo island.js (Volum.useSkin) -->
   <link rel="stylesheet" href="../LeveMixerWeb/wwwroot/skins.css">
   <style>html, body { background: transparent !important; }</style>
 </head>
@@ -53,6 +54,10 @@
           <circle cx="10" cy="10" r="7.5" class="ring-fg" id="miniRingFg"/>
         </svg>
         <!-- Tarefas pendentes: um quadradinho com o número, bem discreto -->
+        <!-- Uso das IAs: a fixada (ou a mais usada / todas somadas) com o tempo de hoje -->
+        <span class="mini-sys" id="miniSys" hidden><span class="mini-sys-dial"><i class="mini-sys-ring" id="miniSysRing"></i><b id="miniSysVal"></b></span><small class="mini-sys-tag" id="miniSysTag"></small></span>
+        <span class="mini-alarm" id="miniAlarm" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 10v3l2 1.5M5 4 2.5 6.5M19 4l2.5 2.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><b id="miniAlarmTime"></b></span>
+        <span class="mini-ai" id="miniAi" hidden><i class="ai-mono" id="miniAiMono"></i><b id="miniAiTime"></b></span>
         <span class="mini-todo" id="miniTodo" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><defs><mask id="tdMa"><rect width="24" height="24" fill="#fff"/><path d="M5.4 12l3.3 3.3L19.8 4.2" fill="none" stroke="#000" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></mask></defs><rect x="2.5" y="6.5" width="15" height="15" rx="4.5" fill="currentColor" mask="url(#tdMa)"/></svg><b id="miniTodoN"></b></span>
       </span>
       <b id="clock" class="clock">--:--</b>
@@ -70,6 +75,8 @@
     </div>
 
     <!-- Pomodoro rodando: bolha ao lado da ilha fechada; ao abrir a ilha, ela entra nela (vira o chip embaixo, à direita) -->
+    <!-- Uso das IAs (opção "Bolha com tempo e tokens"): bolha à esquerda da ilha fechada, como a do Pomodoro à direita -->
+    <div class="ai-bubble" id="aiBubble" aria-hidden="true"><i class="ai-mono" id="aiBubbleIco"></i><span class="ai-bubble-txt"><b id="aiBubbleTime"></b><small id="aiBubbleTok"></small></span></div>
     <div class="pomo-bubble" id="pomoBubble" aria-hidden="true">
       <svg class="bubble-ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="14" class="ring-bg"/><circle cx="18" cy="18" r="14" class="ring-fg" id="bubbleRingFg"/></svg>
       <svg class="bubble-clock" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8.5" fill="#fff"/><path d="M12 9v4.4l2.8 1.7" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.5 2.8h5" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>
@@ -85,6 +92,7 @@
       <span class="osd-bar" id="osdBar" hidden><i></i></span>
       <!-- Tecla de mídia com música conhecida: tocar/pausar à direita (a capa entra no lugar do ícone) -->
       <span class="notice-media-ico" id="noticeMediaIco" hidden></span>
+      <button id="noticeAction2" class="notice-action notice-action2" hidden></button>
       <button id="noticeAction" class="notice-action" hidden></button>
       <button id="noticeClose" class="notice-close" title="Fechar" aria-label="Fechar">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
@@ -214,14 +222,23 @@
           </div>
         </section>
 
-        <!-- Página: agenda (só com o endereço iCal salvo nas configurações); o JS monta a lista -->
+        <!-- Página: agenda (só com o endereço iCal salvo nas configurações): o mês à esquerda (bolinha nos dias com
+             compromisso) e os compromissos do dia escolhido à direita. O JS monta tudo -->
         <section class="page" data-page="agenda" hidden>
-          <div class="agenda">
-            <div class="agenda-head">
-              <svg class="agenda-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2.5a1 1 0 0 1 1 1V5h8V3.5a1 1 0 1 1 2 0V5h.5A2.5 2.5 0 0 1 21 7.5v11a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 18.5v-11A2.5 2.5 0 0 1 5.5 5H6V3.5a1 1 0 0 1 1-1z" fill="currentColor"/><path d="M3 9.5h18" stroke="#000" stroke-width="1.6"/><path d="M7.5 13h2M11 13h2M14.5 13h2M7.5 16.5h2M11 16.5h2" stroke="#000" stroke-width="1.8" stroke-linecap="round"/></svg>
-              <b data-i18n="islandAgenda">Agenda</b>
+          <div class="agenda cal">
+            <div class="cal-month">
+              <div class="cal-head">
+                <button class="cal-nav" id="calPrev" aria-label="‹"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                <b id="calTitle"></b>
+                <button class="cal-nav" id="calNext" aria-label="›"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              </div>
+              <div class="cal-wd" id="calWd"></div>
+              <div class="cal-days" id="calDays"></div>
             </div>
-            <ul class="agenda-list" id="agendaList"></ul>
+            <div class="cal-day">
+              <div class="cal-day-head"><b id="calDayName"></b><small id="calDayDate"></small></div>
+              <ul class="agenda-list" id="agendaList"></ul>
+            </div>
           </div>
         </section>
 
@@ -247,6 +264,49 @@
               <span class="devs-title"><b><span data-i18n="tabDevices">Aparelhos</span> <em class="dev-beta" data-i18n="newsBeta">Beta</em></b><span id="devCount"></span></span>
             </div>
             <ul class="devs-list" id="devList"></ul>
+          </div>
+        </section>
+
+        <!-- Página: uso das IAs (só com a opção ligada); o JS preenche. Clicar numa IA fixa ela na ilha fechada -->
+        <section class="page" data-page="ai" hidden>
+          <div class="ai">
+            <div class="ai-head">
+              <span class="ai-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2c.5 3.9 2.4 6.3 6.6 7.3l1.6.5-1.6.5c-4.2 1-6.1 3.4-6.6 7.3-.5-3.9-2.4-6.3-6.6-7.3L3.8 11l1.6-.5c4.2-1 6.1-3.4 6.6-7.3z" fill="currentColor"/></svg></span>
+              <span class="ai-title"><b data-i18n="tabAi">IA</b><span id="aiSub" hidden></span></span>
+              <span class="ai-periods" id="aiPeriods" role="radiogroup">
+                <button data-p="day" class="on" role="radio" aria-checked="true" data-i18n="aiDay">Hoje</button><button data-p="week" role="radio" aria-checked="false" data-i18n="aiWeek">Semana</button><button data-p="month" role="radio" aria-checked="false" data-i18n="aiMonth">Mês</button><button data-p="year" role="radio" aria-checked="false" data-i18n="aiYear">Ano</button>
+              </span>
+              <!-- Liga/desliga a bolha com tempo e tokens ao lado da ilha fechada (mesma opção das configurações) -->
+              <button class="ai-bub-btn" id="aiBubbleBtn" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="7" width="13" height="10" rx="4" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="4.5" cy="12" r="2.6" fill="currentColor"/></svg></button>
+            </div>
+            <ul class="ai-list" id="aiList"></ul>
+          </div>
+        </section>
+
+        <!-- Página: sistema (CPU, GPU, RAM, disco, temperatura, rede). O C# só mede com ela à vista ou com um número
+             fixado na ilha fechada. Clicar num anel (ou na rede) fixa/solta ele na ilha fechada -->
+        <section class="page" data-page="sys" hidden>
+          <div class="sys">
+            <div class="sys-gauges" id="sysGauges"></div>
+            <div class="sys-foot">
+              <svg class="sys-spark" viewBox="0 0 200 30" preserveAspectRatio="none" aria-hidden="true"><path class="ram" id="sysSparkRam"/><path class="cpu" id="sysSparkCpu"/></svg>
+              <div class="sys-facts">
+                <div id="sysTempRow" hidden><span data-i18n="sysTemp">Temp.</span> <b id="sysTemp"></b></div>
+                <button class="sys-net" id="sysNet"><span>↓</span><b id="sysDown"></b><span>↑</span><b id="sysUp"></b></button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Página: alarmes (lista com a chave de cada um; o "+" abre as configurações para criar) -->
+        <section class="page" data-page="alarm" hidden>
+          <div class="alarms">
+            <div class="alarm-head">
+              <svg class="alarm-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7.5" fill="currentColor"/><path d="M12 9.5v3.8l2.4 1.5" fill="none" stroke="var(--black)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.2 3.6 2.8 6M18.8 3.6 21.2 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              <span class="alarm-title"><b data-i18n="tabAlarm">Alarmes</b><small id="alarmNext"></small></span>
+              <button class="alarm-add" id="alarmAdd" data-i18n-title="alarmNew" title="Novo alarme"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+            </div>
+            <ul class="alarm-list" id="alarmList"></ul>
           </div>
         </section>
 
@@ -308,6 +368,7 @@
   <script src="island-bridge.js"></script>
   <script src="../LeveMixerWeb/wwwroot/shared.js"></script>
   <script src="../LeveMixerWeb/wwwroot/langs.js"></script>
+  <script src="../LeveMixerWeb/wwwroot/ai-brands.js"></script>
   <script src="../LeveMixerWeb/wwwroot/island.js"></script>
 </body>
 </html>

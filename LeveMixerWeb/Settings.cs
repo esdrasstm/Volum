@@ -100,6 +100,27 @@ sealed class AppSettings
     public bool TodoEnabled { get; set; } = true;
     /// <summary>Bateria dos aparelhos sem fio (fone, mouse, teclado...) na ilha.</summary>
     public bool DevicesEnabled { get; set; } = true;
+    /// <summary>Página "IA" na ilha: tempo de uso de cada IA (e tokens das ferramentas de programação). Desligada por padrão
+    /// (olha qual janela está na frente; a pessoa liga se quiser).</summary>
+    public bool AiEnabled { get; set; }
+    /// <summary>O que fica fixado na ilha fechada: "none", "top" (a mais usada hoje), "all" (todas somadas) ou o id de uma IA.</summary>
+    public string AiPin { get; set; } = "none";
+    /// <summary>Ler os registros do Claude Code e do Codex neste PC para contar tokens.</summary>
+    public bool AiTokens { get; set; } = true;
+    public bool AiBubble { get; set; } = false;   // bolha com tempo e tokens ao lado da ilha fechada (na ilha fica só o ícone)
+    /// <summary>Quais IAs contam (id → ligada). Sem a chave = ainda não achada: liga sozinha quando o Volum acha a IA
+    /// instalada ou em uso (AiUsage.Found). Desligada pela pessoa = fica desligada. Mexer só pelo AiUsage (trava).</summary>
+    public System.Collections.Generic.Dictionary<string, bool> AiApps { get; set; } = new();
+    /// <summary>Página "Sistema" na ilha (CPU, GPU, RAM, disco, temperatura, rede). Desligada por padrão.</summary>
+    public bool SysEnabled { get; set; }
+    /// <summary>O que fica fixado na ilha fechada: "none", "cpu", "gpu", "ram" ou "net".</summary>
+    public string SysPin { get; set; } = "none";
+    /// <summary>Alarmes na ilha (a lista fica em alarms.json). Desligado por padrão.</summary>
+    public bool AlarmsEnabled { get; set; }
+    /// <summary>Som do alarme: "bell", "chime" ou "drops" (Alarms.Sounds).</summary>
+    public string AlarmSound { get; set; } = "bell";
+    /// <summary>Minutos da soneca.</summary>
+    public int AlarmSnoozeMin { get; set; } = 10;
     /// <summary>Em cima das abas, deixar um tracinho no topo que abre a ilha com clique (em vez de sumir de vez).</summary>
     public bool IslandTuckLine { get; set; }
 

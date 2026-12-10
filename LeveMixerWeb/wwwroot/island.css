@@ -930,34 +930,25 @@ html.at-bottom .island.pomo-on.open .pomo-bubble { transform: translate(-40px, -
 .tabbar { display: none; }
 .tabbar[hidden] { display: none !important; }
 
-/* ---------- Pomodoro: aviso com destaque (fim do foco e da pausa) ----------
-   O C# manda kind "pomo": o relógio balança de tempos em tempos, duas ondas saem dele
-   e o botão pulsa. O aviso fica até alguém clicar (e o som toca de novo em 20 s). */
-.noticebar[data-kind="pomo"] .notice-icon { position: relative; overflow: visible; }
-.noticebar[data-kind="pomo"] .notice-icon::before,
-.noticebar[data-kind="pomo"] .notice-icon::after {
-  content: ""; position: absolute; inset: -3px; border-radius: 50%;
-  border: 1.5px solid var(--text, #fff); opacity: 0; pointer-events: none;
-  animation: pomo-ring 1.8s cubic-bezier(.2, .6, .3, 1) infinite;
-}
-.noticebar[data-kind="pomo"] .notice-icon::after { animation-delay: .9s; }
-@keyframes pomo-ring { 0% { transform: scale(.55); opacity: .75; } 100% { transform: scale(1.7); opacity: 0; } }
-.noticebar[data-kind="pomo"] .notice-icon svg { transform-origin: 50% 58%; animation: pomo-shake 2.4s ease-in-out infinite; }
-@keyframes pomo-shake {
-  0%, 66%, 100% { transform: rotate(0); }
-  70% { transform: rotate(-16deg); } 74% { transform: rotate(14deg); } 78% { transform: rotate(-10deg); }
-  82% { transform: rotate(7deg); } 86% { transform: rotate(-3deg); } 90% { transform: rotate(0); }
-}
-.noticebar[data-kind="pomo"] .notice-action { animation: pomo-glow 1.8s ease-in-out infinite; }
-@keyframes pomo-glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); } 50% { box-shadow: 0 0 0 4px rgba(255, 255, 255, .2); } }
+/* ---------- Avisos altos: fim do foco/pausa do Pomodoro ("pomo") e alarme ("alarm") ----------
+   Sem ondas, bolinha ou brilho pulsando (Esdras, 10/12: "parecia IA genérica"). O ícone fica solto e dá uma
+   tremidinha curta a cada 4 s (o alarme toca o som no mesmo ritmo). O aviso fica até alguém clicar. */
 .island.alerting.pomo-alert { --h: 76px; --r: 22px; }
-.noticebar[data-kind="pomo"] { height: 76px; padding: 0 14px 0 16px; gap: 14px; }
-.noticebar[data-kind="pomo"] .notice-icon { width: 44px; height: 44px; border-radius: 50%; background: rgba(255, 255, 255, .1); }
-.noticebar[data-kind="pomo"] .notice-icon svg { width: 26px; height: 26px; }
-.noticebar[data-kind="pomo"] .notice-text { display: grid; gap: 3px; white-space: nowrap; }
-.noticebar[data-kind="pomo"] .notice-text b { font-size: 17px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
-.noticebar[data-kind="pomo"] .notice-text span { font-size: 13px; }
-.noticebar[data-kind="pomo"] .notice-action { padding: 9px 16px; border-radius: 11px; font-size: 13.5px; font-weight: 700; }
+.noticebar:is([data-kind="pomo"], [data-kind="alarm"]) { height: 76px; padding: 0 14px 0 18px; gap: 12px; }
+.noticebar:is([data-kind="pomo"], [data-kind="alarm"]) .notice-icon { width: 28px; height: 44px; border-radius: 0; background: none; overflow: visible; }
+.noticebar:is([data-kind="pomo"], [data-kind="alarm"]) .notice-icon svg { width: 28px; height: 28px; transform-origin: 50% 55%; animation: alert-ring 4s linear infinite; }
+@keyframes alert-ring {
+  0% { transform: rotate(0); } 2% { transform: rotate(-11deg); } 4% { transform: rotate(11deg); } 6% { transform: rotate(-9deg); }
+  8% { transform: rotate(9deg); } 10% { transform: rotate(-5deg); } 12% { transform: rotate(4deg); } 14%, 100% { transform: rotate(0); }
+}
+.noticebar:is([data-kind="pomo"], [data-kind="alarm"]) .notice-text { display: grid; gap: 3px; white-space: nowrap; }
+.noticebar:is([data-kind="pomo"], [data-kind="alarm"]) .notice-text b { font-size: 17px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+.noticebar:is([data-kind="pomo"], [data-kind="alarm"]) .notice-text span { font-size: 13px; }
+.noticebar:is([data-kind="pomo"], [data-kind="alarm"]) .notice-action { padding: 9px 16px; border-radius: 11px; font-size: 13.5px; font-weight: 700; }
+/* Alarme: a hora grande e fina (como na página Alarmes) é o destaque */
+.noticebar[data-kind="alarm"] .notice-text { gap: 2px; }
+.noticebar[data-kind="alarm"] .notice-text b { font-size: 30px; font-weight: 300; letter-spacing: -1.2px; line-height: 1; font-variant-numeric: tabular-nums; overflow: visible; }
+.noticebar[data-kind="alarm"] .notice-text span { font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---------- Direita do player: funções ativas (16/11/2026) ----------
    O ícone do clima saiu daqui. Com o Pomodoro rodando, ao abrir no player a bolha de fora voa até o botão
@@ -1192,6 +1183,49 @@ html.cover-burn-on .track.swap .meta { animation: track-swap .55s cubic-bezier(.
 .dev-notice-ico { display: grid; place-items: center; width: 100%; height: 100%; color: #fff; }
 .dev-notice-ico svg { width: 20px; height: 20px; }
 
+/* ---------- Uso das IAs (página "IA") ----------
+   Cabeçalho como o dos Aparelhos (ícone na caixa de 44) com os períodos à direita; uma linha por IA: inicial, nome,
+   barra (pelo tempo) e o tempo (com os tokens antes, em cinza, quando houver). 3 linhas à vista, o resto rola. */
+.ai { display: grid; gap: 4px; }
+.ai-head { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.ai-icon { flex: none; width: 44px; height: 28px; display: grid; place-items: center; color: var(--text); }
+.ai-icon svg { width: 24px; height: 24px; }
+.ai-title { flex: 1; min-width: 0; display: grid; }
+.ai-title b { font-size: 16px; font-weight: 600; letter-spacing: -.4px; }
+.ai-title span { font-size: 12px; color: var(--subtext); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.ai-periods { flex: none; display: flex; gap: 1px; padding: 2px; border-radius: 9px; background: var(--soft-hover, rgba(255, 255, 255, .08)); }
+.ai-periods button { padding: 3px 6px; border: 0; border-radius: 7px; background: transparent; color: var(--subtext); font: inherit; font-size: 10.5px; cursor: pointer;
+  transition: background .2s ease, color .2s ease; }
+.ai-periods button:hover { color: var(--text); }
+.ai-periods button.on { background: var(--text); color: #000; font-weight: 600; }
+.ai-list { list-style: none; margin: 0; padding: 0 4px 0 0; display: grid; gap: 3px; max-height: 70px; overflow-y: auto;
+  overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .2) transparent; }
+.ai-list li { display: flex; align-items: center; gap: 10px; min-height: 21px; padding-right: 2px; border-radius: 7px; cursor: pointer; }
+.ai-list li:hover .ai-name { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255, 255, 255, .3); }
+.ai-list li.empty { cursor: default; color: var(--subtext); font-size: 12px; padding-left: 54px; }
+.ai-list li.empty:hover .ai-name { text-decoration: none; }
+.ai-ico { flex: none; width: 44px; display: grid; place-items: center; }
+.ai-mono { display: inline-grid; place-items: center; width: 20px; height: 20px; color: var(--text); }   /* ícone da IA (ai-brands.js) */
+.ai-mono svg { width: 20px; height: 20px; display: block; }
+.mini-ai .ai-mono, .mini-ai .ai-mono svg { width: 16px; height: 16px; }
+.ai-mono.all svg { width: 14px; height: 14px; }
+.ai-main { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.ai-top { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.ai-name { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ai-pin { display: inline-block; width: 5px; height: 5px; margin-left: 6px; border-radius: 50%; background: var(--text); vertical-align: 2px; }
+.ai-bar { display: block; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .12); overflow: hidden; }
+.ai-bar i { display: block; height: 100%; border-radius: 2px; background: var(--text); transition: width .6s var(--spring); }
+.ai-list li + li .ai-bar i { opacity: .6; }
+.ai-val { flex: none; text-align: right; font-size: 12.5px; font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ai-val small { font-size: 11px; font-weight: 400; color: var(--subtext); unicode-bidi: isolate; margin-inline-end: 4px; }
+
+/* Ilha fechada: a IA fixada com o tempo de hoje (à esquerda, como o contador de tarefas) */
+.mini-ai { display: inline-flex; align-items: center; gap: 5px; margin-left: 4px; color: var(--text); font-size: 12px; font-variant-numeric: tabular-nums; }
+.mini-ai[hidden] { display: none; }
+.mini-ai b { font-weight: 600; letter-spacing: -.2px; white-space: nowrap; }
+.island.idle .mini-ai { display: none; }
+.mini.mini-tight .mini-ai b { display: none; }   /* apertado: fica só a inicial */
+
 /* Ilha fechada: aparelhos sem fio entre a hora e o clima (ícone num anel com a carga, sem porcentagem) */
 .mini-devs { display: inline-flex; align-items: center; gap: 5px; }
 .mini-devs[hidden] { display: none; }
@@ -1302,7 +1336,7 @@ html.look-noclock .island.peek.music-playing .mini .clock { display: block; }
 /* Espiada rápida: a onda e o contador de tarefas saem para a data caber; os lados ficam do tamanho do que têm e a
    hora + data usam o meio (sem passar por cima de nada); se ainda faltar espaço, a data termina em "…" */
 .island.peek .mini { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 8px; }
-.island.peek .mini .wave, .island.peek .mini-todo { display: none !important; }
+.island.peek .mini .wave, .island.peek .mini-todo, .island.peek .mini-ai { display: none !important; }
 .island.peek .clock { grid-column: 2; justify-self: center; min-width: 0; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .island.peek .mini-left { grid-column: 1; }
 .island.peek .mini-right { grid-column: 3; }
@@ -1445,3 +1479,157 @@ html.cover-art .island-art { display: block; }
 .island.art-on .full { --text: #fff; --subtext: rgba(255, 255, 255, .74); color: #fff; }
 .island.art-on .full .cover { display: none; }
 .island.art-on .full .meta b, .island.art-on .full .meta span { text-shadow: 0 1px 8px rgba(0, 0, 0, .35); }
+
+/* ---------- Agenda com o mês (0.13): grade do mês à esquerda, o dia escolhido à direita ---------- */
+.agenda.cal { display: grid; grid-template-columns: 148px 1fr; gap: 14px; height: 118px; padding-top: 0; }
+.cal-month { display: grid; grid-template-rows: 16px 11px 1fr; gap: 2px; min-width: 0; }
+.cal-head { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.cal-head b { font-size: 11.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-nav { flex: none; display: grid; place-items: center; width: 16px; height: 16px; padding: 0; border: 0; border-radius: 5px; background: none; color: var(--subtext); cursor: pointer; }
+.cal-nav svg { width: 11px; height: 11px; }
+.cal-nav:hover { background: var(--soft); color: var(--text); }
+.cal-wd, .cal-days { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; }
+.cal-wd span { font-size: 8.5px; line-height: 11px; color: var(--subtext); text-transform: uppercase; }
+.cal-days { grid-auto-rows: 14px; }
+.cal-days button { position: relative; padding: 0; border: 0; border-radius: 5px; background: none; color: var(--text); font: inherit; font-size: 9.5px; line-height: 14px;
+  font-variant-numeric: tabular-nums; cursor: pointer; }
+.cal-days button:hover { background: var(--soft); }
+.cal-days button.out { color: var(--subtext); opacity: .5; }
+.cal-days button.has::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 3px; height: 3px; margin-left: -1.5px; border-radius: 50%; background: #64b5ff; }
+.cal-days button.today { background: var(--text); color: var(--black); font-weight: 700; opacity: 1; }
+.cal-days button.today.has::after { background: var(--black); }
+.cal-days button.sel:not(.today) { box-shadow: inset 0 0 0 1px var(--subtext); }
+.cal-day { display: grid; align-content: start; gap: 6px; min-width: 0; }
+.cal-day-head { display: flex; align-items: baseline; gap: 6px; min-width: 0; white-space: nowrap; }
+.cal-day-head b { font-size: 14px; font-weight: 600; letter-spacing: -.3px; overflow: hidden; text-overflow: ellipsis; }
+.cal-day-head small { flex: none; font-size: 11px; color: var(--subtext); }
+.agenda.cal .agenda-list { gap: 5px; }
+.agenda.cal .agenda-list li { gap: 8px; }
+.agenda.cal .agenda-when { width: auto; min-width: 38px; font-size: 11px; }
+.agenda.cal .agenda-title { font-size: 12.5px; }
+.agenda.cal .agenda-empty { font-size: 12px; }
+.agenda-more { font-size: 11px; color: var(--subtext); }
+
+/* ---------- Sistema (0.13): 4 anéis em cima (clique fixa na ilha fechada), gráfico de CPU/RAM e rede embaixo ---------- */
+.sys { display: grid; grid-template-rows: auto 1fr; gap: 8px; height: 118px; }
+.sys-gauges { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.sys-gauge { position: relative; display: grid; justify-items: center; gap: 3px; padding: 3px 0 2px; border: 0; border-radius: 12px; background: none; color: var(--text); font: inherit; cursor: pointer; }
+.sys-gauge[data-k="disk"] { cursor: default; }
+.sys-gauge:not([data-k="disk"]):hover { background: var(--soft); }
+.sys-ring { position: relative; display: block; width: 44px; height: 44px; }
+.sys-ring svg { position: absolute; inset: 0; width: 44px; height: 44px; }
+.sys-ring svg circle + circle { transition: stroke-dashoffset .8s var(--spring), stroke .4s; }
+.sys-pct { position: absolute; top: 3px; left: 0; right: 0; height: 44px; display: grid; place-items: center; font-size: 12px; font-weight: 600; letter-spacing: -.3px; font-variant-numeric: tabular-nums; }
+.sys-gauge small { font-size: 10px; line-height: 1; color: var(--subtext); white-space: nowrap; }
+.sys-gauge.na { opacity: .45; }
+.sys-gauge.pinned small::after, .sys-net.pinned::after { content: ""; display: inline-block; width: 4px; height: 4px; margin-left: 4px; border-radius: 50%; background: var(--text); vertical-align: 1px; }
+.sys-foot { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 12px; min-height: 0; }
+.sys-spark { width: 100%; height: 30px; overflow: visible; }
+.sys-spark path { fill: none; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.sys-spark .cpu { stroke: #64b5ff; }
+.sys-spark .ram { stroke: rgba(255, 255, 255, .3); }
+.sys-facts { display: grid; justify-items: end; gap: 2px; font-size: 10.5px; white-space: nowrap; }
+.sys-facts span { color: var(--subtext); }
+.sys-facts b { font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; margin-right: 4px; }
+.sys-net { display: flex; align-items: baseline; gap: 2px; padding: 2px 4px; margin-right: -4px; border: 0; border-radius: 6px; background: none; font: inherit; cursor: pointer; }
+.sys-net:hover { background: var(--soft); }
+.sys-net b:last-of-type { margin-right: 0; }
+
+.mini-sys { display: inline-flex; align-items: center; gap: 5px; margin-left: 4px; color: var(--text); font-size: 12px; font-variant-numeric: tabular-nums; }
+.mini-sys[hidden] { display: none; }
+.mini-sys-ring, .mini-sys-ring svg { display: block; width: 18px; height: 18px; }
+.mini-sys b { font-weight: 600; letter-spacing: -.2px; white-space: nowrap; }
+.mini.mini-tight .mini-sys b { display: none; }
+.mini-right > .mini-sys, .mini-right > .mini-alarm, .mini-right > .mini-ai { margin-left: 0; }
+
+/* ---------- Alarmes (0.13): página com a lista e a chave de cada um; o próximo na ilha fechada ---------- */
+.alarms { display: grid; grid-template-rows: auto 1fr; gap: 4px; height: 118px; }
+.alarm-head { display: flex; align-items: center; gap: 12px; min-height: 32px; }
+.alarm-icon { flex: none; width: 44px; height: 26px; color: var(--text); }
+.alarm-title { flex: 1; display: flex; align-items: baseline; gap: 8px; min-width: 0; white-space: nowrap; }
+.alarm-title b { font-size: 16px; font-weight: 600; letter-spacing: -.4px; }
+.alarm-title small { font-size: 11.5px; color: var(--subtext); overflow: hidden; text-overflow: ellipsis; }
+.alarm-add { flex: none; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 9px; background: var(--soft); color: var(--text); cursor: pointer; }
+.alarm-add:hover { background: var(--soft-hover); }
+.alarm-add svg { width: 13px; height: 13px; }
+.alarm-list { list-style: none; margin: 0; padding: 0; display: grid; align-content: start; max-height: 82px; overflow-y: auto; scrollbar-width: none; }
+.alarm-list::-webkit-scrollbar { display: none; }
+.alarm-list li { display: grid; grid-template-columns: 56px 1fr auto; align-items: center; gap: 10px; height: 27px; transition: opacity .25s; }
+.alarm-list li + li { border-top: 1px solid rgba(255, 255, 255, .07); }
+.alarm-list li.off { opacity: .4; }
+.alarm-time { font-size: 18px; font-weight: 300; letter-spacing: -.6px; font-variant-numeric: tabular-nums; }
+.alarm-text { display: flex; align-items: baseline; gap: 8px; min-width: 0; white-space: nowrap; }
+.alarm-text b { font-size: 12.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.alarm-text small { font-size: 10.5px; color: var(--subtext); overflow: hidden; text-overflow: ellipsis; }
+.alarm-switch { position: relative; width: 30px; height: 18px; padding: 0; border: 0; border-radius: 9px; background: rgba(255, 255, 255, .18); cursor: pointer; }
+.alarm-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 12px; height: 12px; border-radius: 50%; background: #fff; transition: left .25s var(--spring); }
+.alarm-switch.on { background: var(--text); }
+.alarm-switch.on::after { left: 15px; background: var(--black); }
+.alarm-list li.alarm-empty { display: block; height: auto; padding: 6px 0 0 56px; font-size: 12px; color: var(--subtext); }
+
+.mini-alarm { display: inline-flex; align-items: center; gap: 4px; margin-left: 4px; color: #ffb340; font-size: 12px; font-variant-numeric: tabular-nums; }
+.mini-alarm[hidden] { display: none; }
+.mini-alarm svg { width: 14px; height: 14px; }
+.mini-alarm b { font-weight: 600; }
+.mini.mini-tight .mini-alarm b { display: none; }
+.island.idle .mini-sys, .island.idle .mini-alarm { display: none; }
+.island.peek .mini-sys, .island.peek .mini-alarm { display: none !important; }
+
+/* Aviso com dois botões (alarme: Soneca + Parar) */
+.notice-action2 { background: var(--soft) !important; color: var(--text) !important; }
+.noticebar[data-kind="alarm"] .notice-action:not(.notice-action2) { background: #ffb340; color: #000; }
+.noticebar[data-kind="alarm"] .notice-action2 { animation: none; }
+.mini .drop { display: none !important; }   /* sem espaço do lado da hora (fitMiniDevices) */
+.noticebar[data-kind="alarm"] .notice-close { display: none; }   /* alarme: "Parar" já fecha */
+.noticebar[data-kind="alarm"] .notice-text { flex: 1 1 auto; min-width: 70px; }
+.noticebar[data-kind="alarm"] .notice-action { padding: 9px 13px; font-size: 13px; }
+
+/* Ilha fechada mais larga com coisas fixadas (0.13): o JS mede e põe --closed-w (o C# acompanha com "closedW") */
+.mini { width: var(--closed-w, 270px); }
+.island.closed { --w: var(--closed-w, 270px); }
+.pomo-bubble { margin-left: calc(var(--closed-w, 270px) / 2 + 8px); }   /* bolha do Pomodoro acompanha a ilha mais larga */
+
+/* Ilha fechada com mais respiro (Esdras, 10/12: estava "espremido") e sistema fixado = anel do tamanho da bateria com o número dentro */
+.island.closed .mini-left, .island.closed .mini-right { gap: 12px; }
+.island.closed .mini-sys, .island.closed .mini-alarm, .island.closed .mini-ai { margin-left: 0; }
+.mini-alarm { gap: 5px; }
+.mini-ai { gap: 6px; }
+.mini-sys.in-ring { gap: 5px; }
+.mini-sys .mini-sys-dial { display: inline-flex; align-items: center; gap: 5px; }
+.mini-sys.in-ring .mini-sys-dial { display: inline-grid; place-items: center; width: 24px; height: 24px; gap: 0; }
+.mini-sys.in-ring .mini-sys-dial > * { grid-area: 1 / 1; }
+.mini-sys-tag { font-size: 9px; font-weight: 600; letter-spacing: .4px; color: var(--subtext); }
+.mini-sys-tag:empty { display: none; }
+.mini-sys.in-ring .mini-sys-ring, .mini-sys.in-ring .mini-sys-ring svg { width: 24px; height: 24px; }
+.mini-sys.in-ring b { font-size: 8.5px; font-weight: 700; letter-spacing: -.3px; line-height: 1; }
+.mini.mini-tight .mini-sys.in-ring b { display: block; }   /* dentro do anel não ocupa espaço: fica sempre */
+
+/* IA na ilha fechada: só o ícone (o tempo e os tokens vão para a bolha, se ligada) */
+.mini-ai b { display: none !important; }
+/* Bolha da IA: à esquerda da ilha fechada (8 px de vão), sai de trás dela com uma molinha, como a do Pomodoro */
+.ai-bubble {
+  position: absolute; top: 0; right: 50%; margin-right: calc(var(--closed-w, 270px) / 2 + 8px);
+  height: 50px; max-width: 200px; overflow: hidden; padding: 0 14px; display: flex; align-items: center; gap: 8px;
+  background: var(--black); color: var(--text); border-radius: 16px; white-space: nowrap;
+  opacity: 0; transform: translateX(24px) scale(.5); transform-origin: right center; pointer-events: none;
+  transition: transform .45s var(--soft-spring), opacity .12s ease;
+}
+html:not(.floating) .ai-bubble { border-radius: 0 0 16px 16px; }
+.floating .ai-bubble { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); }
+html.at-bottom .ai-bubble { top: auto; bottom: 0; }
+.ai-bubble .ai-mono, .ai-bubble .ai-mono svg { width: 18px; height: 18px; }
+.ai-bubble .ai-mono[hidden] { display: none; }
+.ai-bubble-txt { display: grid; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.ai-bubble-txt b { font-size: 12px; font-weight: 600; letter-spacing: -.2px; }
+.ai-bubble-txt small { font-size: 10px; color: var(--subtext); }
+.ai-bubble-txt small[hidden] { display: none; }
+.island.ai-bub.closed:not(.peek) .ai-bubble { opacity: 1; transform: none; transition: transform .6s var(--bounce) .12s, opacity .25s ease .12s; }
+
+/* Página IA: botão da bolha (ao lado de Hoje/Semana/Mês/Ano) */
+.ai-bub-btn { flex: none; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 9px;
+  background: var(--soft-hover, rgba(255, 255, 255, .08)); color: var(--subtext); cursor: pointer; transition: background .15s ease, color .15s ease; }
+.ai-bub-btn svg { width: 16px; height: 16px; }
+.ai-bub-btn:hover { color: var(--text); }
+.ai-bub-btn.on { background: var(--text); color: #000; }
+.ai-head { gap: 8px; }
+#aiSub { display: none !important; }   /* resumo tirado (Esdras, 10/12): o cabeçalho ficava apertado com o botão da bolha */

@@ -288,35 +288,95 @@
   }
 
   /* ---------------- Agenda ----------------
-     O C# manda os próximos compromissos de hoje e amanhã (já em horário local, em ms). Montado com textContent:
-     o título vem da agenda da pessoa e nunca vira HTML. */
-  let agendaOn = false, agenda = [];
+     O C# manda os compromissos do mês passado até daqui a 3 meses (horário local, em ms) e o 1º dia da semana.
+     Página: o mês (bolinha nos dias com compromisso; clique num dia) e os compromissos do dia escolhido.
+     Montado com textContent: o título vem da agenda da pessoa e nunca vira HTML. */
+  let agendaOn = false, agenda = [], calMonth = [], calFdow = 0;
+  let calView = null, calSel = null;   // mês à vista (dia 1) e dia escolhido (null = hoje)
+  const dayKey = (d) => d.getFullYear() * 10000 + d.getMonth() * 100 + d.getDate();
+  const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  // compromissos que tocam um dia (os de dia inteiro terminam à meia-noite do dia seguinte)
+  function eventsOn(day) {
+    const a = startOfDay(day).getTime(), b = a + 86400000;
+    return calMonth.filter((e) => e.s < b && (e.e > a || e.s >= a));
+  }
   function showAgenda() {
-    const list = $('agendaList');
+    const today = startOfDay(new Date());
+    if (!calView) calView = new Date(today.getFullYear(), today.getMonth(), 1);
+    const sel = calSel || today;
+    const tag = V.langTag(lang);
+    const mt = calView.toLocaleDateString(tag, { month: 'long', year: 'numeric' });
+    $('calTitle').textContent = mt.charAt(0).toLocaleUpperCase(tag) + mt.slice(1);
+    // nomes dos dias (letra só), a partir do 1º dia da semana do Windows
+    const wd = [];
+    for (let i = 0; i < 7; i++) {
+      const s = document.createElement('span');
+      s.textContent = new Date(2023, 0, 1 + (calFdow + i) % 7).toLocaleDateString(tag, { weekday: 'narrow' });   // 01/01/2023 foi domingo
+      wd.push(s);
+    }
+    $('calWd').replaceChildren(...wd);
+    // dias com compromisso (uma passada só pela lista)
+    const has = new Set();
+    for (const e of calMonth) {
+      const end = e.e > e.s ? e.e - 1 : e.s;
+      for (let d = startOfDay(new Date(e.s)); d.getTime() <= end && has.size < 5000; d.setDate(d.getDate() + 1)) has.add(dayKey(d));
+    }
+    const first = new Date(calView);
+    first.setDate(1 - (first.getDay() - calFdow + 7) % 7);
+    const cells = [];
+    for (let i = 0; i < 42; i++) {
+      const d = new Date(first.getFullYear(), first.getMonth(), first.getDate() + i);
+      const b = document.createElement('button');
+      b.textContent = d.getDate();
+      if (d.getMonth() !== calView.getMonth()) b.classList.add('out');
+      if (has.has(dayKey(d))) b.classList.add('has');
+      if (dayKey(d) === dayKey(today)) b.classList.add('today');
+      if (dayKey(d) === dayKey(sel)) b.classList.add('sel');
+      b.setAttribute('aria-label', d.toLocaleDateString(tag, { day: 'numeric', month: 'long' }));
+      b.addEventListener('click', () => {
+        calSel = dayKey(d) === dayKey(today) ? null : d;
+        if (d.getMonth() !== calView.getMonth()) calView = new Date(d.getFullYear(), d.getMonth(), 1);
+        showAgenda();
+      });
+      cells.push(b);
+    }
+    $('calDays').replaceChildren(...cells);
+    // o dia escolhido: nome e data em cima, compromissos embaixo
+    const isToday = dayKey(sel) === dayKey(today);
+    const tomorrow = dayKey(sel) === dayKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1));
+    const name = isToday ? t('agendaToday') : tomorrow ? t('agendaTomorrow') : sel.toLocaleDateString(tag, { weekday: 'long' });
+    $('calDayName').textContent = name.charAt(0).toLocaleUpperCase(tag) + name.slice(1);
+    $('calDayDate').textContent = sel.toLocaleDateString(tag, { day: 'numeric', month: 'short' });
     const now = Date.now();
-    const today = new Date().toDateString();
-    const fmt = (ms) => new Date(ms).toLocaleTimeString(V.langTag(lang), { hour: '2-digit', minute: '2-digit' });
-    const items = agenda.slice(0, 3).map((e) => {
+    const fmt = (ms) => new Date(ms).toLocaleTimeString(tag, { hour: '2-digit', minute: '2-digit' });
+    let list = eventsOn(sel);
+    if (isToday) list = list.filter((e) => e.a || e.e > now);   // hoje: só o que ainda não acabou
+    list.sort((x, y) => (y.a - x.a) || x.s - y.s);
+    const items = list.slice(0, 3).map((e) => {
       const li = document.createElement('li');
       const when = document.createElement('span');
       when.className = 'agenda-when';
-      const tomorrow = new Date(e.start).toDateString() !== today;
-      when.textContent = e.allDay ? t('agendaAllDay') : e.start <= now ? t('agendaNow') : (tomorrow ? t('agendaTomorrow') + ' ' : '') + fmt(e.start);
-      if (!e.allDay && e.start <= now) li.classList.add('now');
+      const started = !e.a && e.s <= now && e.e > now;
+      when.textContent = e.a ? t('agendaAllDay') : started ? t('agendaNow') : fmt(e.s);
+      if (started) li.classList.add('now');
       const title = document.createElement('span');
       title.className = 'agenda-title';
-      title.textContent = e.title;
+      title.textContent = e.t;
       li.append(when, title);
       return li;
     });
+    if (list.length > 3) { const li = document.createElement('li'); li.className = 'agenda-more'; li.textContent = '+' + (list.length - 3); items.push(li); }
     if (!items.length) {
       const li = document.createElement('li');
       li.className = 'agenda-empty';
-      li.textContent = t('agendaEmpty');
+      li.textContent = t(isToday ? 'agendaEmpty' : 'agendaNothing');
       items.push(li);
     }
-    list.replaceChildren(...items);
+    $('agendaList').replaceChildren(...items);
   }
+  $('calPrev').addEventListener('click', () => { calView = new Date(calView.getFullYear(), calView.getMonth() - 1, 1); showAgenda(); });
+  $('calNext').addEventListener('click', () => { calView = new Date(calView.getFullYear(), calView.getMonth() + 1, 1); showAgenda(); });
+  $('calDays').addEventListener('pointerdown', (e) => e.stopPropagation());   // clicar num dia não arrasta a página
 
   /* ---------------- Clima ----------------
      O C# manda o clima de agora e as próximas 5 horas (Open-Meteo, códigos WMO). Ícones de traço, como os outros. */
@@ -1021,6 +1081,43 @@
     const m = document.querySelector('.mini').getBoundingClientRect(), x = m.left + m.width / 2;
     return { left: x, right: x };
   }
+  /* Ilha fechada mais larga (0.13): o que foi fixado (IA, sistema, alarme...) aparece com o número do lado, e a ilha
+     cresce para os dois lados até caber (a hora continua no meio). Base 270, máximo 560; passou disso, o aperto de
+     sempre (mini-tight / drop) resolve. O C# ajusta a janela com "closedW". */
+  const CLOSED_BASE = 270, CLOSED_MAX = 560;
+  let closedW = CLOSED_BASE;
+  function growClosed() {
+    // Aberta / aviso: não mede (a largura fica como estava e a forma volta direto para ela ao fechar, sem retarget no meio)
+    if (mode !== 'closed' && mode !== 'idle') return;
+    const mini = document.querySelector('.mini');
+    document.documentElement.style.setProperty('--closed-w', CLOSED_MAX + 'px');   // mede com folga (sem pintar no meio)
+    // Medidas sem a escala da animação (fechando, a .mini está em scale(.92) por um instante e a ilha saía estreita)
+    const sc = (mini.getBoundingClientRect().width / mini.offsetWidth) || 1;
+    const span = (sel) => {
+      let a = Infinity, b = -Infinity;
+      document.querySelectorAll(sel).forEach((e) => { if (!e.offsetWidth) return; const r = e.getBoundingClientRect(); a = Math.min(a, r.left); b = Math.max(b, r.right); });
+      return b > a ? (b - a) / sc : 0;
+    };
+    // Fixados (sistema, alarme, IA) voltam para a esquerda e, se ela ficar bem mais cheia que a direita, passam para
+    // a direita da hora um por um: a hora continua no meio e a ilha cresce menos (sem esconder os números)
+    const L = document.querySelector('.mini-left'), Rt = document.querySelector('.mini-right');
+    const pins = ['miniSys', 'miniAlarm', 'miniAi'].map($);
+    pins.forEach((p) => L.insertBefore(p, $('miniTodo')));
+    if (mode !== 'idle' && !island.classList.contains('peek')) {
+      for (const p of pins.slice().reverse()) {
+        if (!p.offsetWidth) continue;
+        const a = span('.mini-left > *'), b = span('.mini-right > *'), pw = p.offsetWidth + 8;
+        if (Math.max(a - pw, b + pw) < a) Rt.insertBefore(p, Rt.firstChild);
+      }
+    }
+    const side = Math.max(span('.mini-left > *'), span('.mini-right > *'));
+    const mid = Math.max(span('#clock'), span('#miniSong'));
+    const pad = parseFloat(getComputedStyle(mini).paddingLeft) + parseFloat(getComputedStyle(mini).paddingRight);
+    let w = Math.ceil(2 * side + mid + pad + 36);   // folga dos dois lados da hora (não ficar espremido)
+    w = mode === 'idle' || island.classList.contains('peek') ? CLOSED_BASE : Math.max(CLOSED_BASE, Math.min(CLOSED_MAX, w));
+    document.documentElement.style.setProperty('--closed-w', w + 'px');
+    if (w !== closedW) { closedW = w; post({ type: 'closedW', w }); if (mode === 'closed') springTo(); }   // a forma preta vai junto (a mola só relê o tamanho quando chamada)
+  }
   function fitMiniDevices() {
     // Cabe se nada encosta na hora: a esquerda (capa, bateria, tarefas) e a direita (aparelhos, clima, onda)
     // (comparado com a ilha sem aparelhos: o que já estava apertado à esquerda não é culpa deles)
@@ -1033,9 +1130,16 @@
     // Esquerda apertada (ex.: capa + bateria + tarefas com a hora "10:07 AM"): o contador de tarefas sai, senão fica embaixo da hora
     const mini = document.querySelector('.mini');
     mini.classList.remove('mini-tight');
-    let leftEnd = -Infinity;
-    document.querySelectorAll('.mini-left > *').forEach((e) => { if (e.offsetWidth) leftEnd = Math.max(leftEnd, e.getBoundingClientRect().right); });
-    if (leftEnd > clockBox().left - 3) mini.classList.add('mini-tight');
+    document.querySelectorAll('.mini .drop').forEach((e) => e.classList.remove('drop'));
+    growClosed();
+    const leftOver = () => {
+      let leftEnd = -Infinity;
+      document.querySelectorAll('.mini-left > *').forEach((e) => { if (e.offsetWidth) leftEnd = Math.max(leftEnd, e.getBoundingClientRect().right); });
+      return leftEnd > clockBox().left - 3;
+    };
+    if (leftOver()) mini.classList.add('mini-tight');
+    // Ainda encostando na hora (0.13: alarme, IA e sistema juntos): sai um por um, o menos importante primeiro
+    for (const id of ['miniAlarm', 'miniAi', 'miniSys']) { if (!leftOver()) break; if ($(id).offsetWidth) $(id).classList.add('drop'); }
     const base = leftGap();
     for (let n = Math.min(2, devices.length); n > 0; n--) { miniDevMax = n; showMiniDevices(); if (fits(base)) return; }
     miniDevMax = 0; showMiniDevices();
@@ -1147,10 +1251,262 @@
   todoInput.addEventListener('blur', () => post({ type: 'todoFocus', on: false }));
   todo.addEventListener('pointerdown', (e) => e.stopPropagation());   // dentro da lista não vira arrastar página nem segurar a ilha
 
+  /* ---------------- Uso das IAs (página "IA" + a fixada na ilha fechada) ----------------
+     O C# manda os totais de hoje/semana/mês/ano (segundos e tokens por IA, maiores primeiro). Nomes de marca ficam aqui,
+     fixos (nome e ícone de cada uma no ai-brands.js). Clicar numa IA fixa ela na ilha fechada; de novo, solta. */
+  const AI_NAMES = VolumAI.names;   // nomes e ícones de cada IA: ai-brands.js
+  const AI_ALL_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2c.5 3.9 2.4 6.3 6.6 7.3l1.6.5-1.6.5c-4.2 1-6.1 3.4-6.6 7.3-.5-3.9-2.4-6.3-6.6-7.3L3.8 11l1.6-.5c4.2-1 6.1-3.4 6.6-7.3z" fill="currentColor"/></svg>';
+  let aiOn = false, aiPin = 'none', aiData = null, aiPeriod = 'day';
+  // 45 min · 1h 05m · 120 h (sem segundos: a conta anda de 30 em 30 s)
+  function fmtDur(sec) {
+    const min = Math.floor((sec || 0) / 60);
+    if (min < 60) return min + ' min';
+    const h = Math.floor(min / 60);
+    return h >= 100 ? h + ' h' : h + 'h ' + String(min % 60).padStart(2, '0') + 'm';
+  }
+  const fmtTok = (n) => t('aiTokens').replace('{0}', new Intl.NumberFormat(V.langTag(lang), { notation: 'compact', maximumFractionDigits: 1 }).format(n));
+  function showAi() {
+    const list = (aiOn && aiData && aiData[aiPeriod]) || [];
+    const total = list.reduce((s, x) => s + x.s, 0);
+    $('aiSub').textContent = list.length ? t(list.length === 1 ? 'aiSub1' : 'aiSubN').replace('{0}', fmtDur(total)).replace('{1}', list.length) : t('aiNone');
+    document.querySelectorAll('#aiPeriods button').forEach((b) => { const on = b.dataset.p === aiPeriod; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+    const max = Math.max(1, ...list.map((x) => x.s));
+    $('aiList').replaceChildren(...list.map((x) => {
+      const li = document.createElement('li');
+      const pinned = aiPin === x.id;
+      li.title = t(pinned ? 'aiUnpin' : 'aiPinThis');
+      const ico = document.createElement('span'); ico.className = 'ai-ico';
+      const mono = document.createElement('i'); mono.className = 'ai-mono'; mono.innerHTML = VolumAI.icon(x.id);   // desenho fixo do ai-brands.js
+      ico.append(mono);
+      const name = document.createElement('span'); name.className = 'ai-name'; name.textContent = AI_NAMES[x.id] || x.id;
+      if (pinned) { const p = document.createElement('i'); p.className = 'ai-pin'; name.append(p); }
+      const val = document.createElement('span'); val.className = 'ai-val';
+      if (x.t > 0) { const sm = document.createElement('small'); sm.textContent = fmtTok(x.t) + ' · '; val.append(sm); }
+      val.append(fmtDur(x.s));
+      // barra fina embaixo do nome e do tempo (pelo tempo; a maior enche)
+      const bar = document.createElement('span'); bar.className = 'ai-bar';
+      const fill = document.createElement('i'); fill.style.width = Math.max(2, x.s / max * 100) + '%'; bar.append(fill);
+      const main = document.createElement('span'); main.className = 'ai-main';
+      const top = document.createElement('span'); top.className = 'ai-top';
+      top.append(name, val); main.append(top, bar);
+      li.append(ico, main);
+      li.addEventListener('click', () => { aiPin = pinned ? 'none' : x.id; showAi(); post({ type: 'aiPin', pin: aiPin }); });
+      return li;
+    }));
+    if (!list.length) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = t('aiEmpty'); $('aiList').append(li); }
+    showMiniAi();
+  }
+  // Ilha fechada: a fixada (tempo de hoje), a mais usada hoje ou todas somadas
+  function showMiniAi() {
+    const day = (aiData && aiData.day) || [];
+    let mono = '', all = false, sec = 0, label = '';
+    if (aiOn && aiPin === 'all') { all = true; sec = day.reduce((s, x) => s + x.s, 0); label = t('aiAll'); }
+    else if (aiOn && aiPin === 'top' && day.length) { mono = day[0].id; sec = day[0].s; label = AI_NAMES[day[0].id]; }
+    else if (aiOn && AI_NAMES[aiPin]) { const x = day.find((d) => d.id === aiPin); mono = aiPin; sec = x ? x.s : 0; label = AI_NAMES[aiPin]; }
+    const show = all || !!mono;
+    if ($('miniAi').hidden !== !show) $('miniAi').hidden = !show;
+    showAiBubble(show);
+    showAiBubbleBtn();
+    if (!show) return;
+    const m = $('miniAiMono');
+    m.classList.toggle('all', all);
+    if (m.dataset.id !== (all ? '*' : mono)) { m.dataset.id = all ? '*' : mono; m.innerHTML = all ? AI_ALL_SVG : VolumAI.icon(mono); }   // desenhos fixos (daqui e do ai-brands.js)
+    setMiniText($('miniAiTime'), fmtDur(sec));
+    $('miniAi').title = label + ' · ' + t('aiDay') + ': ' + fmtDur(sec);
+  }
+  /* Bolha da IA (opção aiBubble, 10/12): à esquerda da ilha fechada, com o tempo de hoje e os tokens. A ilha fechada fica
+     só com o ícone. Mostra a fixada (ou todas somadas); sem nada fixado, a mais usada hoje, com o ícone dentro da bolha. */
+  let aiBubbleOn = false, aiBubbleW = 0, aiBubbleOff = 0;
+  function showAiBubble(pinnedShown) {
+    const day = (aiData && aiData.day) || [];
+    let x = null;
+    if (aiPin === 'all') x = { id: '*', s: day.reduce((n, d) => n + d.s, 0), t: day.reduce((n, d) => n + (d.t || 0), 0) };
+    else if (AI_NAMES[aiPin]) x = day.find((d) => d.id === aiPin) || { id: aiPin, s: 0, t: 0 };
+    else x = day[0] || null;
+    const on = aiOn && aiBubbleOn && !!x && (x.s > 0 || x.t > 0);
+    island.classList.toggle('ai-bub', on);
+    if (on) {
+      const ico = $('aiBubbleIco');
+      ico.hidden = pinnedShown;   // o ícone já está na ilha
+      const id = x.id === '*' ? '*' : x.id;
+      if (!pinnedShown && ico.dataset.id !== id) { ico.dataset.id = id; ico.innerHTML = id === '*' ? AI_ALL_SVG : VolumAI.icon(id); }   // desenhos fixos
+      $('aiBubbleTime').textContent = fmtDur(x.s);
+      $('aiBubbleTok').textContent = x.t > 0 ? fmtTok(x.t) : '';
+      $('aiBubbleTok').hidden = !(x.t > 0);
+    }
+    sendAiBubble();
+  }
+  // Botão da página IA: mesma opção das configurações (o C# grava e devolve o "ai" com bubble)
+  function showAiBubbleBtn() {
+    const b = $('aiBubbleBtn');
+    b.classList.toggle('on', aiBubbleOn);
+    b.setAttribute('aria-pressed', aiBubbleOn);
+    b.title = t('aiBubble') + (aiBubbleOn ? ' ✓' : '');
+  }
+  $('aiBubbleBtn').addEventListener('click', () => { aiBubbleOn = !aiBubbleOn; showAi(); post({ type: 'aiBubbleSet', on: aiBubbleOn }); });
+  $('aiBubbleBtn').addEventListener('pointerdown', (e) => e.stopPropagation());
+  // O C# alarga a janela para a esquerda só com a bolha à vista (ilha fechada)
+  function sendAiBubble() {
+    const w = island.classList.contains('ai-bub') && mode === 'closed' && !island.classList.contains('peek') ? Math.ceil($('aiBubble').offsetWidth) : 0;
+    clearTimeout(aiBubbleOff);
+    if (w === aiBubbleW) return;
+    // Sumindo: espera a bolha apagar antes de o C# estreitar a janela (senão um pedaço dela fica cortado por 1–2 quadros)
+    if (w === 0) aiBubbleOff = setTimeout(() => { aiBubbleW = 0; post({ type: 'aiBubble', w: 0 }); }, 220);
+    else { aiBubbleW = w; post({ type: 'aiBubble', w }); }
+  }
+  $('aiPeriods').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; aiPeriod = b.dataset.p; showAi(); });
+  $('aiList').addEventListener('pointerdown', (e) => e.stopPropagation());   // na lista: clicar/rolar, não arrastar página nem segurar a ilha
+
+  // Número da ilha fechada: mudou de tamanho (ex.: "9%" → "12%", "KB/s" → "MB/s")? Mede a ilha de novo
+  function setMiniText(el, text) {
+    if (el.textContent === text) return;
+    const grew = el.textContent.length !== text.length;
+    el.textContent = text;
+    if (grew && typeof fitMiniDevices === 'function') requestAnimationFrame(fitMiniDevices);
+  }
+
+  /* ---------------- Sistema (CPU, GPU, RAM, disco, temperatura, rede) ----------------
+     O C# só mede com esta página à vista (1×/s) ou com um número fixado na ilha fechada (1× a cada 2 s): aqui
+     avisamos quando ela aparece/some (sysWatch). Anéis: branco, laranja a partir de 65%, vermelho a partir de 85%. */
+  let sysOn = false, sysPin = 'none', sys = null, sysWatching = false;
+  const sysHist = { cpu: [], ram: [] };
+  const SYS_GAUGES = [['cpu', 'CPU'], ['gpu', 'GPU'], ['ram', 'RAM'], ['disk', '']];
+  const ringColor = (p) => p >= 85 ? '#ff5f57' : p >= 65 ? '#ffb340' : 'var(--text)';
+  function ringSvg(p, size, r, w) {
+    const c = 2 * Math.PI * r, o = c * (1 - Math.max(0, Math.min(100, p)) / 100);
+    return '<svg viewBox="0 0 ' + size + ' ' + size + '" aria-hidden="true"><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="' + w + '"/>' +
+      '<circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="' + ringColor(p) + '" stroke-width="' + w + '" stroke-linecap="round" stroke-dasharray="' + c.toFixed(2) + '" stroke-dashoffset="' + o.toFixed(2) + '" transform="rotate(-90 ' + size / 2 + ' ' + size / 2 + ')"/></svg>';
+  }
+  function fmtRate(b) {
+    const nf = (n, d) => new Intl.NumberFormat(V.langTag(lang), { maximumFractionDigits: d }).format(n);
+    if (b >= 1048576) return nf(b / 1048576, 1) + ' MB/s';
+    if (b >= 1024) return nf(b / 1024, 0) + ' KB/s';
+    return nf(b, 0) + ' B/s';
+  }
+  function buildSysGauges() {
+    $('sysGauges').replaceChildren(...SYS_GAUGES.map(([k]) => {
+      const b = document.createElement('button');
+      b.className = 'sys-gauge'; b.dataset.k = k;
+      b.innerHTML = '<span class="sys-ring"></span><b class="sys-pct"></b><small></small>';   // estrutura fixa daqui
+      if (k !== 'disk') b.addEventListener('click', () => { sysPin = sysPin === k ? 'none' : k; showSys(); post({ type: 'sysPin', pin: sysPin }); });
+      return b;
+    }));
+  }
+  buildSysGauges();
+  $('sysNet').addEventListener('click', () => { sysPin = sysPin === 'net' ? 'none' : 'net'; showSys(); post({ type: 'sysPin', pin: sysPin }); });
+  $('sysGauges').addEventListener('pointerdown', (e) => e.stopPropagation());
+  function sparkPath(arr) {
+    if (arr.length < 2) return '';
+    const n = 40, step = 200 / (n - 1), off = (n - arr.length) * step;
+    return arr.map((v, i) => (i ? 'L' : 'M') + (off + i * step).toFixed(1) + ' ' + (29 - Math.max(0, v) / 100 * 27).toFixed(1)).join(' ');
+  }
+  function showSys() {
+    const d = sys;
+    document.querySelectorAll('#sysGauges .sys-gauge').forEach((b) => {
+      const k = b.dataset.k;
+      const v = d ? d[k] : -1;
+      const off = v == null || v < 0;
+      b.classList.toggle('na', off);
+      b.classList.toggle('pinned', sysPin === k);
+      b.querySelector('.sys-ring').innerHTML = ringSvg(off ? 0 : v, 44, 19, 4);
+      b.querySelector('.sys-pct').textContent = off ? '–' : v + '%';
+      b.querySelector('small').textContent = k === 'disk' ? (d && d.drive ? t('sysDisk').replace('{0}', d.drive) : t('sysDisk').replace('{0}', '').trim()) : k.toUpperCase();
+      b.title = k === 'ram' && d ? d.ramUsed + ' / ' + d.ramTotal + ' GB' : k === 'disk' && d ? d.diskUsed + ' / ' + d.diskTotal + ' GB' : k === 'disk' ? '' : t(sysPin === k ? 'aiUnpin' : 'aiPinThis');
+    });
+    $('sysSparkCpu').setAttribute('d', sparkPath(sysHist.cpu));
+    $('sysSparkRam').setAttribute('d', sparkPath(sysHist.ram));
+    const temp = d && d.temp > 0;
+    $('sysTempRow').hidden = !temp;
+    if (temp) $('sysTemp').textContent = d.temp + ' °C';
+    $('sysDown').textContent = d && d.down >= 0 ? fmtRate(d.down) : '–';
+    $('sysUp').textContent = d && d.up >= 0 ? fmtRate(d.up) : '–';
+    $('sysNet').classList.toggle('pinned', sysPin === 'net');
+    $('sysNet').title = t(sysPin === 'net' ? 'aiUnpin' : 'aiPinThis');
+    showMiniSys();
+  }
+  function showMiniSys() {
+    const show = sysOn && sysPin !== 'none' && !!sys;
+    if ($('miniSys').hidden !== !show) $('miniSys').hidden = !show;
+    if (!show) return;
+    $('miniSys').classList.toggle('in-ring', sysPin !== 'net');
+    $('miniSysTag').textContent = sysPin === 'net' ? '' : sysPin.toUpperCase();   // diz o que é: RAM, CPU, GPU (a rede já tem a seta)
+    if (sysPin === 'net') {
+      $('miniSysRing').innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v9M4.5 8.5 8 12l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      setMiniText($('miniSysVal'), sys.down >= 0 ? fmtRate(sys.down) : '–');
+      $('miniSys').title = '↓ ' + $('miniSysVal').textContent + ' · ↑ ' + (sys.up >= 0 ? fmtRate(sys.up) : '–');
+    } else {
+      // Anel do tamanho da bateria do notebook (24, raio 10, traço 1,8) com o número dentro (sem o "%": não cabe)
+      const v = sys[sysPin], p = v >= 0 ? Math.min(100, v) : 0, cr = 2 * Math.PI * 10;
+      $('miniSysRing').innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="rgba(135,135,135,.4)" stroke-width="1.8"/>' +
+        '<circle cx="12" cy="12" r="10" fill="none" stroke="' + ringColor(p) + '" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="' + (cr * p / 100).toFixed(2) + ' ' + cr.toFixed(2) + '" transform="rotate(-90 12 12)"/></svg>';
+      setMiniText($('miniSysVal'), v >= 0 ? String(v) : '–');
+      $('miniSys').title = sysPin.toUpperCase() + ' ' + (v >= 0 ? v + '%' : '–');
+    }
+  }
+  // A página Sistema está à vista? (ilha aberta e nela) → o C# mede 1×/s; senão para
+  function syncSysWatch() {
+    const list = pages();
+    const on = sysOn && mode === 'open' && list[page] && list[page].dataset.page === 'sys';
+    if (on === sysWatching) return;
+    sysWatching = on;
+    post({ type: 'sysWatch', on });
+  }
+
+  /* ---------------- Alarmes ----------------
+     O C# manda a lista e o próximo toque (ms). Página: hora grande, nome e dias, com a chave de cada um.
+     Ilha fechada: o próximo, se for nas próximas 12 h. Nomes vêm da pessoa: só como texto. */
+  let alarmsOn = false, alarms = [], alarmNext = 0;
+  function alarmDays(mask) {
+    if (!mask) return t('alarmOnce');
+    if (mask === 127) return t('alarmDaily');
+    if (mask === 62) return t('alarmWeekdays');
+    if (mask === 65) return t('alarmWeekend');
+    const tag = V.langTag(lang), out = [];
+    for (let i = 0; i < 7; i++) { const d = (1 + i) % 7; if (mask & (1 << d)) out.push(new Date(2023, 0, 1 + d).toLocaleDateString(tag, { weekday: 'short' }).replace('.', '')); }
+    return out.join(', ');
+  }
+  function untilText(ms) {
+    const min = Math.max(1, Math.round((ms - Date.now()) / 60000));
+    if (min < 60) return min + ' min';
+    const h = Math.floor(min / 60);
+    return h >= 24 ? Math.round(h / 24) + 'd' : h + 'h ' + String(min % 60).padStart(2, '0') + 'm';
+  }
+  function showAlarms() {
+    $('alarmNext').textContent = alarmNext ? t('alarmNextIn').replace('{0}', untilText(alarmNext)) : '';
+    const items = alarms.map((a) => {
+      const li = document.createElement('li');
+      if (!a.on) li.classList.add('off');
+      const time = document.createElement('span'); time.className = 'alarm-time'; time.textContent = a.time;
+      const txt = document.createElement('span'); txt.className = 'alarm-text';
+      const nm = document.createElement('b'); nm.textContent = a.name || t('alarmTitle');
+      const dy = document.createElement('small'); dy.textContent = alarmDays(a.days);
+      txt.append(nm, dy);
+      const sw = document.createElement('button');
+      sw.className = 'alarm-switch' + (a.on ? ' on' : '');
+      sw.setAttribute('role', 'switch'); sw.setAttribute('aria-checked', String(!!a.on)); sw.setAttribute('aria-label', a.time);
+      sw.addEventListener('click', () => { a.on = !a.on; showAlarms(); post({ type: 'alarmToggle', id: a.id, on: a.on }); });
+      li.append(time, txt, sw);
+      return li;
+    });
+    if (!items.length) { const li = document.createElement('li'); li.className = 'alarm-empty'; li.textContent = t('alarmEmpty'); items.push(li); }
+    $('alarmList').replaceChildren(...items);
+    showMiniAlarm();
+  }
+  function showMiniAlarm() {
+    const show = alarmsOn && alarmNext > 0 && alarmNext - Date.now() < 12 * 3600000;
+    if ($('miniAlarm').hidden !== !show) $('miniAlarm').hidden = !show;
+    if (!show) return;
+    setMiniText($('miniAlarmTime'), new Date(alarmNext).toLocaleTimeString(V.langTag(lang), { hour: '2-digit', minute: '2-digit' }));
+    $('miniAlarm').title = t('alarmNextIn').replace('{0}', untilText(alarmNext));
+  }
+  setInterval(() => { if (alarmsOn && alarmNext) { showMiniAlarm(); if (mode === 'open') $('alarmNext').textContent = t('alarmNextIn').replace('{0}', untilText(alarmNext)); } }, 30000);
+  $('alarmAdd').addEventListener('click', () => post({ type: 'openSettings', page: 'wellbeing:alarm' }));
+  $('alarmList').addEventListener('pointerdown', (e) => e.stopPropagation());
+
   /* ---------------- Páginas (setas ‹ › e bolinhas) ---------------- */
   let page = 0;
   const pages = () => [...document.querySelectorAll('.page')].filter((p) =>
-    (p.dataset.page !== 'water' || water.enabled) && (p.dataset.page !== 'focus' || pomoOn) && (p.dataset.page !== 'agenda' || agendaOn) && (p.dataset.page !== 'weather' || weatherOn) && (p.dataset.page !== 'todo' || todoOn) && (p.dataset.page !== 'devices' || (devicesOn && devices.length + devUnsup.length > 0)));
+    (p.dataset.page !== 'water' || water.enabled) && (p.dataset.page !== 'focus' || pomoOn) && (p.dataset.page !== 'agenda' || agendaOn) && (p.dataset.page !== 'weather' || weatherOn) && (p.dataset.page !== 'todo' || todoOn) && (p.dataset.page !== 'devices' || (devicesOn && devices.length + devUnsup.length > 0)) && (p.dataset.page !== 'ai' || aiOn) && (p.dataset.page !== 'sys' || sysOn) && (p.dataset.page !== 'alarm' || alarmsOn));
   function goToPage(name) {
     const i = pages().findIndex((p) => p.dataset.page === name);
     if (i >= 0) { page = i; showPages(); }
@@ -1165,6 +1521,7 @@
       p.hidden = !list.includes(p);          // desligada nas configurações: fora da conta
       p.classList.toggle('off', p !== list[page]);
     });
+    setTimeout(syncSysWatch, 0);
     updateArt();
     const many = list.length > 1;
     $('pagePrev').hidden = !many;
@@ -1276,7 +1633,10 @@
     devices: '<svg viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0 1 16 0v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="3" y="13" width="5" height="8" rx="2" fill="currentColor"/><rect x="16" y="13" width="5" height="8" rx="2" fill="currentColor"/></svg>',
   };
   TAB_ICONS.todo = '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><mask id="tdTa"><rect width="24" height="24" fill="#fff"/><path d="M5.4 12l3.3 3.3L19.8 4.2" fill="none" stroke="#000" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></mask></defs><rect x="2.5" y="6.5" width="15" height="15" rx="4.5" fill="currentColor" mask="url(#tdTa)"/></svg>';
-  const TAB_LABELS = { media: 'tabMedia', focus: 'tabFocus', water: 'tabWater', agenda: 'tabAgenda', weather: 'tabWeather', todo: 'tabTodo', devices: 'tabDevices' };
+  TAB_ICONS.ai = '<svg viewBox="0 0 24 24"><path d="M12 3.2c.5 3.9 2.4 6.3 6.6 7.3l1.6.5-1.6.5c-4.2 1-6.1 3.4-6.6 7.3-.5-3.9-2.4-6.3-6.6-7.3L3.8 11l1.6-.5c4.2-1 6.1-3.4 6.6-7.3z" fill="currentColor"/></svg>';
+  TAB_ICONS.sys = '<svg viewBox="0 0 24 24"><path d="M12 3.5a9 9 0 0 0-9 9 8.9 8.9 0 0 0 1.4 4.8 1 1 0 0 0 .9.5h13.4a1 1 0 0 0 .9-.5A8.9 8.9 0 0 0 21 12.5a9 9 0 0 0-9-9z" fill="currentColor"/><path d="M12 13.5l4-4.5" stroke="var(--tab-cut, #000)" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="13.5" r="1.6" fill="var(--tab-cut, #000)"/></svg>';
+  TAB_ICONS.alarm = '<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8" fill="currentColor"/><path d="M12 9v4.2l2.6 1.6" fill="none" stroke="var(--tab-cut, #000)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 3.5 2.5 6M19 3.5 21.5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  const TAB_LABELS = { media: 'tabMedia', focus: 'tabFocus', water: 'tabWater', agenda: 'tabAgenda', weather: 'tabWeather', todo: 'tabTodo', devices: 'tabDevices', ai: 'tabAi', sys: 'tabSys', alarm: 'tabAlarm' };
   /* ---------------- Páginas com ícones (0.11.0, S2) ----------------
      Uma fileira de ícones de traço (um por página) no lugar das bolinhas, na mesma faixa de 18 px.
      O atual fica aceso, numa pílula clarinha que desliza até ele (CSS; parada no modo leve). title = nome da página. */
@@ -1289,6 +1649,9 @@
     todo: sv('<rect x="4" y="4" width="16" height="16" rx="4.5"/><path d="M8.5 12.2l2.4 2.4 4.6-5"/>'),
     weather: sv('<path d="M7.2 19h10.2a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.2 12.2 3.4 3.4 0 0 0 7.2 19z"/>'),
     devices: sv('<path d="M4.5 15v-3a7.5 7.5 0 0 1 15 0v3"/><rect x="4" y="14" width="4" height="6.5" rx="1.6"/><rect x="16" y="14" width="4" height="6.5" rx="1.6"/>'),
+    ai: sv('<path d="M12 3.2c.5 3.9 2.4 6.3 6.6 7.3l1.6.5-1.6.5c-4.2 1-6.1 3.4-6.6 7.3-.5-3.9-2.4-6.3-6.6-7.3L3.8 11l1.6-.5c4.2-1 6.1-3.4 6.6-7.3z"/>'),
+    sys: sv('<path d="M4.6 17.5A8.5 8.5 0 1 1 19.4 17.5"/><path d="M12 13.5l3.6-4"/><circle cx="12" cy="13.5" r="1.2"/>'),
+    alarm: sv('<circle cx="12" cy="13" r="7.2"/><path d="M12 9.6v3.6l2.3 1.4M5.2 3.8 2.8 6.2M18.8 3.8l2.4 2.4"/>'),
   };
   let navKey = '';
   function showNavIcons(list) {
@@ -1464,6 +1827,7 @@
 
   /* ---------------- Avisos do Volum ---------------- */
   const NOTICE_ICONS = {
+    alarm: '<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5" fill="#ffb340"/><path d="M12 9.5v3.8l2.4 1.5" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.2 3.6 2.8 6M18.8 3.6 21.2 6" fill="none" stroke="#ffb340" stroke-width="2" stroke-linecap="round"/></svg>',   // 0.13: alarme
     heart: '<svg viewBox="0 0 24 24"><path d="M12 20.2s-7.6-4.6-7.6-10.1A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 7.6 2.7c0 5.5-7.6 10.1-7.6 10.1z" fill="#ff5470"/></svg>',   // 0.12.0: aviso de apoio
     drop: '<svg viewBox="0 0 24 24"><path d="M12 2.8c3.6 4.4 6.2 7.8 6.2 11a6.2 6.2 0 0 1-12.4 0c0-3.2 2.6-6.6 6.2-11z" fill="#38bdf8"/></svg>',
     keyboard: '<svg viewBox="0 0 16 16"><g fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round"><rect x="1.75" y="4" width="12.5" height="8" rx="1.5"/><path d="M4.5 6.75h.01M7 6.75h.01M9.5 6.75h.01M12 6.75h.01M5.5 9.5h5"/></g></svg>',
@@ -1501,7 +1865,7 @@
     lastNotice = n.icon || '';
     island.classList.toggle('greeting', n.icon === 'greet');   // "bom dia": do tamanho da ilha com o mascote
     island.classList.toggle('walking', n.icon === 'walk');     // levantar: ilha mais alta, com a cena do bonequinho
-    island.classList.toggle('pomo-alert', on && n.kind === 'pomo');   // fim do foco/pausa: aviso alto, com destaque
+    island.classList.toggle('pomo-alert', on && (n.kind === 'pomo' || n.kind === 'alarm'));   // alarme: o mesmo aviso alto   // fim do foco/pausa: aviso alto, com destaque
     if (n.icon === 'walk') requestAnimationFrame(playWalk);   // a cena começa do início (depois de o aviso aparecer)
     $('notice').hidden = !on;
     if (!on) return;
@@ -1526,6 +1890,8 @@
     $('noticeBody').textContent = n.text || '';
     $('noticeAction').hidden = !n.action;
     $('noticeAction').textContent = n.action || '';
+    $('noticeAction2').hidden = !n.action2;
+    $('noticeAction2').textContent = n.action2 || '';
     // Tecla de mídia com uma música conhecida (0.11.0): capa + música + artista, e o ícone de tocar/pausar à direita.
     // Sem música (ou sem título), fica o aviso de sempre.
     mediaOsdIcon = n.kind === 'osd' && MEDIA_OSD.has(n.icon) ? n.icon : '';
@@ -1551,6 +1917,7 @@
   }
 
   $('noticeAction').addEventListener('click', () => post({ type: 'noticeAction' }));
+  $('noticeAction2').addEventListener('click', () => post({ type: 'noticeAction2' }));
   $('noticeClose').addEventListener('click', () => post({ type: 'noticeClose' }));
 
   /* ---------------- Abrir e fechar ---------------- */
@@ -1607,6 +1974,9 @@
     if (m !== 'closed' && m !== 'idle') wake();   // abriu, recolheu ou chegou aviso: zera o tempo ocioso
     syncProgressTimer();
     syncFocusTimer();
+    syncSysWatch();
+    if (m === 'closed' || m === 'idle') requestAnimationFrame(fitMiniDevices);
+    requestAnimationFrame(sendAiBubble);   // bolha da IA: só com a ilha fechada   // ociosa volta ao tamanho base; fechada mede de novo
   }
 
   // Altura da ilha aberta (muda com a página e com a água): o C# usa para o tamanho da janela
@@ -1914,12 +2284,14 @@
         showMedia();
         showWater();
         showPomodoro();
+        showSys(); showAlarms();
         showAgenda();          // textos montados pelo JS (Agora, Amanhã, Dia todo...) no idioma novo
         showWeather();
         showMiniWeather();
         showDevices();         // "1 conectado", nomes e títulos montados pelo JS
         showMiniDevices();
         showTodo();
+        showAi();              // períodos, "em 3 IAs" e os números no idioma novo
         showBattery();
         showFocusTime();
         showMute($('muteBtn').classList.contains('muted'));
@@ -1940,7 +2312,15 @@
       case 'mute':    showMute(m.muted); break;
       case 'level':   onLevel(m.v); break;
       case 'privacy': showPrivacy(m); break;
-      case 'agenda':  agendaOn = !!m.on; agenda = m.events || []; showAgenda(); showPages(); break;
+      case 'sys':     sysOn = !!m.on; sysPin = m.pin || 'none'; if (!sysOn) { sys = null; sysHist.cpu = []; sysHist.ram = []; } showSys(); showPages(); break;
+      case 'sysData': {
+        sys = m;
+        for (const k of ['cpu', 'ram']) { sysHist[k].push(m[k]); if (sysHist[k].length > 40) sysHist[k].shift(); }
+        showSys();
+        break;
+      }
+      case 'alarms':  alarmsOn = !!m.on; alarms = m.list || []; alarmNext = m.next || 0; showAlarms(); showPages(); break;
+      case 'agenda':  agendaOn = !!m.on; agenda = m.events || []; calMonth = m.month || []; calFdow = m.fdow || 0; showAgenda(); showPages(); break;
       case 'weather':
         weatherOn = !!m.on; weather = m.weather; showQuick();
         wxUnit = m.unit === 'f' ? 'f' : 'c'; wxShow = m.show || 'both';
@@ -1951,9 +2331,10 @@
       case 'sound':   soundOn = m.on; showWave(); break;
       case 'notice':  showNotice(m); break;
       case 'todo':    todoOn = m.on !== false; todos = m.items || []; showTodo(); showPages(); break;
+      case 'ai':      aiOn = !!m.on; aiPin = m.pin || 'none'; aiData = m.data || null; aiBubbleOn = !!m.bubble; showAi(); showPages(); break;
       case 'devices': devicesOn = m.on !== false; devices = m.items || []; devUnsup = m.on !== false ? m.unsupported || [] : []; showDevices(); showPages(); break;
       case 'monitors': showMonitors(m); break;
-      case 'peek':    island.classList.toggle('peek', !!m.on); requestAnimationFrame(fitMiniDevices); break;   // 0.11.0 (S4): ilha escondida mostrando só a hora + data
+      case 'peek':    island.classList.toggle('peek', !!m.on); requestAnimationFrame(fitMiniDevices); requestAnimationFrame(sendAiBubble); break;   // 0.11.0 (S4): ilha escondida mostrando só a hora + data
       case 'hz':      monitorHz = m.hz || 60; lastFpsSent = 0; break;   // taxa do monitor onde a ilha está
     }
   });

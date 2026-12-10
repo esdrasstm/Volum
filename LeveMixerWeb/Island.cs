@@ -33,7 +33,7 @@ sealed class IslandForm : Form
     const int ClosedW = 270, ClosedH = 50, IdleH = 58, TuckW = 130, TuckH = 6, OpenW = 400, NoticeW = 400, NoticeH = 50;
     const int PomoH = 76;              // aviso do Pomodoro (fim do foco/da pausa): título grande e texto embaixo
     const int ActW = 330;              // largura da faixa de uma atividade (carregador, fone, microfone/câmera em uso)
-    const int BubbleW = 50, BubbleGap = 8;   // bolha do Pomodoro ao lado da ilha fechada (o JS avisa quando ela aparece)
+    const int BubbleW = 50, BubbleGap = 8, ClosedMaxW = 560, AiBubbleMaxW = 200, BubbleRoom = 48;   // bolha do Pomodoro ao lado da ilha fechada (o JS avisa quando ela aparece)
     const int FloatGap = 8;            // ilha flutuante: distância da borda de cima da tela
     const int AnimMs = 1600;          // garantia: se o "animDone" do JS não vier, a janela fica do tamanho exato depois disso
     const int MoveSlack = 10;          // folga embaixo da janela enquanto a forma anima (a mola passa um pouquinho)
@@ -62,13 +62,14 @@ sealed class IslandForm : Form
     int _dwellMs;
     string _noticeKind = "";   // "greet" (bom dia) e "walk" (levantar, com a cena animada) usam a ilha mais alta
     int _openH = 160, _watchTicks;
+    int _aiBubbleW;   // bolha da IA à esquerda da ilha fechada (largura em px do CSS; 0 = sem bolha)
     bool _bubble;   // bolha do Pomodoro na tela: a janela alarga para a direita até ela
     IntPtr _winEventHook, _moveHook, _minHook;
     bool _checkQueued;   // vários avisos de janela juntos viram uma conferência só
     readonly Timer _displayRecheck = new() { Interval = 2000 };   // monitores mudaram ou o PC acordou: confere de novo (eles demoram a voltar)
     int _displayRechecks;
     WinEventProc? _winEventProc;   // guardado: o Windows chama este delegate enquanto o gancho existir
-    Action? _noticeAction;
+    Action? _noticeAction, _noticeAction2;
 
     /// <summary>Liga ou desliga a ilha (configurações → Ilha).</summary>
     public static void Apply(bool enabled)
@@ -88,6 +89,39 @@ sealed class IslandForm : Form
         Agenda.Apply(enabled);   // a agenda só avisa com a ilha ligada
         Weather.Apply(enabled);  // o clima só é baixado com a ilha ligada
         Devices.Apply(enabled && AppSettings.Current.DevicesEnabled);   // bateria dos aparelhos sem fio
+        AiUsage.Apply(enabled && AppSettings.Current.AiEnabled, AppSettings.Current.AiTokens);   // uso das IAs
+        Alarms.Apply(enabled && AppSettings.Current.AlarmsEnabled);   // alarmes
+        ApplySysPin();
+    }
+
+    /// <summary>Ligou/desligou a página Sistema ou trocou o fixado na ilha fechada.</summary>
+    public static void ApplySys()
+    {
+        ApplySysPin();
+        if (!IsOn) return;
+        if (!AppSettings.Current.SysEnabled) SystemStats.SetPageVisible(false);
+        s_island!.PostSys();
+    }
+
+    static void ApplySysPin()
+    {
+        var s = AppSettings.Current;
+        SystemStats.SetPinned(IsOn && s.SysEnabled && s.SysPin != "none");
+        if (!IsOn) SystemStats.SetPageVisible(false);
+    }
+
+    /// <summary>Ligou/desligou os alarmes ou mudou som/soneca nas configurações.</summary>
+    public static void ApplyAlarms()
+    {
+        Alarms.Apply(IsOn && AppSettings.Current.AlarmsEnabled);
+        if (IsOn) s_island!.PostAlarms();
+    }
+
+    /// <summary>Ligou/desligou o uso das IAs (ou os tokens, ou o fixado) nas configurações.</summary>
+    public static void ApplyAi()
+    {
+        AiUsage.Apply(IsOn && AppSettings.Current.AiEnabled, AppSettings.Current.AiTokens);
+        if (IsOn) s_island!.PostAi();
     }
 
     /// <summary>Ligou/desligou a bateria dos aparelhos nas configurações.</summary>
@@ -155,21 +189,21 @@ sealed class IslandForm : Form
     /// <param name="queue">true: com a ilha escondida por tela cheia (ou ainda carregando), o aviso espera e aparece
     /// quando ela voltar (só um na fila; o mais novo ganha). Usado no Pomodoro, que não pode passar batido.</param>
     public static bool Notify(string icon, string title, string text, string? actionLabel, Action? action, int ms = NoticeMs,
-        string? kind = null, bool queue = false)
+        string? kind = null, bool queue = false, string? action2Label = null, Action? action2 = null)
     {
         if (!IsOn) return false;
         if (s_island!._hiddenByUser && s_island._ready && !s_island._hiddenByFullscreen)   // "esconder por um tempo": o aviso espera ela voltar
         {
-            s_island._pending = () => s_island.ShowNotice(icon, title, text, actionLabel, action, ms, kind: kind);
+            s_island._pending = () => s_island.ShowNotice(icon, title, text, actionLabel, action, ms, kind: kind, action2Label: action2Label, action2: action2);
             return true;
         }
         if (s_island._hiddenByFullscreen || !s_island._ready)
         {
-            if (queue) s_island._pending = () => s_island.ShowNotice(icon, title, text, actionLabel, action, ms, kind: kind);
+            if (queue) s_island._pending = () => s_island.ShowNotice(icon, title, text, actionLabel, action, ms, kind: kind, action2Label: action2Label, action2: action2);
             return false;
         }
         s_island._pending = null;
-        s_island.ShowNotice(icon, title, text, actionLabel, action, ms, kind: kind);
+        s_island.ShowNotice(icon, title, text, actionLabel, action, ms, kind: kind, action2Label: action2Label, action2: action2);
         return true;
     }
 
@@ -340,8 +374,8 @@ sealed class IslandForm : Form
         bool tall = m == Mode.Notice && _noticeKind == "walk";     // levantar: largura do aviso, altura da ilha ociosa (cabe a cena)
         bool osd = m == Mode.Notice && _noticeKind == "osd";       // indicador rápido (volume, Caps Lock...): estreito
         bool act = m == Mode.Notice && _noticeKind == "act";       // atividade (carregador, fone, câmera...): um pouco mais larga
-        bool pomo = m == Mode.Notice && _noticeKind == "pomo";     // fim do foco/pausa: mais alta, para chamar atenção
-        int w = act ? ActW : greet || osd ? ClosedW : m switch { Mode.Open => OpenW, Mode.Notice => NoticeW, Mode.Tucked => TuckW, _ => ClosedW };
+        bool pomo = m == Mode.Notice && _noticeKind is "pomo" or "alarm";   // fim do foco/pausa e alarme: mais alta, para chamar atenção
+        int w = act ? ActW : greet || osd ? ClosedW : m switch { Mode.Open => OpenW, Mode.Notice => NoticeW, Mode.Tucked => TuckW, Mode.Closed => _closedW, _ => ClosedW };
         int h = pomo ? PomoH : greet || tall ? IdleH : m switch { Mode.Open => _openH, Mode.Notice => NoticeH, Mode.Tucked => TuckH, Mode.Idle => IdleH, _ => ClosedH };
         return new Size(w, h);
     }
@@ -351,6 +385,7 @@ sealed class IslandForm : Form
     void Place(Mode m)
     {
         _shown = SizeOf(m);
+        _moving = false;
         PlaceSize(_shown, 0);
         if (m == Mode.Tucked && !_hiddenByTuck && !TuckLine) { _hiddenByTuck = true; UpdateShown(); }
     }
@@ -370,8 +405,19 @@ sealed class IslandForm : Form
     }
 
     // A forma vai mudar de tamanho (o que está na tela → o novo estado): janela com folga até ela parar
-    void MoveTo(Mode m) { var to = SizeOf(m); PlaceMoving(_shown, to); _shown = to; }
+    void MoveTo(Mode m) { var to = SizeOf(m); _movingFrom = _shown; _moving = true; PlaceMoving(_shown, to); _shown = to; }
+    bool _moving;   // forma animando (até o animDone)
+    // A janela mudou por fora da animação (bolha, largura da fechada): no meio de uma animação continua cobrindo de onde
+    // a forma veio; parada, vai direto ao tamanho certo. Antes ia direto sempre e cortava a ilha fechando (Esdras, 10/12).
+    void Refit(bool moving)
+    {
+        if (moving) PlaceMoving(new Size(Math.Max(_movingFrom.Width, _shown.Width), Math.Max(_movingFrom.Height, _shown.Height)), _shown);
+        else if (_moving) PlaceMoving(_shown, _shown);
+        else PlaceSize(_shown, 0);
+    }
+    Size _movingFrom = new(ClosedW, ClosedH);   // de onde a forma veio na última animação (a janela cobre os dois até o animDone)
     Size _shown = new(ClosedW, ClosedH);
+    int _closedW = ClosedW;   // ilha fechada mais larga com coisas fixadas (o JS mede e manda "closedW"; 270 a 480)
     float _webScale = 1f;   // quanto o WebView desenha a mais que a escala do monitor (ex.: "Tamanho do texto" do Windows em 125%)   // tamanho que a forma tem (ou para onde está indo)
 
     // Durante a animação: a janela fica com o maior dos dois tamanhos + uma folga embaixo, para a mola
@@ -389,15 +435,29 @@ sealed class IslandForm : Form
         if (_bubble)
         {
             // Animando: folga à direita, porque a gota passa um pouco do lugar e estica no sentido em que anda
-            float right = ClosedW / 2f + BubbleGap + BubbleW + (slack > 0 ? 12 : 0), half = s.Width / 2f + Ear;
+            float right = _closedW / 2f + BubbleGap + BubbleW + (slack > 0 ? 12 : 0), half = s.Width / 2f + Ear;
             if (right > half) box.Width += (int)Math.Ceiling((right - half) * k);
             box.Height = Math.Max(box.Height, (int)Math.Round((ClosedH + slack) * k));
+        }
+        // Bolha da IA: à esquerda da ilha fechada; a janela cresce só para a esquerda
+        if (_aiBubbleW > 0)
+        {
+            // Folga larga em volta (o Esdras viu a bolha cortada voltando para o lugar): ela sai de trás da ilha com uma
+            // molinha que passa do tamanho; a janela reserva 48 px a mais à esquerda e 10 px embaixo
+            float left = _closedW / 2f + BubbleGap + _aiBubbleW + BubbleRoom, half = s.Width / 2f + Ear;
+            if (left > half) { int ex = (int)Math.Ceiling((left - half) * k); box.X -= ex; box.Width += ex; }
+            int bh = (int)Math.Round((ClosedH + 10 + slack) * k);
+            if (box.Height < bh) { if (AtBottom) box.Y -= bh - box.Height; box.Height = bh; }
         }
         SetBounds(box.X, box.Y, box.Width, box.Height);
         PostHz();
         // WebView do tamanho da maior ilha possível, sempre no mesmo lugar da tela: só a posição dele dentro da janela muda.
         // Embaixo, ele fica preso pela borda de baixo (a ilha cresce para cima).
-        int webW = (int)Math.Round((OpenW + 2 * Ear) * k), webH = (int)Math.Round((400 + MoveSlack) * k);
+        // Largura: a ilha aberta ou, se for maior, a fechada larga com as bolhas dos lados (IA à esquerda, Pomodoro à direita).
+        // Antes era só a aberta (400) e a bolha da IA ao lado de uma ilha fechada larga saía cortada.
+        // Tamanho fixo (a maior ilha fechada + a maior bolha): se mudasse junto com a bolha, a ilha pulava de lado por 1 quadro.
+        const float webHalf = ClosedMaxW / 2f + BubbleGap + AiBubbleMaxW + BubbleRoom;
+        int webW = (int)Math.Round((2 * webHalf + 2 * Ear) * k), webH = (int)Math.Round((400 + MoveSlack) * k);
         var web = IslandBox(webW, webH, k);
         if (AtBottom) web.Y = box.Bottom - webH;
         var wb = new Rectangle(web.X - box.X, web.Y - box.Y, webW, webH);
@@ -723,7 +783,7 @@ sealed class IslandForm : Form
     Rectangle ClosedRect()
     {
         float k = DeviceDpi / 96f * _webScale;
-        int w = (int)((ClosedW + 2 * Ear) * k), h = (int)(ClosedH * k);
+        int w = (int)((_closedW + 2 * Ear) * k), h = (int)(ClosedH * k);
         return IslandBox(w, h, k);
     }
 
@@ -970,6 +1030,10 @@ sealed class IslandForm : Form
         Agenda.Alert += OnAgendaAlert;
         Weather.Changed += OnWeatherChanged;
         Devices.Changed += OnDevicesChanged;
+        AiUsage.Changed += OnAiChanged;
+        SystemStats.Updated += OnSysData;
+        Alarms.Changed += OnAlarmsChanged;
+        Alarms.Ring += OnAlarmRing;
         Devices.Connected += OnDeviceConnected;
         Devices.Low += OnDeviceLow;
     }
@@ -1021,6 +1085,60 @@ sealed class IslandForm : Form
         catch { }
     }
 
+    // ---------- uso das IAs (AiUsage.cs): página na ilha + a fixada na ilha fechada ----------
+
+    // Pode vir de outra thread (leitura dos tokens): passa para a da janela
+    void OnAiChanged() { try { if (!IsDisposed && IsHandleCreated) BeginInvoke(new Action(PostAi)); } catch { } }
+
+    void PostAi()
+    {
+        if (!_ready || IsDisposed) return;
+        var s = AppSettings.Current;
+        Post(new { type = "ai", on = s.AiEnabled, pin = s.AiPin, tokens = s.AiTokens, bubble = s.AiBubble, data = s.AiEnabled ? AiUsage.Snapshot() : null });
+    }
+
+    // ---------- sistema (SystemStats.cs): página na ilha + o fixado na ilha fechada ----------
+
+    void PostSys()
+    {
+        if (!_ready || IsDisposed) return;
+        var s = AppSettings.Current;
+        Post(new { type = "sys", on = s.SysEnabled, pin = s.SysPin });
+    }
+
+    // Só chega enquanto alguém olha (página aberta ou número fixado): o timer do SystemStats fica parado no resto do tempo
+    void OnSysData(SystemStats.Sample x)
+    {
+        if (!_ready || IsDisposed) return;
+        Post(new { type = "sysData", cpu = x.Cpu, gpu = x.Gpu, ram = x.Ram, ramUsed = Math.Round(x.RamUsedGb, 1), ramTotal = Math.Round(x.RamTotalGb, 1),
+            disk = x.Disk, diskUsed = Math.Round(x.DiskUsedGb), diskTotal = Math.Round(x.DiskTotalGb), drive = x.Drive, temp = x.Temp, down = x.Down, up = x.Up });
+    }
+
+    // ---------- alarmes (Alarms.cs): página na ilha, o próximo na ilha fechada e o aviso na hora ----------
+
+    void OnAlarmsChanged() { try { if (!IsDisposed && IsHandleCreated) BeginInvoke(new Action(PostAlarms)); } catch { } }
+
+    void PostAlarms()
+    {
+        if (!_ready || IsDisposed) return;
+        var (a, at) = Alarms.NextRing();
+        Post(new
+        {
+            type = "alarms", on = AppSettings.Current.AlarmsEnabled,
+            list = Alarms.List.Select(x => new { id = x.Id, time = x.Time, name = x.Name, days = x.Days, on = x.On }).ToArray(),
+            next = at == null ? 0 : new DateTimeOffset(at.Value).ToUnixTimeMilliseconds(),
+            snooze = Alarms.SnoozeUntil != null,
+        });
+    }
+
+    void OnAlarmRing(Alarm a)
+    {
+        var lang = AppSettings.Current.Language;
+        string title = a.Time, text = a.Name.Length > 0 ? a.Name : Strings.Get(lang, "alarmTitle");
+        Notify("alarm", title, text, Strings.Get(lang, "alarmStop"), Alarms.StopRing, 5 * 60_000, kind: "alarm", queue: true,
+            action2Label: Strings.Get(lang, "alarmSnooze").Replace("{0}", AppSettings.Current.AlarmSnoozeMin.ToString()), action2: Alarms.Snooze);
+    }
+
     // ---------- clima (Weather.cs): página na ilha ----------
 
     void OnWeatherChanged(WeatherNow? w) { if (!IsDisposed) BeginInvoke(new Action(PostWeather)); }
@@ -1058,7 +1176,10 @@ sealed class IslandForm : Form
             .Take(4)
             .Select(e => new { title = e.Title, start = new DateTimeOffset(e.Start).ToUnixTimeMilliseconds(), end = new DateTimeOffset(e.End).ToUnixTimeMilliseconds(), allDay = e.AllDay })
             .ToArray();
-        Post(new { type = "agenda", on = !string.IsNullOrWhiteSpace(AppSettings.Current.CalendarUrl), events = items });
+        // Mês da página (0.13): todos os compromissos do mês passado até daqui a 3 meses, em ms (o JS monta a grade)
+        var month = Agenda.Month.Select(e => new { t = e.Title, s = new DateTimeOffset(e.Start).ToUnixTimeMilliseconds(), e = new DateTimeOffset(e.End).ToUnixTimeMilliseconds(), a = e.AllDay }).ToArray();
+        Post(new { type = "agenda", on = !string.IsNullOrWhiteSpace(AppSettings.Current.CalendarUrl), events = items, month,
+            fdow = (int)System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek });
     }
 
     void OnAgendaAlert(CalEvent e, bool started)
@@ -1184,12 +1305,13 @@ sealed class IslandForm : Form
 
     // ---------- avisos ----------
 
-    void ShowNotice(string icon, string title, string text, string? actionLabel, Action? action, int ms, double level = -1, string? kind = null, string? img = null)
+    void ShowNotice(string icon, string title, string text, string? actionLabel, Action? action, int ms, double level = -1, string? kind = null, string? img = null,
+        string? action2Label = null, Action? action2 = null)
     {
         if (_hiddenByUser)   // escondida pelo botão –: indicadores somem; avisos de verdade (agenda, Pomodoro, água) esperam
         {
             if ((kind ?? icon) is "osd" || ((kind ?? icon) is "act" && icon != "calendar")) return;
-            _pending = () => ShowNotice(icon, title, text, actionLabel, action, ms, level, kind, img);
+            _pending = () => ShowNotice(icon, title, text, actionLabel, action, ms, level, kind, img, action2Label, action2);
             return;
         }
         _notice = true;
@@ -1198,7 +1320,8 @@ sealed class IslandForm : Form
         _noticeKind = kind;
         if (resize) MoveTo(Mode.Notice);
         _noticeAction = action;
-        Post(new { type = "notice", icon, kind, title, text, action = actionLabel, level, img });
+        _noticeAction2 = action2;
+        Post(new { type = "notice", icon, kind, title, text, action = actionLabel, action2 = action2Label, level, img });
         SetMode(Mode.Notice);   // faixa fina, sem abrir a ilha inteira
         _noticeEnd.Stop();
         _noticeEnd.Interval = ms;
@@ -1211,7 +1334,7 @@ sealed class IslandForm : Form
         if (!_notice) return;
         _notice = false;
         _noticeKind = "";
-        _noticeAction = null;
+        _noticeAction = _noticeAction2 = null;
         Post(new { type = "notice", icon = (string?)null });
         // aberta pelo atalho e os 6 s ainda correndo: volta para a ilha aberta (o timer do atalho é que fecha)
         bool byHotkey = _hotkeyClose != null && _hotkeyClose.Enabled;
@@ -2137,10 +2260,26 @@ sealed class IslandForm : Form
                     break;
                 }
 
+                case "aiBubbleSet":   // página IA: botão da bolha (mesma opção das configurações)
+                {
+                    AppSettings.Current.AiBubble = root.TryGetProperty("on", out var abo) && abo.GetBoolean();
+                    AppSettings.Current.Save();
+                    PostAi();
+                    SettingsForm.RefreshIfOpen();
+                    break;
+                }
+
+                case "aiBubble":   // a bolha da IA apareceu/sumiu/mudou de largura ao lado da ilha fechada
+                {
+                    int bw = Math.Clamp((int)Math.Ceiling(root.GetProperty("w").GetDouble()), 0, AiBubbleMaxW);
+                    if (bw != _aiBubbleW) { _aiBubbleW = bw; Refit(_moving); }
+                    break;
+                }
+
                 case "bubble":   // a bolha do Pomodoro apareceu/sumiu ao lado da ilha fechada
                 {
                     bool on = root.GetProperty("on").GetBoolean();
-                    if (on != _bubble) { _bubble = on; PlaceSize(_shown, 0); }
+                    if (on != _bubble) { _bubble = on; Refit(_moving); }
                     break;
                 }
 
@@ -2162,9 +2301,29 @@ sealed class IslandForm : Form
                     PostWeather();
                     PostTodo();
                     PostDevices();
+                    PostAi();
+                    PostSys();
+                    PostAlarms();
                     _ = StartAppNotesAsync();
                     Greet();
                     break;
+
+                case "closedW":   // largura da ilha fechada (cresce com o que estiver fixado)
+                {
+                    int cw = Math.Clamp((int)Math.Ceiling(root.GetProperty("w").GetDouble()), ClosedW, ClosedMaxW);
+                    if (cw == _closedW) break;
+                    _closedW = cw;
+                    if (_mode == Mode.Closed)
+                    {
+                        // Chega no meio da animação de fechar: a janela continua cobrindo de onde a forma veio (a aberta),
+                        // senão ela era cortada e encolhia de uma vez (Esdras, 10/12)
+                        bool was = _moving;
+                        _shown = SizeOf(Mode.Closed);
+                        _moving = true;   // o JS anima a forma até a largura nova e manda animDone
+                        Refit(was);
+                    }
+                    break;
+                }
 
                 case "height":   // altura da ilha aberta (muda com a página e com a água)
                     _openH = Math.Clamp((int)Math.Ceiling(root.GetProperty("h").GetDouble()), 80, 400);
@@ -2187,6 +2346,16 @@ sealed class IslandForm : Form
                     else if (!_notice) { _collapse.Stop(); _collapse.Start(); }
                     ArmAutoHide();
                     break;
+
+                case "aiPin":   // página IA: clicou numa IA para fixar (ou soltar) na ilha fechada
+                {
+                    var pin = root.TryGetProperty("pin", out var ap) ? ap.GetString() ?? "none" : "none";
+                    AppSettings.Current.AiPin = pin is "none" or "top" or "all" || Array.IndexOf(AiUsage.Ids, pin) >= 0 ? pin : "none";
+                    AppSettings.Current.Save();
+                    PostAi();
+                    SettingsForm.RefreshIfOpen();
+                    break;
+                }
 
                 case "hideFor":   // botão – da ilha aberta (0.11.0): some por alguns segundos e volta sozinha
                     HideFor(root.TryGetProperty("sec", out var hfs) && hfs.TryGetInt32(out var hfv) ? hfv : 10);
@@ -2214,10 +2383,29 @@ sealed class IslandForm : Form
                 case "showSource": _media?.ShowSource(); break;   // clicou na capa: traz para a frente o app que está tocando
                 case "prev": _media?.Previous(); break;
                 case "openMixer": OpenMixer?.Invoke(); break;
-                case "openSettings": SettingsForm.ShowWindow("island"); break;   // engrenagem da ilha aberta
+                case "openSettings":   // engrenagem da ilha aberta (ou o "+" dos alarmes, que abre direto na seção)
+                    SettingsForm.ShowWindow(root.TryGetProperty("page", out var osp) && osp.GetString() is "wellbeing:alarm" ? "wellbeing:alarm" : "island");
+                    break;
+                case "sysWatch":   // página Sistema à vista (ilha aberta nela): mede 1×/s; saiu dela: para
+                    SystemStats.SetPageVisible(root.TryGetProperty("on", out var swo) && swo.GetBoolean() && AppSettings.Current.SysEnabled);
+                    break;
+                case "sysPin":   // clicou num número da página Sistema: fixa (ou solta) na ilha fechada
+                {
+                    var sp = root.TryGetProperty("pin", out var spv) ? spv.GetString() ?? "none" : "none";
+                    AppSettings.Current.SysPin = sp is "cpu" or "gpu" or "ram" or "net" ? sp : "none";
+                    AppSettings.Current.Save();
+                    ApplySysPin();
+                    PostSys();
+                    SettingsForm.RefreshIfOpen();
+                    break;
+                }
+                case "alarmToggle":   // chave de um alarme na página Alarmes
+                    if (root.TryGetProperty("id", out var ati) && ati.GetString() is { } atid && root.TryGetProperty("on", out var aton))
+                    { Alarms.SetOn(atid, aton.GetBoolean()); SettingsForm.RefreshIfOpen(); }
+                    break;
                 case "nextMonitor": NextMonitor(); break;                       // botão de monitor da ilha aberta
                 case "animDone":   // a forma parou: janela no tamanho exato (sem a folga), se não mudou de estado nesse meio-tempo
-                    if (root.TryGetProperty("seq", out var sq) && sq.GetInt32() == _modeSeq) Place(_mode);
+                    if (root.TryGetProperty("seq", out var sq) && sq.GetInt32() == _modeSeq) { _moving = false; Place(_mode); }
                     break;
                 case "toggleMute":   // alto-falante do player: silencia / devolve o som
                     ToggleMute();
@@ -2265,6 +2453,12 @@ sealed class IslandForm : Form
                     var act = _noticeAction;
                     EndNotice();
                     act?.Invoke();
+                    break;
+
+                case "noticeAction2":   // segundo botão do aviso (ex.: "Soneca" do alarme)
+                    var act2 = _noticeAction2;
+                    EndNotice();
+                    act2?.Invoke();
                     break;
 
                 case "noticeClose":
@@ -2315,6 +2509,11 @@ sealed class IslandForm : Form
             Agenda.Alert -= OnAgendaAlert;
             Weather.Changed -= OnWeatherChanged;
             Devices.Changed -= OnDevicesChanged;
+            AiUsage.Changed -= OnAiChanged;
+            SystemStats.Updated -= OnSysData;
+            SystemStats.SetPageVisible(false);
+            Alarms.Changed -= OnAlarmsChanged;
+            Alarms.Ring -= OnAlarmRing;
             Devices.Connected -= OnDeviceConnected;
             Devices.Low -= OnDeviceLow;
             _osdEnum?.Dispose();

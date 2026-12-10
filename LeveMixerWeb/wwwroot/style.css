@@ -1410,8 +1410,10 @@ svg[data-anim] { transform-origin: 50% 50%; overflow: visible; }
 @keyframes na-wrench { 0%, 70%, 100% { transform: rotate(0); } 78% { transform: rotate(-14deg); } 88% { transform: rotate(10deg); } }
 @keyframes na-twinkle { 0%, 100% { opacity: .15; transform: scale(.6); } 50% { opacity: 1; transform: scale(1); } }
 
-/* Tema claro: o palco da ilustração continua escuro (as miniaturas são da ilha, que é sempre preta) */
-:root[data-scheme="light"] .news-art { background: radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, .08), transparent 60%), #111; }
+/* Tema claro: palco claro (Alabaster), como o resto do pop-up. As miniaturas da ilha e da janela continuam pretas,
+   como objetos em cima dele; só os traços brancos soltos no palco viram escuros (regras no fim do arquivo). */
+:root[data-scheme="light"] .news-art { background: radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, .9), transparent 65%), #f1efea;
+  box-shadow: inset 0 0 0 1px rgba(17, 17, 17, .06); }
 
 /* ---------- Novidades 0.9.0: tarefas e aparelhos ---------- */
 .na-todo { display: grid; gap: 7px; width: 200px; padding: 12px 14px; border-radius: 16px; background: #000;
@@ -1665,3 +1667,32 @@ body > .rate { position: fixed; border-radius: 0; }
 @keyframes rate-pop { from { opacity: 0; transform: scale(.9) translateY(12px); } }
 @keyframes rate-star { from { opacity: 0; transform: scale(.3) rotate(-30deg); } }
 :root.lite .rate, :root.lite .rate * { animation: none !important; transition: none !important; }
+
+/* ---------- Novidades no tema claro: o que fica solto no palco claro (Alabaster) ----------
+   Ilha, janelas e bolhas em miniatura continuam pretas; aqui só trocam os traços e fundos brancos translúcidos. */
+:root[data-scheme="light"] .na-island, :root[data-scheme="light"] .na-bubble, :root[data-scheme="light"] .na-todo { box-shadow: 0 0 0 1px rgba(0, 0, 0, .9), 0 10px 22px rgba(17, 17, 17, .18); }
+:root[data-scheme="light"] .na-set { box-shadow: 0 10px 22px rgba(17, 17, 17, .18); }
+:root[data-scheme="light"] .na-shots { box-shadow: 0 10px 24px rgba(17, 17, 17, .18), 0 0 0 1px rgba(17, 17, 17, .08); }
+:root[data-scheme="light"] .na-t { box-shadow: 0 8px 18px rgba(17, 17, 17, .2), 0 0 0 1px rgba(17, 17, 17, .08); }
+:root[data-scheme="light"] .na-rate i { background: #fff; box-shadow: inset 0 0 0 1px rgba(17, 17, 17, .08); }
+:root[data-scheme="light"] .na-tabs { background: #fff; box-shadow: inset 0 0 0 1px rgba(17, 17, 17, .08); }
+:root[data-scheme="light"] .na-tabs i { background: rgba(17, 17, 17, .05); box-shadow: inset 0 0 0 1px rgba(17, 17, 17, .08); }
+:root[data-scheme="light"] .na-fix-icon { background: #111; color: #fff; box-shadow: 0 0 0 6px rgba(17, 17, 17, .06); }
+:root[data-scheme="light"] .na-fix i { background: #111; }
+:root[data-scheme="light"] .na-devs em { color: rgba(17, 17, 17, .6); }
+:root[data-scheme="light"] .na-voice p { background: #fff; box-shadow: inset 0 0 0 1px rgba(17, 17, 17, .08); }
+:root[data-scheme="light"] .na-voice p.r { background: #111; box-shadow: none; }
+:root[data-scheme="light"] .na-voice b { background: rgba(17, 17, 17, .35); }
+:root[data-scheme="light"] .na-voice p.r b { background: rgba(255, 255, 255, .6); }
+:root[data-scheme="light"] .na-typing i { background: rgba(17, 17, 17, .5); }
+:root[data-scheme="light"] .na-cups i { box-shadow: inset 0 0 0 1.5px rgba(17, 17, 17, .3); }
+:root[data-scheme="light"] .na-rows b { background: rgba(17, 17, 17, .1); }
+:root[data-scheme="light"] .na-rows s { background: #111; }
+:root[data-scheme="light"] .na-rows .r2 { animation-name: na-row-lift-light; }
+@keyframes na-row-lift-light {
+  0%, 12% { transform: none; background: transparent; box-shadow: none; }
+  20% { transform: scale(1.04); background: #fff; box-shadow: 0 6px 16px rgba(17, 17, 17, .14), inset 0 0 0 1px rgba(17, 17, 17, .06); }
+  44%, 56% { transform: translateY(-60px) scale(1.04); background: #fff; box-shadow: 0 6px 16px rgba(17, 17, 17, .14), inset 0 0 0 1px rgba(17, 17, 17, .06); }
+  64%, 70% { transform: translateY(-60px); background: transparent; box-shadow: none; }
+  90%, 100% { transform: none; background: transparent; box-shadow: none; }
+}

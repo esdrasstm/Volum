@@ -486,6 +486,126 @@
     });
   }
 
+  /* Uso das IAs (Ilha → Páginas): ligar, o que fica na ilha fechada e os tokens */
+  const AI_NAMES = VolumAI.names;   // nomes e ícones: ai-brands.js
+  let ai = { on: false, pin: 'none', tokens: true, apps: [] };
+  function showAiOpts() {
+    $('aiOn').checked = !!ai.on;
+    $('aiTokensOn').checked = ai.tokens !== false;
+    $('aiBubbleOn').checked = !!ai.bubble;
+    $('aiPinRow').hidden = $('aiTokRow').hidden = $('aiBubRow').hidden = $('aiAppsRow').hidden = $('aiPrivacyNote').hidden = !ai.on;
+    showAiApps();
+    // Uma IA fixada pela ilha (clique na lista): nenhum botão aceso e o nome dela embaixo
+    const one = AI_NAMES[ai.pin];
+    selectSegment($('aiPinSeg'), one ? '' : ai.pin);
+    $('aiPinSeg').classList.toggle('none-on', !!one);
+    $('aiPinnedNote').hidden = !one;
+    if (one) $('aiPinnedNote').textContent = t('aiPinnedOne').replace('{0}', one);
+  }
+  // Lista das IAs: ícone, nome, se foi achada neste PC e a chave (desligada até achar; liga sozinha no C#)
+  function showAiApps() {
+    const box = $('aiApps');
+    const apps = (ai.apps && ai.apps.length) ? ai.apps : VolumAI.ids.map((id) => ({ id, on: false, found: false }));
+    box.replaceChildren(...apps.map((a) => {
+      const row = document.createElement('div'); row.className = 'ai-app' + (a.on ? ' on' : '');
+      const ico = document.createElement('span'); ico.className = 'ai-app-ico'; ico.innerHTML = VolumAI.icon(a.id);   // desenho fixo do ai-brands.js
+      const txt = document.createElement('span'); txt.className = 'ai-app-text';
+      const b = document.createElement('b'); b.textContent = AI_NAMES[a.id] || a.id;
+      const sm = document.createElement('small'); sm.textContent = t(a.found ? 'aiFound' : 'aiNotFound');
+      txt.append(b, sm);
+      const sw = document.createElement('label'); sw.className = 'switch';
+      const inp = document.createElement('input'); inp.type = 'checkbox'; inp.checked = !!a.on;
+      inp.setAttribute('aria-label', b.textContent);
+      inp.addEventListener('change', () => { a.on = inp.checked; row.classList.toggle('on', a.on); post({ type: 'setAiApp', id: a.id, on: a.on }); });
+      sw.append(inp, document.createElement('span'));
+      row.append(ico, txt, sw);
+      return row;
+    }));
+  }
+  const saveAi = () => post({ type: 'setAi', on: !!ai.on, pin: ai.pin, tokens: ai.tokens !== false, bubble: !!ai.bubble });
+  $('aiOn').addEventListener('change', (e) => { ai.on = e.target.checked; showAiOpts(); saveAi(); });
+  $('aiTokensOn').addEventListener('change', (e) => { ai.tokens = e.target.checked; saveAi(); });
+  $('aiBubbleOn').addEventListener('change', (e) => { ai.bubble = e.target.checked; saveAi(); });
+  $('aiPinSeg').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { ai.pin = b.dataset.value; showAiOpts(); saveAi(); }));
+
+  /* Sistema (Ilha → Páginas): ligar e o que fica na ilha fechada */
+  let sysCfg = { on: false, pin: 'none' };
+  function showSysOpts() {
+    $('sysOn').checked = !!sysCfg.on;
+    $('sysPinRow').hidden = !sysCfg.on;
+    selectSegment($('sysPinSeg'), sysCfg.pin || 'none');
+  }
+  const saveSys = () => post({ type: 'setSys', on: !!sysCfg.on, pin: sysCfg.pin });
+  $('sysOn').addEventListener('change', (e) => { sysCfg.on = e.target.checked; showSysOpts(); saveSys(); });
+  $('sysPinSeg').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { sysCfg.pin = b.dataset.value; showSysOpts(); saveSys(); }));
+
+  /* Alarmes (Bem-estar): ligar, lista editável (cada mudança salva na hora), som e soneca.
+     O id de um alarme novo nasce aqui (o C# aceita). Enquanto a pessoa digita, a lista não é redesenhada. */
+  let alarmCfg = { on: false, sound: 'bell', snooze: 10, list: [] };
+  const newId = () => Math.random().toString(16).slice(2, 10).padEnd(8, '0');
+  const saveAlarm = (a) => post({ type: 'alarmSave', alarm: { id: a.id, time: a.time, name: a.name || '', days: a.days | 0, on: !!a.on } });
+  function alarmRow(a) {
+    const row = document.createElement('div');
+    row.className = 'alarm-row' + (a.on ? '' : ' off');
+    const time = document.createElement('input');
+    time.type = 'time'; time.value = a.time; time.required = true;
+    time.setAttribute('aria-label', t('alarmTitle'));
+    time.addEventListener('change', () => { if (!/^\d\d:\d\d$/.test(time.value)) return; a.time = time.value; saveAlarm(a); });
+    const name = document.createElement('input');
+    name.type = 'text'; name.maxLength = 40; name.value = a.name || ''; name.placeholder = t('alarmNamePh');
+    name.setAttribute('aria-label', t('alarmNamePh'));
+    name.addEventListener('change', () => { a.name = name.value.trim(); saveAlarm(a); });
+    const days = document.createElement('div'); days.className = 'alarm-days';
+    const tag = V.langTag(lang);
+    for (let i = 0; i < 7; i++) {
+      const d = (1 + i) % 7;   // segunda primeiro; domingo no fim
+      const b = document.createElement('button');
+      b.textContent = new Date(2023, 0, 1 + d).toLocaleDateString(tag, { weekday: 'narrow' });
+      b.title = new Date(2023, 0, 1 + d).toLocaleDateString(tag, { weekday: 'long' });
+      b.setAttribute('aria-pressed', String(!!(a.days & (1 << d))));
+      b.addEventListener('click', () => { a.days ^= (1 << d); b.setAttribute('aria-pressed', String(!!(a.days & (1 << d)))); saveAlarm(a); });
+      days.append(b);
+    }
+    const sw = document.createElement('label'); sw.className = 'switch';
+    const inp = document.createElement('input'); inp.type = 'checkbox'; inp.checked = !!a.on; inp.setAttribute('aria-label', a.time);
+    inp.addEventListener('change', () => { a.on = inp.checked; row.classList.toggle('off', !a.on); saveAlarm(a); });
+    sw.append(inp, document.createElement('span'));
+    const del = document.createElement('button');
+    del.className = 'alarm-del'; del.title = t('alarmDelete'); del.setAttribute('aria-label', t('alarmDelete'));
+    del.innerHTML = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 4h4M7 7l.8 12a1.5 1.5 0 0 0 1.5 1.4h5.4a1.5 1.5 0 0 0 1.5-1.4L17 7"/></svg>';   // desenho fixo daqui
+    del.addEventListener('click', () => { alarmCfg.list = alarmCfg.list.filter((x) => x !== a); row.remove(); post({ type: 'alarmDelete', id: a.id }); });
+    const top = document.createElement('div'); top.className = 'alarm-row-top';
+    top.append(time, name, sw, del);
+    row.append(top, days);
+    return row;
+  }
+  function showAlarmOpts(force) {
+    $('alarmOn').checked = !!alarmCfg.on;
+    $('alarmOptions').hidden = !alarmCfg.on;
+    $('feat-alarm').classList.toggle('on', !!alarmCfg.on);
+    selectSegment($('alarmSoundSeg'), alarmCfg.sound || 'bell');
+    selectSegment($('alarmSnoozeSeg'), String(alarmCfg.snooze || 10));
+    $('alarmTest').disabled = !islandOn;
+    const box = $('alarmRows');
+    if (!force && box.contains(document.activeElement)) return;   // digitando: não apaga o campo
+    box.replaceChildren(...alarmCfg.list.map(alarmRow));
+  }
+  const saveAlarmOpts = () => post({ type: 'setAlarmOpts', on: !!alarmCfg.on, sound: alarmCfg.sound, snooze: alarmCfg.snooze });
+  $('alarmOn').addEventListener('change', (e) => { alarmCfg.on = e.target.checked; showAlarmOpts(); saveAlarmOpts(); renderCountsSoon(); });
+  $('alarmSoundSeg').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { alarmCfg.sound = b.dataset.value; showAlarmOpts(); saveAlarmOpts(); }));
+  $('alarmSnoozeSeg').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { alarmCfg.snooze = +b.dataset.value; showAlarmOpts(); saveAlarmOpts(); }));
+  $('alarmTest').addEventListener('click', () => post({ type: 'alarmTest' }));
+  $('alarmAddBtn').addEventListener('click', () => {
+    const now = new Date(); now.setMinutes(now.getMinutes() + 60 - now.getMinutes() % 5);
+    const a = { id: newId(), time: String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes() % 60).padStart(2, '0'), name: '', days: 0, on: true };
+    alarmCfg.list.push(a);
+    saveAlarm(a);
+    const row = alarmRow(a);
+    $('alarmRows').append(row);
+    row.querySelector('input[type=time]').focus();
+  });
+  function renderCountsSoon() { queueRender(); }   // contador do Bem-estar no menu
+
   /* Clima: o que aparece na ilha fechada e a unidade */
   const wxOpts = { show: 'both', unit: 'auto' };
   [['wxShowSeg', 'show'], ['wxUnitSeg', 'unit']].forEach(([id, key]) =>
@@ -795,6 +915,9 @@
     wxOpts.unit = s.weatherUnit || 'auto';
     selectSegment($('wxShowSeg'), wxOpts.show);
     selectSegment($('wxUnitSeg'), wxOpts.unit);
+    if (s.ai) { ai = { ...ai, ...s.ai }; showAiOpts(); }
+    if (s.sys) { sysCfg = { ...sysCfg, ...s.sys }; showSysOpts(); }
+    if (s.alarms) { alarmCfg = { ...alarmCfg, ...s.alarms }; showAlarmOpts(); }
     showAppNotes('');
     if (s.focus) focus = s.focus;
     // 0.11.0: campos da ilha no "settings" (sem eles, versão antiga do C#: vem do focus.autoHide)
@@ -872,7 +995,7 @@
     agenda: 'connections:agenda', weather: 'connections:weather' };
   const SUBS = { island: ['place', 'behavior', 'alerts', 'look', 'pages'], wellbeing: ['pomodoro', 'water', 'standup'], connections: ['agenda', 'weather', 'devices'] };
   const SUB_LABEL = { place: 'tabPlace', behavior: 'tabBehavior', alerts: 'tabAlerts', look: 'tabLook', pages: 'tabPages',
-    pomodoro: 'pomoTitle', water: 'pageWater', standup: 'standShort', agenda: 'calTitle', weather: 'wxTitle', devices: 'tabDevices' };
+    pomodoro: 'pomoTitle', water: 'pageWater', standup: 'standShort', alarm: 'tabAlarm', agenda: 'calTitle', weather: 'wxTitle', devices: 'tabDevices' };
   const still = () => root.classList.contains('lite') || matchMedia('(prefers-reduced-motion: reduce)').matches;
   let page = 'general', islandTab = 'place', block = '';
 
@@ -1140,7 +1263,7 @@
     const cupBox = $('cups');
     if (cupBox.children.length !== slots) cupBox.replaceChildren(...Array.from({ length: slots }, () => document.createElement('i')));
     [...cupBox.children].forEach((c, i) => c.classList.toggle('on', i < cups));
-    const wb = [focus.pomodoro, water.enabled, focus.standUp].filter(Boolean).length;
+    const wb = [focus.pomodoro, water.enabled, focus.standUp, alarmCfg.on].filter(Boolean).length;
     $('sub-wellbeing').textContent = t('subWellbeing').replace('{0}', wb);
     $('cntWellbeing').textContent = wb;
     $('feat-pomodoro').classList.toggle('on', !!focus.pomodoro);

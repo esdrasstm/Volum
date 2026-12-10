@@ -171,6 +171,9 @@ static class Strings
         ["actCamInUse"]   = new[] { "Câmera em uso", "Camera in use", "Cámara en uso" },
         ["calSoon"]       = new[] { "Em {0} min", "In {0} min", "En {0} min" },
         ["calNow"]        = new[] { "Começando agora", "Starting now", "Empieza ahora" },
+        ["alarmTitle"] = new[] { "Alarme", "Alarm", "Alarma" },
+        ["alarmStop"] = new[] { "Parar", "Stop", "Detener" },
+        ["alarmSnooze"] = new[] { "Soneca {0} min", "Snooze {0} min", "Posponer {0} min" },
         // Mascote dando oi quando o PC liga (pela ilha), conforme a hora do dia
         ["hiMorning"]     = new[] { "Bom dia!", "Good morning!", "¡Buenos días!" },
         ["hiAfternoon"]     = new[] { "Boa tarde!", "Good afternoon!", "¡Buenas tardes!" },

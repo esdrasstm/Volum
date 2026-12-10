@@ -211,6 +211,10 @@ sealed class SettingsForm : Form
             weatherCity = _settings.WeatherCity ?? "",
             weatherShow = _settings.WeatherShow,
             weatherUnit = _settings.WeatherUnit,
+            ai = new { on = _settings.AiEnabled, pin = _settings.AiPin, tokens = _settings.AiTokens, bubble = _settings.AiBubble, apps = AiUsage.AppList() },
+            sys = new { on = _settings.SysEnabled, pin = _settings.SysPin },
+            alarms = new { on = _settings.AlarmsEnabled, sound = _settings.AlarmSound, snooze = _settings.AlarmSnoozeMin,
+                list = Alarms.List.Select(x => new { id = x.Id, time = x.Time, name = x.Name, days = x.Days, on = x.On }).ToArray() },
             focus = new
             {
                 pomodoro = _settings.PomodoroEnabled,
@@ -517,6 +521,59 @@ sealed class SettingsForm : Form
                     IslandForm.ApplyHideAndScreen();
                     IslandForm.ApplyTodo();
                     IslandForm.SettingsChanged();
+                    break;
+
+                case "setAi":   // Ilha → Páginas → Uso das IAs
+                    if (root.TryGetProperty("on", out var aon)) _settings.AiEnabled = aon.GetBoolean();
+                    if (root.TryGetProperty("tokens", out var atk)) _settings.AiTokens = atk.GetBoolean();
+                    if (root.TryGetProperty("bubble", out var abub)) _settings.AiBubble = abub.GetBoolean();
+                    if (root.TryGetProperty("pin", out var apin) && apin.GetString() is { } pinv && (pinv is "none" or "top" or "all" || Array.IndexOf(AiUsage.Ids, pinv) >= 0)) _settings.AiPin = pinv;
+                    _settings.Save();
+                    IslandForm.ApplyAi();
+                    break;
+
+                case "setSys":   // Ilha → Páginas → Sistema
+                    if (root.TryGetProperty("on", out var syo)) _settings.SysEnabled = syo.GetBoolean();
+                    if (root.TryGetProperty("pin", out var syp) && syp.GetString() is "none" or "cpu" or "gpu" or "ram" or "net") _settings.SysPin = syp.GetString()!;
+                    _settings.Save();
+                    IslandForm.ApplySys();
+                    break;
+
+                case "setAlarmOpts":   // Bem-estar → Alarmes: ligar, som, soneca
+                    if (root.TryGetProperty("on", out var alo)) _settings.AlarmsEnabled = alo.GetBoolean();
+                    if (root.TryGetProperty("sound", out var als) && Array.IndexOf(Alarms.Sounds, als.GetString()) >= 0) _settings.AlarmSound = als.GetString()!;
+                    if (root.TryGetProperty("snooze", out var alz) && alz.TryGetInt32(out var alzv) && alzv is 5 or 10 or 15) _settings.AlarmSnoozeMin = alzv;
+                    _settings.Save();
+                    IslandForm.ApplyAlarms();
+                    break;
+
+                case "alarmSave":   // criou ou mudou um alarme
+                    if (root.TryGetProperty("alarm", out var aj))
+                    {
+                        var al = new Alarm
+                        {
+                            Id = aj.TryGetProperty("id", out var x1) && x1.GetString() is { Length: > 0 and <= 16 } idv ? idv : Guid.NewGuid().ToString("N")[..8],
+                            Time = aj.TryGetProperty("time", out var x2) ? x2.GetString() ?? "" : "",
+                            Name = aj.TryGetProperty("name", out var x3) ? x3.GetString() ?? "" : "",
+                            Days = aj.TryGetProperty("days", out var x4) && x4.TryGetInt32(out var aldv) ? aldv : 0,
+                            On = !aj.TryGetProperty("on", out var x5) || x5.GetBoolean(),
+                        };
+                        Alarms.Save(al);
+                    }
+                    break;
+
+                case "alarmDelete":
+                    if (root.TryGetProperty("id", out var adi) && adi.GetString() is { } adiv) Alarms.Delete(adiv);
+                    PostSettings();
+                    break;
+
+                case "alarmTest":   // "Testar": toca agora (ilha ligada)
+                    if (IslandForm.IsOn) Alarms.Test();
+                    break;
+
+                case "setAiApp":   // lista das IAs: liga/desliga uma
+                    if (root.TryGetProperty("id", out var aid) && aid.GetString() is { } aidv && root.TryGetProperty("on", out var aaon))
+                        AiUsage.SetApp(aidv, aaon.GetBoolean());
                     break;
 
                 // ---------- 0.11.0 (sugestões dos usuários) ----------

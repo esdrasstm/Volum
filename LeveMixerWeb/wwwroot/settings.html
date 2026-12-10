@@ -71,6 +71,7 @@
         <button class="nav-subitem" data-sub="wellbeing:pomodoro" data-i18n="pomoTitle">Pomodoro</button>
         <button class="nav-subitem" data-sub="wellbeing:water" data-i18n="pageWater">Água</button>
         <button class="nav-subitem" data-sub="wellbeing:standup" data-i18n="standShort">Levantar</button>
+        <button class="nav-subitem" data-sub="wellbeing:alarm" data-i18n="tabAlarm">Alarmes</button>
       </div></div>
       <button class="nav-item has-sub" data-page="connections" aria-expanded="false">
         <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3.5v4M15 3.5v4M6.5 7.5h11V11a5.5 5.5 0 0 1-11 0zM12 16.5v4"/></svg>
@@ -370,7 +371,48 @@
               <span class="setting-text"><span data-i18n="todoOn">Lista de tarefas</span><small data-i18n="todoOnHint">Uma página na ilha para anotar tarefas rápidas e riscar o que já fez</small></span>
               <label class="switch"><input id="todoOn" type="checkbox" checked><span></span></label>
             </div>
+            <!-- Sistema: CPU, GPU, RAM, disco, temperatura e rede numa página; o fixado aparece na ilha fechada -->
+            <div class="setting-row" data-opt="sys" data-kw="sistema cpu ram memória disco gpu placa de vídeo temperatura internet rede desempenho">
+              <span class="setting-text"><span data-i18n="sysOn">Sistema</span><small data-i18n="sysOnHint">Processador, placa de vídeo, memória, disco, temperatura e internet numa página da ilha</small></span>
+              <label class="switch"><input id="sysOn" type="checkbox"><span></span></label>
+            </div>
+            <div class="setting-row nested" id="sysPinRow" data-opt="sysPin" data-kw="fixar ilha fechada cpu ram" hidden>
+              <span class="setting-text" data-i18n="aiPinLabel">Na ilha fechada</span>
+              <div class="segmented dyn seg-sm" style="--n: 5" id="sysPinSeg" role="radiogroup" aria-label="Na ilha fechada" data-i18n-aria="aiPinLabel">
+                <button data-value="none" role="radio" aria-checked="true" data-i18n="aiPinNone">Nada</button>
+                <button data-value="cpu" role="radio" aria-checked="false">CPU</button>
+                <button data-value="ram" role="radio" aria-checked="false">RAM</button>
+                <button data-value="gpu" role="radio" aria-checked="false">GPU</button>
+                <button data-value="net" role="radio" aria-checked="false" data-i18n="sysPinNet">Internet</button>
+              </div>
+            </div>
+            <!-- Uso das IAs: tempo de cada IA (e tokens do Claude Code/Codex); a fixada aparece na ilha fechada -->
+            <div class="setting-row" data-opt="ai" data-kw="ia inteligência artificial claude chatgpt gemini grok copilot perplexity deepseek uso tempo ai">
+              <span class="setting-text"><span data-i18n="aiOn">Uso das IAs</span><small data-i18n="aiOnHint">Quanto tempo você passa no Claude, ChatGPT, Gemini, Grok e outras, no app ou no navegador. Fica só neste PC</small></span>
+              <label class="switch"><input id="aiOn" type="checkbox"><span></span></label>
+            </div>
+            <div class="setting-row" id="aiPinRow" data-opt="aiPin" data-kw="fixar ilha fechada ia">
+              <span class="setting-text"><span data-i18n="aiPinLabel">Na ilha fechada</span><small id="aiPinnedNote" hidden></small></span>
+              <div class="segmented" id="aiPinSeg" role="radiogroup" aria-label="Na ilha fechada" data-i18n-aria="aiPinLabel">
+                <button data-value="none" role="radio" aria-checked="true" data-i18n="aiPinNone">Nada</button>
+                <button data-value="top" role="radio" aria-checked="false" data-i18n="aiPinTop">A mais usada</button>
+                <button data-value="all" role="radio" aria-checked="false" data-i18n="aiPinAll">Todas somadas</button>
+              </div>
+            </div>
+            <div class="setting-row stack" id="aiAppsRow" data-opt="aiApps" data-kw="ia claude chatgpt gemini grok copilot perplexity deepseek le chat meta ai lista">
+              <span class="setting-text"><span data-i18n="aiAppsLabel">Quais IAs contar</span><small data-i18n="aiAppsHint">Cada IA liga sozinha quando o Volum acha ela no PC ou você usa pela primeira vez. Desligue as que não quer contar</small></span>
+              <div class="ai-apps" id="aiApps"></div>
+            </div>
+            <div class="setting-row" id="aiBubRow" data-opt="aiBubble" data-kw="bolha tempo tokens ia ilha fechada">
+              <span class="setting-text"><span data-i18n="aiBubble">Bolha com tempo e tokens</span><small data-i18n="aiBubbleHint">Ao lado da ilha fechada, como a do Pomodoro; na ilha fica só o ícone</small></span>
+              <label class="switch"><input id="aiBubbleOn" type="checkbox"><span></span></label>
+            </div>
+            <div class="setting-row" id="aiTokRow" data-opt="aiTokens" data-kw="tokens claude code codex programação">
+              <span class="setting-text"><span data-i18n="aiTokensOn">Tokens do Claude Code e do Codex</span><small data-i18n="aiTokensHint">Lê os registros dessas ferramentas neste PC (só os números, nunca as conversas)</small></span>
+              <label class="switch"><input id="aiTokensOn" type="checkbox" checked><span></span></label>
+            </div>
           </div>
+          <p class="page-note" id="aiPrivacyNote" data-i18n="aiPrivacy" hidden>O Volum só vê qual janela está na frente e o nome da aba; não lê o que você escreve. Clique numa IA na ilha para fixá-la.</p>
         </div>
       </section>
 
@@ -477,6 +519,42 @@
               <div class="stepper fstep" data-key="standMin" data-unit="time"><button data-step="-1" aria-label="−">−</button><output></output><button data-step="1" aria-label="+">+</button></div></div>
             <div class="setting-row" data-opt="standTest" data-kw="testar levantar"><span class="setting-text"></span>
               <button class="btn" id="standTest" data-i18n="standTest">Testar aviso de levantar</button></div>
+          </div>
+        </article>
+
+        <!-- Alarmes: lista em alarms.json (Alarms.cs). Cada linha edita na hora: hora, nome, dias, chave, apagar -->
+        <article class="box feature" id="feat-alarm" data-block="alarm">
+          <div class="feat-head setting-row" data-opt="alarms" data-kw="alarme despertador acordar soneca hora">
+            <span class="feat-ico alarm"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7.2"/><path d="M12 9.6v3.6l2.3 1.4M5.2 3.8 2.8 6.2M18.8 3.8l2.4 2.4"/></svg></span>
+            <span class="setting-text"><span data-i18n="alarmToggle">Alarmes na ilha</span><small data-i18n="alarmHint">Toca pela ilha na hora marcada, com som até você parar. O PC precisa estar ligado</small></span>
+            <label class="switch"><input id="alarmOn" type="checkbox"><span></span></label>
+          </div>
+          <div id="alarmOptions" class="feat-body" hidden>
+            <div class="alarm-rows" id="alarmRows"></div>
+            <div class="setting-row" data-opt="alarmAdd" data-kw="novo alarme criar">
+              <span class="setting-text"><small data-i18n="alarmOnceHint">Sem dia marcado, toca uma vez só</small></span>
+              <button class="btn" id="alarmAddBtn" data-i18n="alarmNew">Novo alarme</button>
+            </div>
+            <details class="more"><summary><span data-i18n="moreOptions">Mais opções</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10l4 4 4-4"/></svg></summary>
+              <div class="setting-row" data-opt="alarmSound" data-kw="som alarme campainha">
+                <span class="setting-text" data-i18n="alarmSound">Som</span>
+                <div class="segmented" id="alarmSoundSeg" role="radiogroup" aria-label="Som" data-i18n-aria="alarmSound">
+                  <button data-value="bell" role="radio" aria-checked="true" data-i18n="alarmSoundBell">Campainha</button>
+                  <button data-value="chime" role="radio" aria-checked="false" data-i18n="alarmSoundChime">Sininho</button>
+                  <button data-value="drops" role="radio" aria-checked="false" data-i18n="alarmSoundDrops">Gotas</button>
+                </div>
+              </div>
+              <div class="setting-row" data-opt="alarmSnooze" data-kw="soneca minutos">
+                <span class="setting-text" data-i18n="alarmSnoozeLabel">Soneca</span>
+                <div class="segmented" id="alarmSnoozeSeg" role="radiogroup" aria-label="Soneca" data-i18n-aria="alarmSnoozeLabel">
+                  <button data-value="5" role="radio" aria-checked="false">5 min</button>
+                  <button data-value="10" role="radio" aria-checked="true">10 min</button>
+                  <button data-value="15" role="radio" aria-checked="false">15 min</button>
+                </div>
+              </div>
+              <div class="setting-row" data-opt="alarmTest" data-kw="testar alarme"><span class="setting-text"></span>
+                <button class="btn" id="alarmTest" data-i18n="alarmTest">Testar alarme</button></div>
+            </details>
           </div>
         </article>
       </section>
@@ -686,6 +764,7 @@
 
   <script src="shared.js"></script>
   <script src="langs.js"></script>
+  <script src="ai-brands.js"></script>
   <script src="settings.js"></script>
 </body>
 </html>
