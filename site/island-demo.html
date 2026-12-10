@@ -348,6 +348,17 @@
         <svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" class="ring-bg"/><circle cx="10" cy="10" r="8" class="ring-fg" id="chipRingFg"/></svg>
         <b id="pomoChipTime"></b>
       </div>
+      <!-- Tour das novidades (0.13.0): no lugar dos ícones das páginas enquanto a ilha mostra o que é novo (island.js) -->
+      <div class="tour-bar" id="tourBar">
+        <span class="tour-new" data-i18n="tourNew">Novo</span>
+        <span class="tour-text" id="tourText"></span>
+        <span class="tour-n" id="tourN"></span>
+        <button class="tour-on" id="tourOn" data-i18n="tourTurnOn" hidden>Ligar</button>
+        <button class="tour-next" id="tourNext" data-i18n="tourNext">Próximo</button>
+        <button class="tour-skip" id="tourSkip" title="Pular" data-i18n-title="tourSkip" aria-label="Pular" data-i18n-aria="tourSkip">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>
+        </button>
+      </div>
       <!-- Embaixo à esquerda: configurações e, com 2 monitores ou mais, passar a ilha para o próximo -->
       <div class="full-tools">
         <button id="gearBtn" title="Configurações" data-i18n-title="settings" aria-label="Configurações" data-i18n-aria="settings">

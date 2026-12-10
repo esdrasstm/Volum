@@ -316,7 +316,7 @@ sealed class MixerForm : Form
             _ = Handle; // cria a janela (ainda invisível) para o WebView2 poder inicializar
 
             DevLog.Write("WebView2: criando ambiente");
-            var env = await CoreWebView2Environment.CreateAsync(null, WebViewDataFolder);
+            var env = await WebViewEnvAsync();
             DevLog.Write("WebView2: ambiente pronto");
             await _web.EnsureCoreWebView2Async(env);
             DevLog.Write("WebView2: controle pronto");
@@ -332,15 +332,15 @@ sealed class MixerForm : Form
             core.NewWindowRequested += (_, e) => e.Handled = true;
             core.NavigationStarting += (_, e) =>
             {
-                if (!e.Uri.StartsWith("https://app.volum/", StringComparison.OrdinalIgnoreCase)) e.Cancel = true;
+                if (!e.Uri.StartsWith("https://volum.localhost/", StringComparison.OrdinalIgnoreCase)) e.Cancel = true;
             };
             core.WebMessageReceived += OnWebMessage;
 
-            // https://app.volum/  ->  pasta "wwwroot" ao lado do .exe
+            // https://volum.localhost/  ->  pasta "wwwroot" ao lado do .exe
             // No --dev usa a wwwroot do projeto (a que você edita no VS Code) e recarrega ao salvar.
             var sourceRoot = Program.DevMode ? FindSourceWwwroot() : null;
             core.SetVirtualHostNameToFolderMapping(
-                "app.volum",
+                "volum.localhost",
                 sourceRoot ?? Path.Combine(AppContext.BaseDirectory, "wwwroot"),
                 CoreWebView2HostResourceAccessKind.Allow);
             if (sourceRoot != null) WatchForChanges(sourceRoot);
@@ -354,7 +354,7 @@ sealed class MixerForm : Form
             }
 
             DevLog.Write("carregando a interface");
-            core.Navigate("https://app.volum/index.html");
+            core.Navigate("https://volum.localhost/index.html");
         }
         catch (Exception ex)
         {
@@ -374,6 +374,13 @@ sealed class MixerForm : Form
     /// <summary>Cache do WebView2 (o mesmo para o mixer e a janela de configurações). A cópia de teste
     /// (preview / --dev / pasta bin) usa outra pasta: se usasse %LocalAppData%\Volum, o instalador acharia
     /// que o Volum já está instalado.</summary>
+    /// <summary>Ambiente do WebView2, igual para mixer, ilha e configurações (eles dividem o mesmo navegador).
+    /// Os endereços das páginas terminam em ".localhost" (volum.localhost, volum-config.localhost): com um domínio inventado
+    /// (era app.volum) o WebView2 esperava ~2 s antes de começar cada página (medido com --perf em 10/12: configurações
+    /// abrindo em 2,3 s → 0,3 s). ".localhost" é resolvido na própria máquina, sem consultar a rede.</summary>
+    internal static Task<CoreWebView2Environment> WebViewEnvAsync() =>
+        CoreWebView2Environment.CreateAsync(null, WebViewDataFolder);
+
     internal static string WebViewDataFolder => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         Updater.IsRelease ? "Volum" : "VolumDev", "WebView2");

@@ -576,10 +576,13 @@
         <article class="box feature" id="feat-agenda" data-block="agenda">
           <div class="feat-head setting-row" data-opt="agenda" data-kw="agenda calendário google outlook ical">
             <span class="feat-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>
-            <span class="setting-text"><span data-i18n="calField">Endereço da agenda (iCal)</span><small data-i18n="calShort">Seus próximos compromissos na ilha, com aviso 10 min antes</small></span>
+            <span class="setting-text"><span data-i18n="agendaToggle">Agenda na ilha</span><small data-i18n="agendaToggleHint">O mês inteiro numa página da ilha, para ver as datas e os seus compromissos</small></span>
+            <label class="switch"><input id="agendaOn" type="checkbox"><span></span></label>
           </div>
-          <div class="feat-body">
+          <!-- 0.13: o mês aparece sem agenda de fora; o endereço iCal é opcional e só traz os compromissos dela -->
+          <div class="feat-body" id="agendaOptions">
             <div class="setting-row stack">
+              <span class="setting-text"><span data-i18n="calField">Endereço da agenda (iCal)</span><small data-i18n="calSync">Opcional: traz os compromissos do Google, Outlook ou outra agenda, com aviso 10 min antes</small></span>
               <div class="cal-row">
                 <input id="calUrl" class="text-input" type="url" spellcheck="false" autocomplete="off" placeholder="https://calendar.google.com/calendar/ical/...basic.ics">
                 <button class="btn" id="calSave" data-i18n="calSave">Salvar</button>

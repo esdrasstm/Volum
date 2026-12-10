@@ -51,7 +51,7 @@ static class Agenda
     /// <summary>Liga/desliga conforme a ilha e o endereço salvo.</summary>
     public static void Apply(bool islandOn)
     {
-        bool on = islandOn && !string.IsNullOrWhiteSpace(AppSettings.Current.CalendarUrl);
+        bool on = islandOn && AppSettings.Current.AgendaEnabled && !string.IsNullOrWhiteSpace(AppSettings.Current.CalendarUrl);
         if (on == _on && !on) return;
         _on = on;
         FetchTimer.Stop();

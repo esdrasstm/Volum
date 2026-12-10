@@ -54,6 +54,7 @@ sealed class IslandForm : Form
     readonly Timer _soundTimer = new() { Interval = 400 };  // tem som saindo? (lê o medidor do Windows; só com a ilha ligada)
     readonly Timer _petTimer = new() { Interval = 30_000 }; // mascote: o PC está parado? (uma pergunta ao Windows a cada 30 s)
     MediaService? _media;
+    string? _postedCover;   // última capa mandada para a ilha
     Mode _mode = Mode.Closed;
     readonly Timer _dwell = new() { Interval = 100 };       // recolhida (escondida): o mouse parou no topo? (só roda escondida)
     readonly Timer _autoHide = new();                       // opção "esconder quando não estiver em uso": tempo parada até sumir
@@ -106,7 +107,7 @@ sealed class IslandForm : Form
     static void ApplySysPin()
     {
         var s = AppSettings.Current;
-        SystemStats.SetPinned(IsOn && s.SysEnabled && s.SysPin != "none");
+        SystemStats.SetPinned(IsOn && s.SysEnabled ? s.SysPin : "none");
         if (!IsOn) SystemStats.SetPageVisible(false);
     }
 
@@ -158,7 +159,7 @@ sealed class IslandForm : Form
             isl._hotkeyClose.Tick += (_, _) =>
             {
                 isl._hotkeyClose!.Stop();
-                if (!isl.IsDisposed && isl._mode == Mode.Open && !isl._hover && !isl._typing) isl.SetMode(isl.Resting);
+                if (!isl.IsDisposed && isl._mode == Mode.Open && !isl._hover && !isl._typing && !isl._touring) isl.SetMode(isl.Resting);
             };
         }
         isl._hotkeyClose.Stop();
@@ -245,7 +246,7 @@ sealed class IslandForm : Form
         Controls.Add(_web);
         Place(Mode.Closed);
 
-        _collapse.Tick += (_, _) => { _collapse.Stop(); if (!_hover && !_notice && !_typing) SetMode(Resting); };
+        _collapse.Tick += (_, _) => { _collapse.Stop(); if (!_hover && !_notice && !_typing && !_touring) SetMode(Resting); };
         _noticeEnd.Tick += (_, _) => EndNotice();
         _watch.Tick += (_, _) => OnWatch();
         _soundTimer.Tick += (_, _) => CheckSound();
@@ -574,7 +575,7 @@ sealed class IslandForm : Form
         KeepOnTop(raise: false);
         // O Windows às vezes não avisa que o mouse saiu (a janela muda de tamanho embaixo dele): a ilha achava que ainda
         // estava com o mouse em cima, não fechava e não escondia em cima do navegador. Confere de verdade aqui.
-        if (_hover && !_typing && MouseButtons == MouseButtons.None)
+        if (_hover && !_typing && !_touring && MouseButtons == MouseButtons.None)
         {
             var b = Bounds; b.Inflate(6, 6);
             if (!Visible || !b.Contains(Cursor.Position))
@@ -1178,7 +1179,7 @@ sealed class IslandForm : Form
             .ToArray();
         // Mês da página (0.13): todos os compromissos do mês passado até daqui a 3 meses, em ms (o JS monta a grade)
         var month = Agenda.Month.Select(e => new { t = e.Title, s = new DateTimeOffset(e.Start).ToUnixTimeMilliseconds(), e = new DateTimeOffset(e.End).ToUnixTimeMilliseconds(), a = e.AllDay }).ToArray();
-        Post(new { type = "agenda", on = !string.IsNullOrWhiteSpace(AppSettings.Current.CalendarUrl), events = items, month,
+        Post(new { type = "agenda", on = AppSettings.Current.AgendaEnabled, linked = !string.IsNullOrWhiteSpace(AppSettings.Current.CalendarUrl), events = items, month,
             fdow = (int)System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek });
     }
 
@@ -1195,6 +1196,13 @@ sealed class IslandForm : Form
             ShowNotice("calendar", title, e.Title, null, null, started ? 10_000 : 8000, kind: "act");
             ChimeSound.Play();
         }));
+    }
+
+    /// <summary>Ligou/desligou a página Agenda (o mês aparece mesmo sem endereço iCal).</summary>
+    public static void ApplyAgenda()
+    {
+        Agenda.Apply(IsOn);
+        if (IsOn) s_island!.PostAgenda();
     }
 
     /// <summary>Salvaram outro endereço da agenda nas configurações: baixa de novo. Devolve quantos compromissos achou (-1 = erro).</summary>
@@ -1338,7 +1346,7 @@ sealed class IslandForm : Form
         Post(new { type = "notice", icon = (string?)null });
         // aberta pelo atalho e os 6 s ainda correndo: volta para a ilha aberta (o timer do atalho é que fecha)
         bool byHotkey = _hotkeyClose != null && _hotkeyClose.Enabled;
-        SetMode(_hover || byHotkey ? Mode.Open : Resting);
+        SetMode(_hover || byHotkey || _touring ? Mode.Open : Resting);   // no meio do tour: volta para ele
     }
 
     // ---------- WebView2 ----------
@@ -1347,7 +1355,7 @@ sealed class IslandForm : Form
     {
         try
         {
-            var env = await CoreWebView2Environment.CreateAsync(null, MixerForm.WebViewDataFolder);
+            var env = await MixerForm.WebViewEnvAsync();
             await _web.EnsureCoreWebView2Async(env);
             var core = _web.CoreWebView2;
             core.Settings.AreDefaultContextMenusEnabled = Program.DevMode;
@@ -1358,13 +1366,13 @@ sealed class IslandForm : Form
             core.NewWindowRequested += (_, e) => e.Handled = true;
             core.NavigationStarting += (_, e) =>
             {
-                if (!e.Uri.StartsWith("https://app.volum/", StringComparison.OrdinalIgnoreCase)) e.Cancel = true;
+                if (!e.Uri.StartsWith("https://volum.localhost/", StringComparison.OrdinalIgnoreCase)) e.Cancel = true;
             };
             core.WebMessageReceived += OnWebMessage;
             var sourceRoot = Program.DevMode ? MixerForm.FindSourceWwwroot() : null;
-            core.SetVirtualHostNameToFolderMapping("app.volum",
+            core.SetVirtualHostNameToFolderMapping("volum.localhost",
                 sourceRoot ?? Path.Combine(AppContext.BaseDirectory, "wwwroot"), CoreWebView2HostResourceAccessKind.Allow);
-            core.Navigate("https://app.volum/island.html");
+            core.Navigate("https://volum.localhost/island.html");
 
             _media = await MediaService.CreateAsync();
             _media.Changed += (info) => { if (!IsDisposed) BeginInvoke(new Action(() =>
@@ -1373,7 +1381,10 @@ sealed class IslandForm : Form
                 _lastMedia = info;
                 if (newTrack) OnEventShow();   // modo "só com avisos": música nova mostra a ilha por um tempo
                 MediaKeys.PassMedia = info == null;   // sem nada tocando, as teclas de mídia seguem para o Windows (abrir o último player)
-                Post(new { type = "media", media = info });
+                // A capa (texto base64 de 30–200 KB) só vai quando muda: a posição da música chega a toda hora
+                bool sameCover = info?.Cover != null && info.Cover == _postedCover;
+                _postedCover = info?.Cover;
+                Post(new { type = "media", media = sameCover ? info! with { Cover = null } : info, keepCover = sameCover });
             })); };
         }
         catch (Exception ex) { Debug.WriteLine(ex); Close(); }
@@ -2172,6 +2183,55 @@ sealed class IslandForm : Form
 
     bool _typing;   // digitando uma tarefa: a ilha não fecha sozinha
 
+    // ---------- Tour das novidades (0.13.0) ----------
+    // Depois de atualizar, a ilha abre sozinha uma vez e passa pelas páginas novas (o JS decide se há tour para esta
+    // versão, pelo V.TOUR do shared.js, e monta a barrinha). Ela fica aberta até a pessoa terminar ou pular.
+    // Espera um momento calmo: sem aviso na tela, sem tela cheia, sem estar escondida ou recolhida em cima de um app.
+    bool _touring;
+    Timer? _tourWait;
+    static bool s_tourDone;   // já rodou (ou foi pulado) nesta execução
+
+    void PostTour()
+    {
+        if (s_tourDone) return;
+        Post(new { type = "tour", version = Updater.Version, seen = AppSettings.Current.TourIslandSeen });
+    }
+
+    void WantTour()
+    {
+        if (s_tourDone || _touring || _tourWait != null) return;
+        _tourWait = new Timer { Interval = Program.TestTour ? 2500 : 6000 };   // deixa o Windows assentar e o aviso "Volum atualizado" sair
+        _tourWait.Tick += (_, _) =>
+        {
+            _tourWait!.Interval = 3000;
+            if (IsDisposed || !_ready) return;
+            // Recolhida em cima de um app (navegador maximizado) abre mesmo assim, como o atalho da ilha: senão quem vive
+            // com janela maximizada nunca veria o tour. Aberta (mouse em cima) espera ela fechar.
+            if (_notice || _hiddenByFullscreen || _hiddenByUser || _mode == Mode.Open || _typing) return;
+            if (Fullscreen.ForegroundIsFullscreen()) return;
+            _tourWait.Dispose(); _tourWait = null;
+            _touring = true;
+            DevLog.Write("tour da ilha");
+            Post(new { type = "tourStart" });
+            _hiddenByAuto = false;
+            _hiddenByTuck = false;
+            EndPeek(rehide: false);
+            UpdateShown();
+            _collapse.Stop();
+            SetMode(Mode.Open);
+        };
+        _tourWait.Start();
+    }
+
+    void EndTour()
+    {
+        _touring = false;
+        s_tourDone = true;
+        AppSettings.Current.TourIslandSeen = Updater.Version;
+        AppSettings.Current.Save();
+        if (_mode == Mode.Open && !_hover) { _collapse.Stop(); _collapse.Start(); }
+    }
+
     // Teclado na página Tarefas. A ilha é WS_EX_NOACTIVATE (nunca pega o foco) e o Windows recusa o SetForegroundWindow
     // pedido depois do clique (quem recebe o clique é o processo do WebView2, não o Volum). Então, enquanto a ilha está
     // aberta na página Tarefas (o JS manda "todoArm"), ela vira uma janela que aceita foco ao ser clicada; ao sair da
@@ -2260,6 +2320,24 @@ sealed class IslandForm : Form
                     break;
                 }
 
+                case "tourWant":   // o JS tem tour para esta versão e ainda não foi visto
+                    WantTour();
+                    break;
+                case "tourDone":   // terminou ou pulou o tour da ilha
+                    DevLog.Write("tour da ilha: fim " + (root.TryGetProperty("at", out var tia) ? tia.ToString() : ""));
+                    EndTour();
+                    break;
+                case "tourEnable":   // botão "Ligar" do tour: liga a página nova (Sistema, Uso das IAs, Alarmes)
+                    switch (root.TryGetProperty("f", out var tef) ? tef.GetString() : null)
+                    {
+                        case "sys": AppSettings.Current.SysEnabled = true; AppSettings.Current.Save(); ApplySys(); break;
+                        case "ai": AppSettings.Current.AiEnabled = true; AppSettings.Current.Save(); ApplyAi(); break;
+                        case "alarm": AppSettings.Current.AlarmsEnabled = true; AppSettings.Current.Save(); ApplyAlarms(); break;
+                        case "agenda": AppSettings.Current.AgendaEnabled = true; AppSettings.Current.Save(); ApplyAgenda(); break;
+                    }
+                    SettingsForm.RefreshIfOpen();
+                    break;
+
                 case "aiBubbleSet":   // página IA: botão da bolha (mesma opção das configurações)
                 {
                     AppSettings.Current.AiBubble = root.TryGetProperty("on", out var abo) && abo.GetBoolean();
@@ -2285,6 +2363,7 @@ sealed class IslandForm : Form
 
                 case "ready":
                     _ready = true;
+                    _postedCover = null;   // página (re)carregada: a próxima música manda a capa
                     if (EventsOnly && !_notice && !_hiddenByAuto) { _hiddenByAuto = true; UpdateShown(); }   // "só com avisos": começa escondida
                     PostMute();
                     PostSettings();
@@ -2304,6 +2383,8 @@ sealed class IslandForm : Form
                     PostAi();
                     PostSys();
                     PostAlarms();
+                    _touring = false;   // página recarregada no meio do tour: o JS pede de novo
+                    PostTour();
                     _ = StartAppNotesAsync();
                     Greet();
                     break;

@@ -591,6 +591,12 @@
     box.replaceChildren(...alarmCfg.list.map(alarmRow));
   }
   const saveAlarmOpts = () => post({ type: 'setAlarmOpts', on: !!alarmCfg.on, sound: alarmCfg.sound, snooze: alarmCfg.snooze });
+  $('agendaOn').addEventListener('change', (e) => {   // a página Agenda na ilha (o endereço iCal é opcional)
+    agendaOn = e.target.checked;
+    $('agendaOptions').hidden = !agendaOn;
+    post({ type: 'setAgenda', on: agendaOn });
+    renderCountsSoon();
+  });
   $('alarmOn').addEventListener('change', (e) => { alarmCfg.on = e.target.checked; showAlarmOpts(); saveAlarmOpts(); renderCountsSoon(); });
   $('alarmSoundSeg').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { alarmCfg.sound = b.dataset.value; showAlarmOpts(); saveAlarmOpts(); }));
   $('alarmSnoozeSeg').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { alarmCfg.snooze = +b.dataset.value; showAlarmOpts(); saveAlarmOpts(); }));
@@ -888,7 +894,7 @@
   /* ---------------- Mensagens do C# ---------------- */
   let rateAsked = false;   // 0.12.0: o pop-up "Curtindo o Volum?" sai uma vez por janela aberta
   function applySettings(s) {
-    if (s.ratePrompt && !rateAsked && V.showRatePrompt) { rateAsked = true; setTimeout(() => V.showRatePrompt(document.body, t, post), 900); }
+    if (s.ratePrompt && !rateAsked && V.showRatePrompt && !(V.tourPending && V.tourPending(s.version, s.tourSeen))) { rateAsked = true; setTimeout(() => V.showRatePrompt(document.body, t, post), 900); }
     if (typeof s.systemDark === 'boolean') systemDark = s.systemDark;
     version = s.version || '';
     fromStore = !!s.store;
@@ -910,6 +916,9 @@
     appNotesSupported = !!s.appNotesSupported;
     $('appNotesOn').checked = !!s.appNotes;
     $('calUrl').value = calSaved = s.calendarUrl || '';
+    agendaOn = s.agendaOn !== false;
+    $('agendaOn').checked = agendaOn;
+    $('agendaOptions').hidden = !agendaOn;
     $('wxCity').value = wxSaved = s.weatherCity || '';
     wxOpts.show = s.weatherShow || 'both';
     wxOpts.unit = s.weatherUnit || 'auto';
@@ -942,7 +951,7 @@
   window.chrome.webview.addEventListener('message', (e) => {
     const m = e.data;
     switch (m.type) {
-      case 'settings':    applySettings(m); break;
+      case 'settings':    applySettings(m); tourOffer(m); if (!painted) { painted = true; requestAnimationFrame(() => requestAnimationFrame(() => { const n = performance.getEntriesByType('navigation')[0] || {}; post({ type: 'painted', t: Math.round(performance.now()), nav: { fetch: n.fetchStart | 0, resp: n.responseEnd | 0, inter: n.domInteractive | 0, dcl: n.domContentLoadedEventEnd | 0 } }); })); } break;
       case 'update':      showUpdate(m); break;
       case 'language':    setLanguage(m.language, m.languagePref); break;   // resposta do setLanguage (resolve o "Automático")
       case 'devDiag':     // diagnóstico copiado (ou não)
@@ -1203,6 +1212,7 @@
   function toast(text) { const el = $('toast'); el.textContent = text; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 1800); }
 
   /* ---------- Dados para os cartões de destaque ---------- */
+  let agendaOn = true;   // 0.13: página Agenda na ilha, com ou sem endereço iCal
   let calSaved = '', wxSaved = '', focusToday = { cycles: 0, phase: 'idle', leftMin: 0 }, devSummary = null, brazil = false;
   let mixer = null;   // { master, muted, rows: [{ id, name, v, muted }] } (mixerState)
   ['genMascot', 'waterMascot', 'supportMascot', 'aboutMascot', 'hiddenMascot', 'searchMascot', 'topMascot'].forEach((id) => { if ($(id)) $(id).innerHTML = V.MASCOT_PX; });
@@ -1216,7 +1226,7 @@
     [focus.pomodoro, 'pomoTitle', 'wellbeing:pomodoro', '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.8v3.9l2.5 1.6M9.5 2.8h5"/>'],
     [water.enabled, 'pageWater', 'wellbeing:water', '<path d="M12 3.2c3.6 4.3 6.2 7.6 6.2 10.9a6.2 6.2 0 0 1-12.4 0C5.8 10.8 8.4 7.5 12 3.2z"/>'],
     [focus.standUp, 'standShort', 'wellbeing:standup', '<circle cx="13" cy="4.5" r="1.8"/><path d="M9 21l3-6 2.5 2.5V21M12 15l-1.5-5 3.5-2 2.5 3 2.5 1"/>'],
-    [!!calSaved, 'calTitle', 'connections:agenda', '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'],
+    [agendaOn, 'calTitle', 'connections:agenda', '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'],
     [!!wxSaved, 'wxTitle', 'connections:weather', '<path d="M7.2 19h10.2a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.2 12.2 3.4 3.4 0 0 0 7.2 19z"/>'],
     [focus.devices !== false, 'tabDevices', 'connections:devices', '<path d="M4.5 15v-3a7.5 7.5 0 0 1 15 0v3"/><rect x="4" y="14" width="4" height="6.5" rx="1.6"/><rect x="16" y="14" width="4" height="6.5" rx="1.6"/>'],
     [focus.todo !== false, 'tabTodo', 'island:pages', '<rect x="4" y="4" width="16" height="16" rx="4.5"/><path d="M8.5 12.2l2.4 2.4 4.6-5"/>'],
@@ -1271,7 +1281,7 @@
     $('feat-standup').classList.toggle('on', !!focus.standUp);
     $('feat-devices').classList.toggle('on', focus.devices !== false);
     // Conexões
-    const CONN = [[!!calSaved, 'calTitle', 'connections:agenda', calSaved ? t('connConnected') : t('connOff'), FEATS()[4][3]],
+    const CONN = [[agendaOn, 'calTitle', 'connections:agenda', !agendaOn ? t('connOff') : calSaved ? t('connConnected') : t('connOn'), FEATS()[4][3]],
       [!!wxSaved, 'wxTitle', 'connections:weather', wxSaved || t('connOff'), FEATS()[5][3]],
       [focus.devices !== false, 'tabDevices', 'connections:devices', focus.devices === false ? t('connOff') : devSummary ? t('devicesN').replace('{0}', devSummary.count) : t('connOn'), FEATS()[6][3]]];
     const cOn = CONN.filter((c) => c[0]).length;
@@ -1391,7 +1401,7 @@
     desk.classList.toggle('tuckline', !!focus.tuckLine);
     desk.style.setProperty('--px', { left: 0, center: .5, right: 1 }[focus.posH || 'center']);
     $('islandPreview').classList.toggle('island-off', !islandOn);
-    const n = 1 + [focus.pomodoro, water.enabled, !!calSaved, focus.todo !== false, !!wxSaved, focus.devices !== false].filter(Boolean).length;
+    const n = 1 + [focus.pomodoro, water.enabled, agendaOn, focus.todo !== false, !!wxSaved, focus.devices !== false].filter(Boolean).length;
     $('pvNav').innerHTML = n < 2 ? '' : Array.from({ length: n }, (_, i) => isl.look.navIcons !== false ? '<span class="ico-dot' + (i ? '' : ' on') + '"></span>' : '<span class="dot' + (i ? '' : ' on') + '"></span>').join('');
     const h = [t(isl.openMode === 'click' ? 'pvHintClick' : 'pvHintHover')];
     if (focus.tuck !== false && focus.posV !== 'bottom') h.push(t('pvHintTuck'));
@@ -1550,5 +1560,91 @@
 
   document.addEventListener('contextmenu', (e) => e.preventDefault());
 
+  /* ---------------- Tour das novidades (0.13.0) ----------------
+     Na primeira vez que as configurações abrem depois de atualizar: escurece a janela, ilumina a opção nova e mostra
+     um cartão claro ao lado (Novidade · 1 de 5, título, texto, Pular / Próximo). Passos em V.TOUR.settings (shared.js);
+     passo cujo alvo está escondido (ex.: bolha da IA com a IA desligada) fica de fora. Fim/pular → "tourDone". */
+  let tourAsked = false, tourSteps = [], tourI = -1, tourEl = null;
+  function tourOffer(s) {
+    if (tourAsked || !V.TOUR || !V.tourPending || !V.tourPending(s.version, s.tourSeen)) return;
+    tourAsked = true;
+    setTimeout(tourBegin, 600);   // deixa a janela desenhar e a animação de abrir terminar
+  }
+  // O alvo existe e não está escondido por uma opção (página e aba escondidas não contam: o passo abre a página)
+  const tourVisible = (el) => { const h = el && el.closest('[hidden]'); return !!el && (!h || h.matches('.page, .tab-panel')); };
+  function tourBegin() {
+    tourSteps = V.TOUR.settings.filter((st) => tourVisible($(st.target)));
+    if (!tourSteps.length) { post({ type: 'tourDone' }); return; }
+    const shade = document.createElement('div'); shade.className = 'tour-shade';   // bloqueia cliques fora do cartão
+    const spot = document.createElement('div'); spot.className = 'tour-spot';
+    const card = document.createElement('div'); card.className = 'tour-card'; card.setAttribute('role', 'dialog');
+    card.innerHTML = '<small></small><h3></h3><p></p><div class="tour-row"><span class="tour-dots">' + tourSteps.map(() => '<i></i>').join('') +
+      '</span><button class="tour-skip" type="button"></button><button class="tour-next" type="button"></button></div>';
+    document.body.append(shade, spot, card);
+    tourEl = { shade, spot, card };
+    let at = 0;   // um clique = um passo (clique duplo não pula a novidade seguinte)
+    card.querySelector('.tour-next').addEventListener('click', () => { if (performance.now() - at < 400) return; at = performance.now(); tourGo(tourI + 1); });
+    card.querySelector('.tour-skip').addEventListener('click', tourStop);
+    window.addEventListener('resize', tourPlace);
+    $('main').addEventListener('scroll', tourPlace, { passive: true });
+    document.addEventListener('keydown', tourKey, true);
+    tourGo(0);
+  }
+  function tourKey(e) {
+    if (!tourEl) return;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); tourStop(); }
+    else if (e.key === 'Enter' || e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); tourGo(tourI + 1); }
+  }
+  function tourGo(i) {
+    if (!tourEl) return;
+    if (i >= tourSteps.length) { tourStop(); return; }
+    tourI = i;
+    const st = tourSteps[i], card = tourEl.card;
+    showPage(st.page);
+    card.querySelector('small').textContent = t('tourOf').replace('{0}', i + 1).replace('{1}', tourSteps.length);
+    card.querySelector('h3').textContent = t(st.title);
+    card.querySelector('p').textContent = t(st.text);
+    card.querySelectorAll('.tour-dots i').forEach((x, k) => x.classList.toggle('on', k === i));
+    card.querySelector('.tour-skip').textContent = t('tourSkip');
+    card.querySelector('.tour-next').textContent = t(i === tourSteps.length - 1 ? 'tourFinish' : 'tourNext');
+    const el = $(st.target);
+    const box = el && (el.closest('.setting-row, article') || el);
+    // depois do destaque do subitem (flash rola suave): rola na hora até a opção e posiciona com animação
+    setTimeout(() => { if (box) box.scrollIntoView({ block: 'center', behavior: 'instant' }); requestAnimationFrame(() => tourPlace()); }, 30);
+    card.querySelector('.tour-next').focus({ preventScroll: true });
+  }
+  let tourScrollT = 0;
+  function tourPlace(e) {
+    if (!tourEl || tourI < 0) return;
+    if (e && e.type === 'scroll') {   // rolando: o holofote acompanha sem atraso (a animação é só entre passos)
+      tourEl.spot.classList.add('still'); tourEl.card.classList.add('still');
+      clearTimeout(tourScrollT);
+      tourScrollT = setTimeout(() => { if (tourEl) { tourEl.spot.classList.remove('still'); tourEl.card.classList.remove('still'); } }, 150);
+    }
+    const el = $(tourSteps[tourI].target);
+    const box = el && (el.closest('.setting-row, article') || el);
+    if (!box) return;
+    const r = box.getBoundingClientRect(), pad = 6, vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
+    Object.assign(tourEl.spot.style, { left: r.left - pad + 'px', top: r.top - pad + 'px', width: r.width + pad * 2 + 'px', height: r.height + pad * 2 + 'px' });
+    const card = tourEl.card, cw = card.offsetWidth || 300, ch = card.offsetHeight || 170, gap = 12;
+    const below = r.bottom + pad + gap + ch <= vh - 12;
+    const top = below ? r.bottom + pad + gap : Math.max(12, r.top - pad - gap - ch);
+    const left = Math.min(Math.max(12, r.right - cw), vw - cw - 12);
+    Object.assign(card.style, { left: left + 'px', top: top + 'px' });
+  }
+  function tourStop() {
+    if (!tourEl) return;
+    const { shade, spot, card } = tourEl;
+    const tourI0 = tourI;
+    tourEl = null; tourI = -1;
+    window.removeEventListener('resize', tourPlace);
+    $('main').removeEventListener('scroll', tourPlace);
+    document.removeEventListener('keydown', tourKey, true);
+    [shade, spot, card].forEach((x) => x.classList.add('out'));
+    setTimeout(() => { shade.remove(); spot.remove(); card.remove(); }, 260);
+    post({ type: 'tourDone', at: tourI0 + '/' + tourSteps.length });
+  }
+
+  let painted = false;   // 1º desenho com os dados (o C# anota o tempo no --perf/--dev)
   post({ type: 'ready' });
 })();

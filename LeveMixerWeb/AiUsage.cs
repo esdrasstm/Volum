@@ -104,8 +104,7 @@ static class AiUsage
     {
         s_proc = OnWinEvent;
         s_fgHook = SetWinEventHook(3 /* EVENT_SYSTEM_FOREGROUND */, 3, IntPtr.Zero, s_proc, 0, 0, 0);
-        // Título mudou (trocou de aba no navegador): só o da janela da frente importa (filtrado no OnWinEvent)
-        s_nameHook = SetWinEventHook(0x800C /* EVENT_OBJECT_NAMECHANGE */, 0x800C, IntPtr.Zero, s_proc, 0, 0, 0);
+        WatchTitles(GetForegroundWindow());
         s_tick = new Timer { Interval = 30_000 };
         s_tick.Tick += (_, _) => OnTick();
         Microsoft.Win32.SystemEvents.SessionSwitch += OnSessionSwitch;
@@ -120,6 +119,7 @@ static class AiUsage
         s_cur = null;
         if (s_fgHook != IntPtr.Zero) { UnhookWinEvent(s_fgHook); s_fgHook = IntPtr.Zero; }
         if (s_nameHook != IntPtr.Zero) { UnhookWinEvent(s_nameHook); s_nameHook = IntPtr.Zero; }
+        s_namePid = 0;
         s_tick?.Stop(); s_tick?.Dispose(); s_tick = null;
         Microsoft.Win32.SystemEvents.SessionSwitch -= OnSessionSwitch;
         Microsoft.Win32.SystemEvents.PowerModeChanged -= OnPower;
@@ -127,8 +127,22 @@ static class AiUsage
         Save(force: true);
     }
 
+    // Título mudou (trocou de aba no navegador): escuta só o programa da frente. Antes escutava o Windows inteiro, e
+    // qualquer título mudando (terminal, player, abas no fundo) acordava o Volum.
+    static uint s_namePid;
+    static void WatchTitles(IntPtr fg)
+    {
+        GetWindowThreadProcessId(fg, out uint pid);
+        if (pid == s_namePid && s_nameHook != IntPtr.Zero) return;
+        if (s_nameHook != IntPtr.Zero) { UnhookWinEvent(s_nameHook); s_nameHook = IntPtr.Zero; }
+        s_namePid = pid;
+        if (pid != 0 && s_proc != null)
+            s_nameHook = SetWinEventHook(0x800C /* EVENT_OBJECT_NAMECHANGE */, 0x800C, IntPtr.Zero, s_proc, pid, 0, 2 /* WINEVENT_SKIPOWNPROCESS */);
+    }
+
     static void OnWinEvent(IntPtr hook, uint ev, IntPtr hwnd, int idObject, int idChild, uint thread, uint time)
     {
+        if (ev == 3) WatchTitles(hwnd);
         // Mudança de título de qualquer coisa do Windows chega aqui: só interessa a janela da frente (o objeto da janela, não um botão dela)
         if (ev == 0x800C && (idObject != 0 || hwnd != GetForegroundWindow())) return;
         Check();

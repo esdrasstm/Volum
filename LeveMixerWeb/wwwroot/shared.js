@@ -866,6 +866,56 @@ window.Volum = (() => {
     return el;
   }
 
-  return { I18N, LANGS, RTL, addLangs, addNews, t, langTag, applyI18n, NEWS, newsItems, newsSlides, compareVersions, fmtMl, fmtMin, pixels, MASCOT_PX, useSkin, showRatePrompt,
+  /* Tour das novidades (0.13.0): depois de atualizar, a ilha abre sozinha e passa pelas páginas novas, e as configurações
+     iluminam as opções novas na primeira vez que abrem. Uma vez por versão (o C# guarda TourIslandSeen/TourSettingsSeen).
+     A cada versão com recurso novo: trocar version e os passos (textos nos 16 idiomas: aqui pt/en/es, o resto no langs.js).
+     island: page = data-page da ilha; feat = liga pelo botão "Ligar" se estiver desligado (sys/ai/alarm/agenda); needs = só com ela ligada.
+     settings: page = página das configurações; target = elemento iluminado (passo some se ele estiver escondido). */
+  const TOUR = {
+    version: '0.13.0',
+    island: [
+      { page: 'sys', feat: 'sys', text: 'tourIslSys' },
+      { page: 'ai', feat: 'ai', text: 'tourIslAi' },
+      { page: 'alarm', feat: 'alarm', text: 'tourIslAlarm' },
+      { page: 'agenda', feat: 'agenda', text: 'tourIslAgenda' },
+    ],
+    settings: [
+      { page: 'island:pages', target: 'sysOn', title: 'tourSetSysT', text: 'tourSetSys' },
+      { page: 'island:pages', target: 'aiOn', title: 'tourSetAiT', text: 'tourSetAi' },
+      { page: 'island:pages', target: 'aiBubRow', title: 'tourSetBubT', text: 'tourSetBub' },
+      { page: 'wellbeing:alarm', target: 'feat-alarm', title: 'tourSetAlarmT', text: 'tourSetAlarm' },
+      { page: 'connections:agenda', target: 'feat-agenda', title: 'tourSetAgendaT', text: 'tourSetAgenda' },
+    ],
+  };
+  // Tem tour desta versão para mostrar? (versão do app ≥ a do tour e a vista é mais antiga)
+  const tourPending = (version, seen) => !!version && compareVersions(version, TOUR.version) >= 0 && (!seen || compareVersions(seen, TOUR.version) < 0);
+  addLangs({
+    pt: { tourNew: 'Novo', tourSkip: 'Pular', tourNext: 'Próximo', tourDone: 'Pronto', tourFinish: 'Concluir', tourTurnOn: 'Ligar', tourOf: 'Novidade · {0} de {1}',
+      tourIslSys: 'Sistema: CPU, GPU e RAM', tourIslAi: 'Tempo e tokens de cada IA', tourIslAlarm: 'Alarmes com dias e soneca', tourIslAgenda: 'A agenda com o mês inteiro',
+      tourSetSysT: 'Página Sistema', tourSetSys: 'CPU, GPU, RAM, disco e rede na ilha. Só mede quando você está olhando.',
+      tourSetAiT: 'Uso das IAs', tourSetAi: 'Quanto tempo você passa em cada IA, no app ou no navegador, e os tokens do Claude Code.',
+      tourSetBubT: 'Bolha da IA', tourSetBub: 'Tempo e tokens numa bolha ao lado da ilha fechada, como a do Pomodoro.',
+      tourSetAlarmT: 'Alarmes', tourSetAlarm: 'Crie quantos quiser, escolha os dias e o som. Tocam na ilha com Parar e Soneca.',
+      tourSetAgendaT: 'Agenda com o mês', tourSetAgenda: 'O mês inteiro na ilha, mesmo sem conectar uma agenda. Com o link, os compromissos de fora aparecem junto.',
+      agendaToggle: 'Agenda na ilha', agendaToggleHint: 'O mês inteiro numa página da ilha, para ver as datas e os seus compromissos', calSync: 'Opcional: traz os compromissos do Google, Outlook ou outra agenda, com aviso 10 min antes' },
+    en: { tourNew: 'New', tourSkip: 'Skip', tourNext: 'Next', tourDone: 'Done', tourFinish: 'Finish', tourTurnOn: 'Turn on', tourOf: 'What’s new · {0} of {1}',
+      tourIslSys: 'System: CPU, GPU and RAM', tourIslAi: 'Time and tokens per AI', tourIslAlarm: 'Alarms with days and snooze', tourIslAgenda: 'The whole month in your agenda',
+      tourSetSysT: 'System page', tourSetSys: 'CPU, GPU, RAM, disk and network on the island. It only measures while you’re looking.',
+      tourSetAiT: 'AI usage', tourSetAi: 'How much time you spend on each AI, in the app or the browser, plus Claude Code tokens.',
+      tourSetBubT: 'AI bubble', tourSetBub: 'Time and tokens in a bubble next to the closed island, like the Pomodoro one.',
+      tourSetAlarmT: 'Alarms', tourSetAlarm: 'Create as many as you want, pick the days and the sound. They ring on the island with Stop and Snooze.',
+      tourSetAgendaT: 'Agenda with the month', tourSetAgenda: 'The whole month on the island, even without connecting a calendar. With the link, outside events show up too.',
+      agendaToggle: 'Agenda on the island', agendaToggleHint: 'The whole month on an island page, to check dates and your events', calSync: 'Optional: brings events from Google, Outlook or another calendar, with a reminder 10 min before' },
+    es: { tourNew: 'Nuevo', tourSkip: 'Saltar', tourNext: 'Siguiente', tourDone: 'Listo', tourFinish: 'Terminar', tourTurnOn: 'Activar', tourOf: 'Novedad · {0} de {1}',
+      tourIslSys: 'Sistema: CPU, GPU y RAM', tourIslAi: 'Tiempo y tokens de cada IA', tourIslAlarm: 'Alarmas con días y posponer', tourIslAgenda: 'La agenda con el mes entero',
+      tourSetSysT: 'Página Sistema', tourSetSys: 'CPU, GPU, RAM, disco y red en la isla. Solo mide cuando la estás mirando.',
+      tourSetAiT: 'Uso de las IA', tourSetAi: 'Cuánto tiempo pasas en cada IA, en la app o en el navegador, y los tokens de Claude Code.',
+      tourSetBubT: 'Burbuja de la IA', tourSetBub: 'Tiempo y tokens en una burbuja junto a la isla cerrada, como la del Pomodoro.',
+      tourSetAlarmT: 'Alarmas', tourSetAlarm: 'Crea todas las que quieras, elige los días y el sonido. Suenan en la isla con Detener y Posponer.',
+      tourSetAgendaT: 'Agenda con el mes', tourSetAgenda: 'El mes entero en la isla, incluso sin conectar una agenda. Con el enlace, también aparecen los eventos de fuera.',
+      agendaToggle: 'Agenda en la isla', agendaToggleHint: 'El mes entero en una página de la isla, para ver las fechas y tus eventos', calSync: 'Opcional: trae los eventos de Google, Outlook u otra agenda, con aviso 10 min antes' },
+  });
+
+  return { TOUR, tourPending, I18N, LANGS, RTL, addLangs, addNews, t, langTag, applyI18n, NEWS, newsItems, newsSlides, compareVersions, fmtMl, fmtMin, pixels, MASCOT_PX, useSkin, showRatePrompt,
     MASCOT_PARTS: { pal: M_PAL, face: M_FACE, eyes: M_EYES, hat: M_HAT, hatPal: HAT_PAL, shades: M_SHADES, shadesPal: SHADES_PAL } };   // o site monta o mascote interativo com estas peças; a ilha, o mascote da água
 })();

@@ -649,3 +649,34 @@ details.more.inline .note { margin-top: 8px; }
 .alarm-days button { width: 32px; height: 26px; padding: 0; border: 0; border-radius: 8px; background: var(--seg-active); color: var(--ink-dim); font: inherit; font-size: 11.5px; cursor: pointer; }
 .alarm-days button[aria-pressed="true"] { background: var(--text); color: var(--bg); font-weight: 600; }
 .feature.on .feat-ico.alarm { background: #ffb340; color: #000; }
+
+/* ---------- Tour das novidades (0.13.0) ----------
+   Na primeira abertura depois de atualizar: janela escurecida, a opção nova iluminada e um cartão claro ao lado (settings.js). */
+.tour-shade { position: fixed; inset: 0; z-index: 9998; }
+.tour-spot { position: fixed; z-index: 9999; border-radius: 14px; pointer-events: none;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, .55), 0 0 0 2px rgba(255, 255, 255, .9);
+  transition: left .45s var(--ease-out), top .45s var(--ease-out), width .45s var(--ease-out), height .45s var(--ease-out), opacity .25s ease;
+  animation: tour-fade .3s ease; }
+:root[data-scheme="light"] .tour-spot { box-shadow: 0 0 0 9999px rgba(0, 0, 0, .4), 0 0 0 2px #fff; }
+.tour-card { position: fixed; z-index: 10000; width: 300px; box-sizing: border-box; padding: 16px 16px 12px; border-radius: 16px;
+  background: var(--warm); color: var(--warm-ink); box-shadow: var(--pop-shadow);
+  transition: left .45s var(--ease-out), top .45s var(--ease-out), opacity .25s ease, transform .25s ease;
+  animation: tour-pop .35s var(--ease-out); }
+.tour-spot.out, .tour-card.out { opacity: 0; }
+.tour-card.out { transform: translateY(4px); }
+@keyframes tour-fade { from { opacity: 0; } }
+@keyframes tour-pop { from { opacity: 0; transform: translateY(6px) scale(.98); } }
+.tour-card small { display: block; font-size: 11px; font-weight: 600; letter-spacing: .4px; text-transform: uppercase; color: var(--warm-dim); }
+.tour-card h3 { margin: 4px 0; font-size: 17px; font-weight: 600; letter-spacing: -.2px; }
+.tour-card p { margin: 0 0 12px; font-size: 13px; line-height: 1.45; color: var(--warm-dim); }
+.tour-row { display: flex; align-items: center; gap: 8px; }
+.tour-dots { display: flex; gap: 4px; margin-right: auto; }
+.tour-dots i { width: 5px; height: 5px; border-radius: 3px; background: rgba(17, 17, 17, .18); transition: width .25s ease, background .25s ease; }
+.tour-dots i.on { width: 14px; background: var(--warm-ink); }
+.tour-card button { font: inherit; font-size: 13px; border: 0; border-radius: 10px; padding: 7px 12px; cursor: pointer; }
+.tour-card .tour-skip { background: transparent; color: var(--warm-dim); }
+.tour-card .tour-skip:hover { color: var(--warm-ink); }
+.tour-card .tour-next { background: var(--warm-ink); color: var(--warm); font-weight: 600; }
+.tour-card .tour-next:focus-visible { outline: 2px solid var(--warm-ink); outline-offset: 2px; }
+.tour-spot.still, .tour-card.still { transition: opacity .25s ease; }
+.lite .tour-spot, .lite .tour-card { transition: none; animation: none; }

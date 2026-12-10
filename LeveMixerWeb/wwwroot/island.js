@@ -64,19 +64,22 @@
   function showBattery() {
     const svg = batterySvg();   // feito aqui só com números: nada de fora entra no HTML
     for (const el of [$('battery'), $('miniBattery')]) el.innerHTML = svg;
-    $('battery').hidden = !battery.present;
+    setHidden($('battery'), !battery.present);
     showMini();
   }
 
+  // Esconder/mostrar só se mudou: gravar o mesmo valor ainda conta como mudança para o observador da ilha fechada,
+  // que refaz as medidas (a cada posição da música, por exemplo)
+  const setHidden = (el, v) => { if (el.hidden !== v) el.hidden = v; };
   // Fechada, à esquerda: o anel do Pomodoro (rodando), a capa (com música), o mascote (ilha ociosa) ou a bateria
   function showMini() {
     const ring = false;   // Pomodoro: bolha ao lado da ilha (pomoBubble), não mais o anel à esquerda
     const pet = !ring && idle;   // ociosa: só o mascote (a capa seria de uma música parada)
     const cover = !pet && !!(media && media.cover);   // com o Pomodoro rodando, aparecem os dois (anel e capa)
     $('miniRing').toggleAttribute('hidden', !ring);   // é um <svg>: a propriedade .hidden não vale nele
-    $('miniCover').hidden = !cover;
-    $('miniMascot').hidden = !pet;
-    $('miniBattery').hidden = pet || !battery.present;
+    setHidden($('miniCover'), !cover);
+    setHidden($('miniMascot'), !pet);
+    setHidden($('miniBattery'), pet || !battery.present);
   }
 
   /* ---------------- Mascote ----------------
@@ -207,7 +210,7 @@
   /* ---------------- Onda de áudio: só aparece (e anda) com som saindo de verdade ---------------- */
   function showWave() {
     for (const w of [$('wave'), $('miniWave')]) {
-      w.hidden = !soundOn;
+      setHidden(w, !soundOn);
       w.classList.toggle('playing', soundOn);
     }
     if (soundOn) wake();   // som tocando: a ilha não está ociosa
@@ -228,8 +231,12 @@
     for (const w of [$('wave'), $('miniWave')]) w.classList.add('live');
     clearTimeout(liveTimer);
     liveTimer = setTimeout(() => waveTgt.fill(WAVE_REST), 450);   // o nível parou de chegar: volta ao repouso, devagar
-    if (!waveRaf) { waveT = performance.now(); waveRaf = requestAnimationFrame(waveStep); }
+    if (!waveRaf) { waveT = performance.now(); waveRaf = setTimeout(() => waveStep(performance.now()), WAVE_MS); }
   }
+  // ~33 quadros/s (era um por quadro da tela: 120–165 Hz no notebook) e só a onda que está à vista: barrinhas de 3 px
+  // não mudam a olho e a ilha gasta bem menos com música tocando
+  const WAVE_MS = 30;
+  const waveBars = { wave: [...$('wave').children], miniWave: [...$('miniWave').children] };
   function waveStep(now) {
     // nunca negativo: o 1º quadro pode trazer um carimbo de antes do performance.now() que ligou a onda,
     // e com intervalo negativo as barras andavam para longe do alvo (davam um pulo)
@@ -242,11 +249,9 @@
       waveCur[i] += d * k;
       if (Math.abs(d) > 0.004) moving = true;
     }
-    for (const w of [$('wave'), $('miniWave')]) {
-      if (w.hidden) continue;
-      [...w.children].forEach((bar, i) => { bar.style.transform = 'scaleY(' + waveCur[i].toFixed(3) + ')'; });
-    }
-    waveRaf = moving ? requestAnimationFrame(waveStep) : 0;
+    const id = mode === 'open' ? 'wave' : 'miniWave';
+    if (!$(id).hidden) waveBars[id].forEach((bar, i) => { bar.style.transform = 'scaleY(' + waveCur[i].toFixed(3) + ')'; });
+    waveRaf = moving ? setTimeout(() => waveStep(performance.now()), WAVE_MS) : 0;
   }
 
   /* ---------------- Cor da música (tirada da capa) ----------------
@@ -647,7 +652,7 @@
     const artShown = island.classList.contains('art-on');
     for (const img of [$('cover'), $('miniCover'), artImg]) {
       const was = !img.hidden && img.complete && img.naturalWidth > 0;
-      img.hidden = !(has && media.cover);
+      setHidden(img, !(has && media.cover));
       if (has && media.cover && img.src !== media.cover) {
         // Ilha aberta à vista: a capa nova queima a antiga (opção "Capa queimando", ligada por padrão). Com a capa
         // ocupando a ilha, quem queima é o fundo; a capinha pequena fica escondida e só troca.
@@ -670,7 +675,7 @@
     // Ilha fechada sem a hora: música e artista no lugar dela (pelo textContent, nunca como HTML)
     $('miniSongTitle').textContent = has ? media.title || '' : '';
     $('miniSongArtist').textContent = has ? media.artist || media.app || '' : '';
-    $('miniSong').hidden = !(has && (media.title || media.artist));
+    setHidden($('miniSong'), !(has && (media.title || media.artist)));
     $('play').disabled = !has;
     $('prev').disabled = !has || !media.canPrev;
     $('next').disabled = !has || !media.canNext;
@@ -1265,7 +1270,16 @@
     return h >= 100 ? h + ' h' : h + 'h ' + String(min % 60).padStart(2, '0') + 'm';
   }
   const fmtTok = (n) => t('aiTokens').replace('{0}', new Intl.NumberFormat(V.langTag(lang), { notation: 'compact', maximumFractionDigits: 1 }).format(n));
+  // A lista (com os ícones em SVG) só é refeita com a página IA à vista; fechada, só o ícone e a bolha mudam
+  let aiDirty = true;
+  const pageVisible = (name) => mode === 'open' && pages()[page] && pages()[page].dataset.page === name;
   function showAi() {
+    aiDirty = true;
+    if (pageVisible('ai')) renderAiList();
+    showMiniAi();
+  }
+  function renderAiList() {
+    aiDirty = false;
     const list = (aiOn && aiData && aiData[aiPeriod]) || [];
     const total = list.reduce((s, x) => s + x.s, 0);
     $('aiSub').textContent = list.length ? t(list.length === 1 ? 'aiSub1' : 'aiSubN').replace('{0}', fmtDur(total)).replace('{1}', list.length) : t('aiNone');
@@ -1294,7 +1308,6 @@
       return li;
     }));
     if (!list.length) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = t('aiEmpty'); $('aiList').append(li); }
-    showMiniAi();
   }
   // Ilha fechada: a fixada (tempo de hoje), a mais usada hoje ou todas somadas
   function showMiniAi() {
@@ -1447,6 +1460,8 @@
   function syncSysWatch() {
     const list = pages();
     const on = sysOn && mode === 'open' && list[page] && list[page].dataset.page === 'sys';
+    if (aiDirty && pageVisible('ai')) renderAiList();   // chegou na página IA: monta a lista com os dados de agora
+    if (on && !sysWatching) showSys();
     if (on === sysWatching) return;
     sysWatching = on;
     post({ type: 'sysWatch', on });
@@ -1505,8 +1520,9 @@
 
   /* ---------------- Páginas (setas ‹ › e bolinhas) ---------------- */
   let page = 0;
-  const pages = () => [...document.querySelectorAll('.page')].filter((p) =>
-    (p.dataset.page !== 'water' || water.enabled) && (p.dataset.page !== 'focus' || pomoOn) && (p.dataset.page !== 'agenda' || agendaOn) && (p.dataset.page !== 'weather' || weatherOn) && (p.dataset.page !== 'todo' || todoOn) && (p.dataset.page !== 'devices' || (devicesOn && devices.length + devUnsup.length > 0)) && (p.dataset.page !== 'ai' || aiOn) && (p.dataset.page !== 'sys' || sysOn) && (p.dataset.page !== 'alarm' || alarmsOn));
+  let tourPreview = '';   // tour das novidades: página desligada mostrada só durante o passo
+  const pages = () => [...document.querySelectorAll('.page')].filter((p) => p.dataset.page === tourPreview ||
+    ((p.dataset.page !== 'water' || water.enabled) && (p.dataset.page !== 'focus' || pomoOn) && (p.dataset.page !== 'agenda' || agendaOn) && (p.dataset.page !== 'weather' || weatherOn) && (p.dataset.page !== 'todo' || todoOn) && (p.dataset.page !== 'devices' || (devicesOn && devices.length + devUnsup.length > 0)) && (p.dataset.page !== 'ai' || aiOn) && (p.dataset.page !== 'sys' || sysOn) && (p.dataset.page !== 'alarm' || alarmsOn)));
   function goToPage(name) {
     const i = pages().findIndex((p) => p.dataset.page === name);
     if (i >= 0) { page = i; showPages(); }
@@ -1746,6 +1762,66 @@
   const turn = (step) => { const n = pages().length; if (n < 2) return; page = (page + step + n) % n; showPages(); slideIn(step); };
   $('pagePrev').addEventListener('click', () => turn(-1));
   $('pageNext').addEventListener('click', () => turn(1));
+
+  /* ---------------- Tour das novidades (0.13.0) ----------------
+     Depois de atualizar, o C# abre a ilha sozinha ("tourStart") e ela passa pelas páginas novas (V.TOUR no shared.js).
+     A barrinha fica no lugar dos ícones das páginas: Novo · frase curta · 1/4 · Pular · Próximo. Página desligada
+     aparece só durante o passo (prévia, sem números) com o botão "Ligar". Agenda sem link fica de fora.
+     Terminou, pulou ou ficou 90 s sem mexer: "tourDone" (o C# guarda a versão e deixa a ilha fechar). */
+  let tourSteps = [], tourI = -1, tourIdle = 0;
+  const tourOn = { sys: () => sysOn, ai: () => aiOn, alarm: () => alarmsOn, agenda: () => agendaOn };
+  function tourStart() {
+    if (!V.TOUR) { post({ type: 'tourDone' }); return; }
+    tourSteps = V.TOUR.island.filter((s) => !s.needs || tourOn[s.needs]());
+    if (!tourSteps.length) { post({ type: 'tourDone' }); return; }
+    island.classList.add('touring');
+    tourShow(0);
+  }
+  function tourShow(i) {
+    if (i >= tourSteps.length) { tourEnd(); return; }
+    tourI = i;
+    const s = tourSteps[i];
+    const off = !!s.feat && !tourOn[s.feat]();
+    tourPreview = off ? s.page : '';
+    const before = pages()[page];
+    goToPage(s.page);
+    if (pages()[page] !== before) slideIn(1);
+    reportHeight(); springTo();   // prévia de página desligada pode mudar a altura da ilha aberta: a forma acompanha
+    const txt = $('tourText');
+    txt.textContent = t(s.text);
+    txt.classList.remove('swap'); void txt.offsetWidth; txt.classList.add('swap');
+    $('tourN').textContent = (i + 1) + '/' + tourSteps.length;
+    $('tourOn').hidden = !off;
+    $('tourN').hidden = off;   // com "Ligar" falta espaço: o contador sai
+    $('tourNext').textContent = t(i === tourSteps.length - 1 ? 'tourDone' : 'tourNext');
+    $('tourNext').classList.toggle('ghost', off);   // com "Ligar" na barra, ele é o destaque
+    clearTimeout(tourIdle);
+    tourIdle = setTimeout(tourEnd, 90000);
+  }
+  function tourEnd() {
+    clearTimeout(tourIdle);
+    if (tourI < 0) return;
+    const at = tourI + 1 + '/' + tourSteps.length;
+    tourI = -1; tourPreview = '';
+    island.classList.remove('touring');
+    page = 0;
+    showPages();
+    reportHeight(); springTo();
+    post({ type: 'tourDone', at });   // passo em que parou (log)
+  }
+  // Um clique = um passo: um 2º clique colado (a página troca embaixo do mouse) pulava um passo no teste real
+  let tourAt = 0;
+  $('tourNext').addEventListener('click', () => { if (performance.now() - tourAt < 400) return; tourAt = performance.now(); tourShow(tourI + 1); });
+  $('tourSkip').addEventListener('click', tourEnd);
+  $('tourOn').addEventListener('click', () => {
+    const s = tourSteps[tourI];
+    if (!s || !s.feat) return;
+    post({ type: 'tourEnable', f: s.feat });   // o C# liga e manda os dados; a página deixa de ser prévia
+    $('tourOn').hidden = true;
+    $('tourN').hidden = false;
+    $('tourNext').classList.remove('ghost');
+  });
+  $('tourBar').addEventListener('pointerdown', (e) => e.stopPropagation());   // não vira gesto de arrastar/segurar
 
   /* ---------------- Gestos ----------------
      Rodinha: volume geral (o C# muda e responde com "volume"). Deslizar para o lado (arrastando com o mouse
@@ -2299,9 +2375,12 @@
         break;
       case 'pomodoro': onPomodoro(m); break;
       case 'pet': if (m.on) rest(m.ms || 0); else wake(); break;   // mascote: PC parado ou passadinha
+      case 'tour':    if (V.tourPending && V.tourPending(m.version, m.seen)) post({ type: 'tourWant' }); break;   // C#: versão e tour já visto
+      case 'tourStart': tourStart(); break;
       case 'mode':    modeSeq = m.seq || 0; setMode(m.mode); if (m.mode !== 'open') closeVol(); break;
       case 'media': {
         const changed = media && m.media && media.title !== m.media.title;
+        if (m.keepCover && m.media && media) m.media.cover = media.cover;   // capa igual: o C# não manda de novo
         media = m.media; showMedia();
         if (mediaOsdIcon && island.classList.contains('alerting')) showMediaOsd();   // aviso de mídia na tela: mostra a música nova
         if (changed && mode === 'open') { const t = document.querySelector('.track'); t.classList.remove('swap'); void t.offsetWidth; t.classList.add('swap'); }
@@ -2316,7 +2395,7 @@
       case 'sysData': {
         sys = m;
         for (const k of ['cpu', 'ram']) { sysHist[k].push(m[k]); if (sysHist[k].length > 40) sysHist[k].shift(); }
-        showSys();
+        if (sysWatching) showSys(); else showMiniSys();   // página fechada: só o número da ilha fechada
         break;
       }
       case 'alarms':  alarmsOn = !!m.on; alarms = m.list || []; alarmNext = m.next || 0; showAlarms(); showPages(); break;

@@ -1633,3 +1633,25 @@ html.at-bottom .ai-bubble { top: auto; bottom: 0; }
 .ai-bub-btn.on { background: var(--text); color: #000; }
 .ai-head { gap: 8px; }
 #aiSub { display: none !important; }   /* resumo tirado (Esdras, 10/12): o cabeçalho ficava apertado com o botão da bolha */
+
+/* ---------- Tour das novidades (0.13.0) ----------
+   Depois de atualizar, a ilha abre sozinha e passa pelas páginas novas. A barrinha fica no lugar dos ícones/bolinhas
+   das páginas e das ferramentas (engrenagem, monitor, –), que somem enquanto o tour roda. */
+.island.touring #dots, .island.touring .dots-goo, .island.touring .tabbar, .island.touring .full-tools, .island.touring .pomo-chip { visibility: hidden !important; }
+.tour-bar { position: absolute; left: 14px; right: 10px; bottom: 9px; height: 26px; display: flex; align-items: center; gap: 8px; z-index: 4;
+  font-size: 11px; color: var(--subtext); opacity: 0; transform: translateY(4px); pointer-events: none; visibility: hidden;
+  transition: opacity .2s ease, transform .3s var(--soft-spring, ease), visibility 0s linear .3s; }
+.island.touring.open .tour-bar { opacity: 1; transform: none; pointer-events: auto; visibility: visible; transition: opacity .25s ease .15s, transform .35s var(--soft-spring, ease) .15s; }
+.tour-new { flex: none; padding: 2px 7px; border-radius: 7px; background: var(--text); color: #000; font-size: 10px; font-weight: 700; letter-spacing: .3px; text-transform: uppercase; }
+.tour-text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+.tour-text.swap { animation: tour-in .32s ease; }
+@keyframes tour-in { from { opacity: 0; transform: translateX(6px); } }
+.tour-n { flex: none; font-variant-numeric: tabular-nums; }
+.tour-bar button { flex: none; font: inherit; font-size: 11px; border: 0; cursor: pointer; border-radius: 8px; padding: 4px 9px; background: transparent; color: var(--subtext); }
+.tour-bar button[hidden], .tour-n[hidden] { display: none; }
+.tour-bar .tour-skip { width: 24px; height: 24px; padding: 0; display: grid; place-items: center; border-radius: 50%; }
+.tour-bar .tour-skip svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.tour-bar button:hover { color: var(--text); }
+.tour-bar .tour-next, .tour-bar .tour-on { background: var(--text); color: #000; font-weight: 600; }
+.tour-bar .tour-next.ghost { background: rgba(255, 255, 255, .1); color: var(--text); font-weight: 500; }
+.lite .tour-text.swap { animation: none; }

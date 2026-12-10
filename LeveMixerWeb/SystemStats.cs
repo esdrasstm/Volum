@@ -27,20 +27,23 @@ static class SystemStats
     public static event Action<Sample>? Updated;
 
     static Timer? s_timer;
-    static bool s_page, s_pinned;
-    static IntPtr s_query, s_cpu, s_gpu, s_temp, s_down, s_up;
-    static bool s_pdhTried, s_hasGpu, s_hasTemp;
+    static bool s_page;
+    static string s_pin = "none";
+    // Uma consulta por grupo: só lê o que está à vista. A da GPU tem uma entrada por programa e motor (centenas) e a da
+    // temperatura vem do WMI: as duas só com a página aberta (ou a GPU fixada). Com só a RAM fixada, nada de PDH.
+    static IntPtr s_qCpu, s_qNet, s_qGpu, s_qTemp, s_cpu, s_gpu, s_temp, s_down, s_up;
+    static bool s_pdhTried;
     static DateTime s_diskAt;
     static (int pct, double used, double total, string drive) s_disk;
 
     /// <summary>A página Sistema está à vista (ilha aberta nela)?</summary>
     public static void SetPageVisible(bool on) { s_page = on; Update(); }
-    /// <summary>Tem um número do sistema fixado na ilha fechada?</summary>
-    public static void SetPinned(bool on) { s_pinned = on; Update(); }
+    /// <summary>O que está fixado na ilha fechada (none/cpu/gpu/ram/net).</summary>
+    public static void SetPinned(string pin) { s_pin = pin; Update(); }
 
     static void Update()
     {
-        bool run = s_page || s_pinned;
+        bool run = s_page || s_pin != "none";
         if (!run) { s_timer?.Stop(); return; }
         if (s_timer == null) { s_timer = new Timer(); s_timer.Tick += (_, _) => Tick(); }
         int ms = s_page ? 1000 : 2000;
@@ -54,33 +57,47 @@ static class SystemStats
         s_pdhTried = true;
         try
         {
-            if (PdhOpenQuery(null, IntPtr.Zero, out s_query) != 0) { s_query = IntPtr.Zero; return; }
-            if (PdhAddEnglishCounter(s_query, @"\Processor Information(_Total)\% Processor Utility", IntPtr.Zero, out s_cpu) != 0)
-                PdhAddEnglishCounter(s_query, @"\Processor(_Total)\% Processor Time", IntPtr.Zero, out s_cpu);
-            s_hasGpu = PdhAddEnglishCounter(s_query, @"\GPU Engine(*)\Utilization Percentage", IntPtr.Zero, out s_gpu) == 0;
-            s_hasTemp = PdhAddEnglishCounter(s_query, @"\Thermal Zone Information(*)\Temperature", IntPtr.Zero, out s_temp) == 0;
-            PdhAddEnglishCounter(s_query, @"\Network Interface(*)\Bytes Received/sec", IntPtr.Zero, out s_down);
-            PdhAddEnglishCounter(s_query, @"\Network Interface(*)\Bytes Sent/sec", IntPtr.Zero, out s_up);
-            PdhCollectQueryData(s_query);   // a 1ª leitura só serve de base para as taxas
+            if (PdhOpenQuery(null, IntPtr.Zero, out s_qCpu) == 0
+                && PdhAddEnglishCounter(s_qCpu, @"\Processor Information(_Total)\% Processor Utility", IntPtr.Zero, out s_cpu) != 0
+                && PdhAddEnglishCounter(s_qCpu, @"\Processor(_Total)\% Processor Time", IntPtr.Zero, out s_cpu) != 0) s_qCpu = Close(s_qCpu);
+            if (PdhOpenQuery(null, IntPtr.Zero, out s_qNet) == 0
+                && (PdhAddEnglishCounter(s_qNet, @"\Network Interface(*)\Bytes Received/sec", IntPtr.Zero, out s_down) != 0
+                    | PdhAddEnglishCounter(s_qNet, @"\Network Interface(*)\Bytes Sent/sec", IntPtr.Zero, out s_up) != 0)) s_qNet = Close(s_qNet);
+            if (PdhOpenQuery(null, IntPtr.Zero, out s_qGpu) == 0
+                && PdhAddEnglishCounter(s_qGpu, @"\GPU Engine(*)\Utilization Percentage", IntPtr.Zero, out s_gpu) != 0) s_qGpu = Close(s_qGpu);
+            if (PdhOpenQuery(null, IntPtr.Zero, out s_qTemp) == 0
+                && PdhAddEnglishCounter(s_qTemp, @"\Thermal Zone Information(*)\Temperature", IntPtr.Zero, out s_temp) != 0) s_qTemp = Close(s_qTemp);
         }
-        catch { s_query = IntPtr.Zero; }
+        catch { }
+    }
+
+    static IntPtr Close(IntPtr q) { try { PdhCloseQuery(q); } catch { } return IntPtr.Zero; }
+
+    // Lê uma consulta; as taxas (CPU, rede) precisam de duas leituras: a 1ª depois de um tempo parada só serve de base
+    static readonly Dictionary<IntPtr, DateTime> s_lastRead = new();
+    static bool Collect(IntPtr q)
+    {
+        if (q == IntPtr.Zero) return false;
+        bool fresh = s_lastRead.TryGetValue(q, out var at) && (DateTime.UtcNow - at).TotalSeconds < 10;
+        s_lastRead[q] = DateTime.UtcNow;
+        return PdhCollectQueryData(q) == 0 && fresh;   // parada há tempo: esta leitura vira a base, o número vem na próxima
     }
 
     static void Tick()
     {
         int cpu = -1, gpu = -1, temp = -1;
         long down = -1, up = -1;
-        if (s_query != IntPtr.Zero && PdhCollectQueryData(s_query) == 0)
+        if ((s_page || s_pin == "cpu") && Collect(s_qCpu)) cpu = (int)Math.Round(Math.Clamp(Single(s_cpu), 0, 100));
+        if ((s_page || s_pin == "gpu") && s_qGpu != IntPtr.Zero && PdhCollectQueryData(s_qGpu) == 0) gpu = GpuBusiest();
+        if (s_page && s_qTemp != IntPtr.Zero && PdhCollectQueryData(s_qTemp) == 0)
         {
-            cpu = (int)Math.Round(Math.Clamp(Single(s_cpu), 0, 100));
-            if (s_hasGpu) gpu = GpuBusiest();
-            if (s_hasTemp)
-            {
-                double max = 0;
-                foreach (var (_, v) in Array(s_temp)) max = Math.Max(max, v);
-                temp = max > 250 ? (int)Math.Round(max - 273.15) : -1;   // vem em Kelvin; zero/ausente = sem sensor
-                if (temp is < 1 or > 125) temp = -1;
-            }
+            double max = 0;
+            foreach (var (_, v) in Array(s_temp)) max = Math.Max(max, v);
+            temp = max > 250 ? (int)Math.Round(max - 273.15) : -1;   // vem em Kelvin; zero/ausente = sem sensor
+            if (temp is < 1 or > 125) temp = -1;
+        }
+        if ((s_page || s_pin == "net") && Collect(s_qNet))
+        {
             down = 0; up = 0;
             foreach (var (n, v) in Array(s_down)) if (!Virtual(n)) down += (long)v;
             foreach (var (n, v) in Array(s_up)) if (!Virtual(n)) up += (long)v;
@@ -172,6 +189,7 @@ static class SystemStats
     [DllImport("pdh.dll", CharSet = CharSet.Unicode)] static extern int PdhOpenQuery(string? source, IntPtr user, out IntPtr query);
     [DllImport("pdh.dll", CharSet = CharSet.Unicode)] static extern int PdhAddEnglishCounter(IntPtr query, string path, IntPtr user, out IntPtr counter);
     [DllImport("pdh.dll")] static extern int PdhCollectQueryData(IntPtr query);
+    [DllImport("pdh.dll")] static extern int PdhCloseQuery(IntPtr query);
     [DllImport("pdh.dll")] static extern int PdhGetFormattedCounterValue(IntPtr counter, uint format, out uint type, out PDH_FMT_COUNTERVALUE value);
     [DllImport("pdh.dll", CharSet = CharSet.Unicode)] static extern int PdhGetFormattedCounterArray(IntPtr counter, uint format, ref uint size, out uint count, IntPtr items);
     [DllImport("kernel32.dll")] static extern bool GlobalMemoryStatusEx(ref MEMORYSTATUSEX m);

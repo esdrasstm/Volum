@@ -291,7 +291,7 @@ static class DevLog
 
     public static void Write(string message)
     {
-        if (!Program.DevMode) return;
+        if (!Program.DevMode && !Program.PerfMode) return;
         try { System.IO.File.AppendAllText(FilePath, $"{DateTime.Now:HH:mm:ss.fff} +{Clock.ElapsedMilliseconds,6} ms  {message}\r\n"); }
         catch { }
     }

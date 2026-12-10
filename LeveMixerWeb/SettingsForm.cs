@@ -38,6 +38,7 @@ sealed class SettingsForm : Form
             s_open.Activate();
             return;
         }
+        DevLog.Write("settings: abrir");
         s_pendingPage = page;
         s_open = new SettingsForm();
         s_open.Show();
@@ -107,9 +108,13 @@ sealed class SettingsForm : Form
     {
         try
         {
-            var env = await CoreWebView2Environment.CreateAsync(null, MixerForm.WebViewDataFolder);
+            DevLog.Write("settings: janela criada");
+            var env = await MixerForm.WebViewEnvAsync();
+            DevLog.Write("settings: ambiente");
             await _web.EnsureCoreWebView2Async(env);
+            DevLog.Write("settings: webview pronto");
             var core = _web.CoreWebView2;
+            core.NavigationCompleted += (_, _) => DevLog.Write("settings: página carregada");
             core.Settings.AreDefaultContextMenusEnabled = Program.DevMode;
             core.Settings.AreDevToolsEnabled = Program.DevMode;
             core.Settings.AreBrowserAcceleratorKeysEnabled = Program.DevMode;
@@ -118,14 +123,15 @@ sealed class SettingsForm : Form
             core.NewWindowRequested += (_, e) => e.Handled = true;
             core.NavigationStarting += (_, e) =>
             {
-                if (!e.Uri.StartsWith("https://app.volum/", StringComparison.OrdinalIgnoreCase)) e.Cancel = true;
+                if (!e.Uri.StartsWith("https://volum-config.localhost/", StringComparison.OrdinalIgnoreCase)) e.Cancel = true;
             };
             core.WebMessageReceived += OnWebMessage;
 
             var sourceRoot = Program.DevMode ? MixerForm.FindSourceWwwroot() : null;
-            core.SetVirtualHostNameToFolderMapping("app.volum",
+            // Endereço próprio, num processo separado do mixer (que fica suspenso); ".localhost": ver MixerForm.WebViewEnvAsync
+            core.SetVirtualHostNameToFolderMapping("volum-config.localhost",
                 sourceRoot ?? Path.Combine(AppContext.BaseDirectory, "wwwroot"), CoreWebView2HostResourceAccessKind.Allow);
-            core.Navigate("https://app.volum/settings.html");
+            core.Navigate("https://volum-config.localhost/settings.html");
         }
         catch (Exception ex)
         {
@@ -208,11 +214,13 @@ sealed class SettingsForm : Form
             appNotes = _settings.IslandAppNotes && AppNotifications.Supported,
             appNotesSupported = AppNotifications.Supported,
             calendarUrl = _settings.CalendarUrl ?? "",
+            agendaOn = _settings.AgendaEnabled,
             weatherCity = _settings.WeatherCity ?? "",
             weatherShow = _settings.WeatherShow,
             weatherUnit = _settings.WeatherUnit,
             ai = new { on = _settings.AiEnabled, pin = _settings.AiPin, tokens = _settings.AiTokens, bubble = _settings.AiBubble, apps = AiUsage.AppList() },
             sys = new { on = _settings.SysEnabled, pin = _settings.SysPin },
+            tourSeen = _settings.TourSettingsSeen,   // tour das novidades (0.13.0): o JS decide pelo V.TOUR
             alarms = new { on = _settings.AlarmsEnabled, sound = _settings.AlarmSound, snooze = _settings.AlarmSnoozeMin,
                 list = Alarms.List.Select(x => new { id = x.Id, time = x.Time, name = x.Name, days = x.Days, on = x.On }).ToArray() },
             focus = new
@@ -331,7 +339,12 @@ sealed class SettingsForm : Form
             var root = doc.RootElement;
             switch (root.GetProperty("type").GetString())
             {
+                case "painted":
+                    DevLog.Write("settings: desenhada " + root.ToString());
+                    break;
+
                 case "ready":
+                    DevLog.Write("settings: ready (JS)");
                     PostSettings();
                     if (s_pendingPage != null) { Post(new { type = "page", page = s_pendingPage }); s_pendingPage = null; }
                     PostFocusToday();
@@ -530,6 +543,18 @@ sealed class SettingsForm : Form
                     if (root.TryGetProperty("pin", out var apin) && apin.GetString() is { } pinv && (pinv is "none" or "top" or "all" || Array.IndexOf(AiUsage.Ids, pinv) >= 0)) _settings.AiPin = pinv;
                     _settings.Save();
                     IslandForm.ApplyAi();
+                    break;
+
+                case "tourDone":   // terminou ou pulou o tour das configurações: não aparece de novo nesta versão
+                    DevLog.Write("tour das configurações: fim " + (root.TryGetProperty("at", out var tda) ? tda.ToString() : ""));
+                    _settings.TourSettingsSeen = Updater.Version;
+                    _settings.Save();
+                    break;
+
+                case "setAgenda":   // Conexões → Agenda: página Agenda na ilha (com ou sem agenda de fora)
+                    _settings.AgendaEnabled = root.TryGetProperty("on", out var ago) && ago.GetBoolean();
+                    _settings.Save();
+                    IslandForm.ApplyAgenda();
                     break;
 
                 case "setSys":   // Ilha → Páginas → Sistema

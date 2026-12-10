@@ -21,6 +21,8 @@ static class Program
 
     /// <summary>Volum.exe --test-greet : o mascote da ilha dá oi ao iniciar, como se o PC tivesse acabado de ligar.</summary>
     internal static bool TestGreeting { get; private set; }
+    internal static bool TestTour { get; private set; }   // --test-tour: mostra o tour das novidades (ilha e configurações) de novo
+    internal static bool PerfMode { get; private set; }   // --perf: grava os tempos (DevLog) sem o modo dev, e abre/fecha as configurações para medir
     internal static bool TestWaterGoal { get; private set; }   // --test-water-goal: comemoração da meta de água 5 s depois de abrir
 
     /// <summary>Sinal que uma segunda cópia do Volum manda para a que já está aberta: "abra o mixer".</summary>
@@ -39,11 +41,14 @@ static class Program
             .Run();
 
         DevMode = args.Contains("--dev", StringComparer.OrdinalIgnoreCase);
+        PerfMode = args.Contains("--perf", StringComparer.OrdinalIgnoreCase);
         TestUpdateNotice = args.Contains("--test-update-notice", StringComparer.OrdinalIgnoreCase);
         TestStoreUpdate = args.Contains("--test-store-update", StringComparer.OrdinalIgnoreCase);
         TestRatePrompt = args.Contains("--test-rate-prompt", StringComparer.OrdinalIgnoreCase);
         TestSupportNotice = args.Contains("--test-support-notice", StringComparer.OrdinalIgnoreCase);
         TestGreeting = args.Contains("--test-greet", StringComparer.OrdinalIgnoreCase);
+        TestTour = args.Contains("--test-tour", StringComparer.OrdinalIgnoreCase);
+        if (TestTour) { AppSettings.Current.TourIslandSeen = null; AppSettings.Current.TourSettingsSeen = null; AppSettings.Current.Save(); }
         TestWaterGoal = args.Contains("--test-water-goal", StringComparer.OrdinalIgnoreCase);
 
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
@@ -76,12 +81,26 @@ static class Program
                 AutoStart.Set(true);
                 settings.FirstRunDone = true;
                 settings.LastSeenVersion = Updater.Version;   // instalou agora: tudo é novo, sem popup de novidades
+                settings.TourIslandSeen = settings.TourSettingsSeen = Updater.Version;   // nem tour das novidades
                 settings.Save();
             }
             AutoStart.RefreshPath();
         }
 
         using var tray = new TrayController();
+        if (PerfMode)   // --perf: abre e fecha as configurações 3 vezes, para medir (tempos no %TEMP%\Volum-dev.log)
+        {
+            int step = 0;
+            var perf = new System.Windows.Forms.Timer { Interval = 4000 };
+            perf.Tick += (_, _) =>
+            {
+                step++;
+                if (step % 2 == 1) SettingsForm.ShowWindow();
+                else foreach (Form f in Application.OpenForms.Cast<Form>().ToArray()) if (f is SettingsForm) f.Close();
+                if (step >= 6) perf.Dispose();
+            };
+            perf.Start();
+        }
         MemoryTrim.Run();
         Application.Run();
     }

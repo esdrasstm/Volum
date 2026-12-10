@@ -69,6 +69,11 @@ sealed class AppSettings
     // Vazio em quem atualizou de uma versão sem o popup: essas pessoas veem as novidades.
     public string? LastSeenVersion { get; set; }
 
+    // Tour das novidades (0.13.0): última versão cujo tour a pessoa já viu na ilha (abre sozinha depois de atualizar)
+    // e nas configurações (aparece quando ela abre a janela). Instalação nova = já visto (tudo é novo).
+    public string? TourIslandSeen { get; set; }
+    public string? TourSettingsSeen { get; set; }
+
     // Última versão em que o aviso "Volum atualizado" (perto da bandeja) já apareceu: aparece uma vez por versão
     public string? UpdateNoticeVersion { get; set; }
     // Pop-up "Curtindo o Volum?" (0.12.0, Feedback.cs): aberturas do mixer contadas, até quando foi adiado, quantas vezes
@@ -185,6 +190,9 @@ sealed class AppSettings
     [JsonIgnore]
     public string CalendarUrl { get => Secret.Unprotect(CalendarUrlSafe); set => CalendarUrlSafe = Secret.Protect(value); }
     public string CalendarUrlSafe { get; set; } = "";
+    /// <summary>Página Agenda na ilha (0.13): o mês aparece mesmo sem agenda de fora; o endereço iCal só traz os compromissos dela.
+    /// Desligada = sem página, sem baixar e sem avisos.</summary>
+    public bool AgendaEnabled { get; set; } = true;
     /// <summary>Como era salvo antes (texto puro): lido uma vez, passa para o CalendarUrlSafe e não é mais gravado.</summary>
     [JsonPropertyName("CalendarUrl"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? CalendarUrlOld { get => null; set { if (!string.IsNullOrEmpty(value)) CalendarUrl = value; } }
