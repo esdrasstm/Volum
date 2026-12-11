@@ -13,13 +13,17 @@ Volum
 ### Descrição
 O Volum é um mixer de volume leve que mora na bandeja do Windows. Um clique no ícone e aparece o volume de cada aplicativo que está tocando som: abaixe o jogo, suba a chamada, silencie o navegador e ajuste o microfone, sem abrir as configurações do Windows.
 
-E se você quiser, o Volum ganha uma ilha no topo da tela, no estilo do iPhone: a música tocando com capa e controles, um Pomodoro para focar, um lembrete de água e um aviso gentil para levantar e esticar as pernas. Tudo isso some sozinho quando você está num jogo ou vídeo em tela cheia.
+E se você quiser, o Volum ganha uma ilha no topo da tela, no estilo do iPhone: a música tocando com capa e controles, um Pomodoro para focar, um lembrete de água, um aviso gentil para levantar e esticar as pernas, a agenda do mês, alarmes, os números do seu PC e quanto você usa cada IA. Tudo isso some sozinho quando você está num jogo ou vídeo em tela cheia.
 
 O que o Volum faz:
 • Volume, mudo e uma ondinha de nível para cada app que está tocando som
 • Microfone: ganho, mudo e troca do microfone padrão
 • Abre no meio do jogo com Ctrl+Alt+V
 • Ilha no topo da tela: música, Pomodoro, água e indicadores de volume, Caps Lock e Num Lock
+• Uso das IAs: tempo em cada IA, no app ou no navegador, e os tokens do Claude Code (tudo fica só no seu PC)
+• Página Sistema: processador, placa de vídeo, memória, disco e internet, com o número que quiser fixado na ilha
+• Agenda com o mês inteiro, mesmo sem conectar nada; o link do Google ou do Outlook traz os seus compromissos
+• Alarmes com dias da semana, som, Parar e Soneca
 • Pomodoro com tempos ajustáveis e som de fim (ou sem som)
 • Lembrete de água com meta do dia e contador
 • Aviso para levantar depois de um tempo sentado
@@ -57,6 +61,10 @@ Abre no meio do jogo com Ctrl+Alt+V
 Ilha no topo da tela com a música tocando e os controles
 Pomodoro com tempos ajustáveis
 Lista de tarefas rápidas na ilha
+Uso das IAs: tempo em cada IA e tokens do Claude Code, só no seu PC
+Página Sistema: processador, placa de vídeo, memória, disco e internet
+Agenda com o mês inteiro na ilha
+Alarmes com dias da semana, Parar e Soneca
 Bateria dos fones, mouses e teclados sem fio
 Lembrete de água com meta do dia
 Aviso para levantar e esticar as pernas
@@ -85,13 +93,17 @@ Volum
 ### Description
 Volum is a lightweight volume mixer that lives in the Windows system tray. One click on the icon shows the volume of every app that is playing sound: turn the game down, the call up, mute the browser and adjust your microphone, without opening Windows settings.
 
-If you want, Volum also adds an island at the top of the screen, iPhone style: what's playing with cover art and controls, a Pomodoro timer to focus, a water reminder and a gentle nudge to stand up and stretch your legs. It all hides itself during fullscreen games and videos.
+If you want, Volum also adds an island at the top of the screen, iPhone style: what's playing with cover art and controls, a Pomodoro timer to focus, a water reminder, a gentle nudge to stand up and stretch your legs, the month's agenda, alarms, your PC's numbers and how much you use each AI. It all hides itself during fullscreen games and videos.
 
 What Volum does:
 • Volume, mute and a small level wave for each app playing sound
 • Microphone: gain, mute and switching the default microphone
 • Opens in the middle of a game with Ctrl+Alt+V
 • Island at the top of the screen: music, Pomodoro, water and volume, Caps Lock and Num Lock indicators
+• AI usage: time on each AI, in the app or the browser, plus Claude Code tokens (everything stays on your PC)
+• System page: processor, graphics card, memory, disk and internet, with any number pinned to the island
+• Agenda with the whole month, even without connecting anything; your Google or Outlook link brings your events
+• Alarms with weekdays, sound, Stop and Snooze
 • Pomodoro with adjustable times and an end sound (or none)
 • Water reminder with a daily goal and counter
 • Stand-up reminder after sitting for a while
@@ -129,6 +141,10 @@ Opens mid-game with Ctrl+Alt+V
 Island at the top of the screen with music and controls
 Pomodoro with adjustable times
 Quick task list in the island
+AI usage: time on each AI and Claude Code tokens, only on your PC
+System page: processor, graphics card, memory, disk and internet
+Agenda with the whole month on the island
+Alarms with weekdays, Stop and Snooze
 Battery of wireless headphones, mice and keyboards
 Water reminder with a daily goal
 Stand-up and stretch reminder
@@ -157,13 +173,17 @@ Volum
 ### Descripción
 Volum es un mezclador de volumen liviano que vive en la bandeja de Windows. Un clic en el ícono muestra el volumen de cada aplicación que está sonando: baja el juego, sube la llamada, silencia el navegador y ajusta el micrófono, sin abrir la configuración de Windows.
 
-Si quieres, Volum también agrega una isla arriba de la pantalla, al estilo del iPhone: la música que suena con portada y controles, un Pomodoro para enfocarte, un recordatorio de agua y un aviso amable para levantarte y estirar las piernas. Todo se esconde solo en juegos y videos en pantalla completa.
+Si quieres, Volum también agrega una isla arriba de la pantalla, al estilo del iPhone: la música que suena con portada y controles, un Pomodoro para enfocarte, un recordatorio de agua, un aviso amable para levantarte y estirar las piernas, la agenda del mes, alarmas, los números de tu PC y cuánto usas cada IA. Todo se esconde solo en juegos y videos en pantalla completa.
 
 Lo que hace Volum:
 • Volumen, silencio y una ondita de nivel para cada app que suena
 • Micrófono: ganancia, silencio y cambio del micrófono predeterminado
 • Se abre en medio del juego con Ctrl+Alt+V
 • Isla arriba de la pantalla: música, Pomodoro, agua e indicadores de volumen, Bloq Mayús y Bloq Num
+• Uso de las IA: tiempo en cada IA, en la app o en el navegador, y los tokens de Claude Code (todo se queda en tu PC)
+• Página Sistema: procesador, tarjeta gráfica, memoria, disco e internet, con el número que quieras fijado en la isla
+• Agenda con el mes entero, incluso sin conectar nada; el enlace de Google u Outlook trae tus eventos
+• Alarmas con días de la semana, sonido, Detener y Posponer
 • Pomodoro con tiempos ajustables y sonido al terminar (o sin sonido)
 • Recordatorio de agua con meta diaria y contador
 • Aviso para levantarte después de un rato sentado
@@ -201,6 +221,10 @@ Se abre en medio del juego con Ctrl+Alt+V
 Isla arriba de la pantalla con la música y los controles
 Pomodoro con tiempos ajustables
 Lista de tareas rápidas en la isla
+Uso de las IA: tiempo en cada IA y tokens de Claude Code, solo en tu PC
+Página Sistema: procesador, tarjeta gráfica, memoria, disco e internet
+Agenda con el mes entero en la isla
+Alarmas con días de la semana, Detener y Posponer
 Batería de auriculares, ratones y teclados inalámbricos
 Recordatorio de agua con meta diaria
 Aviso para levantarte y estirar las piernas
@@ -234,11 +258,14 @@ sonido
 Volum is a tray volume mixer (.NET + WebView2). runFullTrust: Core Audio for per-app and mic volume. Keyboard hook only for "Lock keyboard to clean" and volume/media keys. Notifications (optional, user permission) shown locally. Device battery read locally: Bluetooth from Windows; USB receivers via HID reads; Xbox controllers via XInput (no network, no data sent). Optional network: iCal URL, Open-Meteo weather. Test: click the tray icon.
 
 ### Capturas de tela
-1920×1080, PNG, em `Store/screenshots/<pt|en|es>/` (geradas por `.claude/social/store-shots/shots.html`, 0.12.0). Ordem e legenda (campo "Legenda" da Store):
+1920×1080, PNG, em `Store/screenshots/<pt|en|es>/` (geradas por `.claude/social/store-shots/shots.html`, 0.13.0; a do clima saiu para caber no limite de 10). Ordem e legenda (campo "Legenda" da Store):
 1. `01-music` — Sua música no topo da tela, com a capa queimando na troca. / Your music at the top of the screen, with the burning cover. / Tu música en lo alto de la pantalla, con la portada que se quema.
-2. `02-mixer` — O volume de cada app, a um clique. / Every app's volume, one click away. / El volumen de cada app, a un clic.
-3. `03-cover` — A capa ocupando a ilha toda. / Let the cover fill the island. / La portada ocupando toda la isla.
-4. `04-weather` — O tempo lá fora, sem sair daqui. / The weather outside, without leaving. / El tiempo afuera, sin salir de aquí.
-5. `05-focus` — Foco sem sair do que está fazendo. / Focus without leaving what you're doing. / Enfoque sin dejar lo que haces.
-6. `06-water` — Água em dia, com companhia. / Stay hydrated, with a buddy. / Agua al día, con compañía.
-7. `07-settings` — Do seu jeito. / Your way. / A tu manera.
+2. `02-ai` — Quanto você usa cada IA, só no seu PC. / How much you use each AI, only on your PC. / Cuánto usas cada IA, solo en tu PC.
+3. `03-system` — O seu PC num olhar. / Your PC at a glance. / Tu PC de un vistazo.
+4. `04-agenda` — O mês inteiro na ilha. / The whole month on the island. / El mes entero en la isla.
+5. `05-alarm` — Alarmes que não passam batido. / Alarms you won't miss. / Alarmas que no se te pasan.
+6. `06-mixer` — O volume de cada app, a um clique. / Every app's volume, one click away. / El volumen de cada app, a un clic.
+7. `07-cover` — A capa ocupando a ilha toda. / Let the cover fill the island. / La portada ocupando toda la isla.
+8. `08-focus` — Foco sem sair do que está fazendo. / Focus without leaving what you're doing. / Enfoque sin dejar lo que haces.
+9. `09-water` — Água em dia, com companhia. / Stay hydrated, with a buddy. / Agua al día, con compañía.
+10. `10-settings` — Do seu jeito. / Your way. / A tu manera.
