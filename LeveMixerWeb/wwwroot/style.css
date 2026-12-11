@@ -1696,3 +1696,59 @@ body > .rate { position: fixed; border-radius: 0; }
   64%, 70% { transform: translateY(-60px); background: transparent; box-shadow: none; }
   90%, 100% { transform: none; background: transparent; box-shadow: none; }
 }
+
+/* ---------- Novidades 0.13.0 (ilustrações) ---------- */
+/* Uso das IAs: a bolha sai de trás da ilha fechada pela esquerda e volta, devagar */
+.na-ai { display: flex; align-items: center; gap: 8px; }
+.na-ai .na-island { position: relative; z-index: 1; width: 132px; gap: 8px; }
+.na-spark { width: 18px; height: 18px; color: #ff9a62; flex: none; }
+.na-aib { display: grid; gap: 5px; height: 40px; align-content: center; padding: 0 12px; border-radius: 14px; background: #000; color: #fff;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .12), 0 10px 24px rgba(0, 0, 0, .5); transform-origin: right center;
+  animation: na-aib 4.5s ease-in-out infinite; }
+.na-aib b { font-size: 12.5px; font-weight: 700; letter-spacing: -.2px; white-space: nowrap; }
+.na-aib s { display: block; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .25); position: relative; overflow: hidden; }
+.na-aib s::after { content: ""; position: absolute; inset: 0 40% 0 0; border-radius: inherit; background: #ff9a62; }
+/* começa à vista (o slide pode ser redesenhado e a animação recomeça): some para trás da ilha e sai de novo com molinha */
+@keyframes na-aib { 0%, 62% { opacity: 1; transform: none; } 72%, 76% { opacity: 0; transform: translateX(46px) scale(.5); animation-timing-function: cubic-bezier(.3, 1.4, .4, 1); } 90%, 100% { opacity: 1; transform: none; } }
+
+/* Sistema: quatro anéis enchendo; o mais cheio fica laranja (como na ilha) */
+.na-sys { display: flex; gap: 14px; padding-bottom: 14px; }
+.na-sys span { position: relative; display: grid; place-items: center; width: 50px; height: 50px; }
+.na-sys svg { position: absolute; inset: 0; width: 50px; height: 50px; transform: rotate(-90deg); }
+.na-sys-bg { fill: #000; stroke: rgba(255, 255, 255, .14); stroke-width: 2.8; }
+.na-sys-fg { fill: none; stroke: #fff; stroke-width: 2.8; stroke-linecap: round; stroke-dasharray: 94.2; stroke-dashoffset: 94.2;
+  animation: na-dev-fill 1.4s cubic-bezier(.3, .8, .3, 1) forwards; animation-delay: calc(.2s + var(--d)); }
+.na-sys .hot .na-sys-fg { stroke: #f5a524; }
+.na-sys b { position: relative; font-size: 13px; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; }
+.na-sys em { position: absolute; bottom: -17px; font-style: normal; font-size: 10.5px; font-weight: 600; color: rgba(255, 255, 255, .6); }
+.na-sys em svg { position: static; width: 13px; height: 13px; transform: none; }
+
+/* Alarmes: sino tremendo a cada 3 s, hora grande e fina, dias (seg a sex acesos) */
+.na-alarm { display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 12px; row-gap: 8px; padding: 12px 18px; border-radius: 16px; background: #000;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .12), 0 10px 24px rgba(0, 0, 0, .5); color: #fff; }
+.na-bell { width: 26px; height: 26px; fill: none; stroke: #f5a524; stroke-width: 1.8; stroke-linecap: round; animation: na-bell 3s ease-in-out infinite; transform-origin: 50% 20%; }
+.na-alarm b { font-size: 30px; font-weight: 300; letter-spacing: -.5px; line-height: 1; font-variant-numeric: tabular-nums; }
+.na-days { grid-column: 1 / -1; display: flex; gap: 4px; justify-content: center; }
+.na-days i { width: 14px; height: 14px; border-radius: 5px; background: rgba(255, 255, 255, .12); }
+.na-days i.on { background: #fff; }
+@keyframes na-bell { 0%, 70%, 100% { transform: rotate(0); } 74% { transform: rotate(14deg); } 78% { transform: rotate(-12deg); } 82% { transform: rotate(9deg); } 86% { transform: rotate(-6deg); } 90% { transform: rotate(3deg); } }
+
+/* Agenda com o mês: grade de dias (pontinhos), hoje aceso, compromissos com bolinha azul e a escolha passando por eles */
+.na-month { position: relative; display: grid; grid-template-columns: repeat(7, 14px); gap: 6px 9px; padding: 12px 16px; border-radius: 16px; background: #000;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .12), 0 10px 24px rgba(0, 0, 0, .5); }
+.na-month i { position: relative; z-index: 1; width: 14px; height: 8px; display: grid; place-items: center; }
+.na-month i::before { content: ""; width: 4px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .55); }
+.na-month i.out::before { background: rgba(255, 255, 255, .18); }
+.na-month i.today::before { width: 8px; height: 8px; border-radius: 4px; background: #fff; }
+.na-month i.ev::after { content: ""; position: absolute; bottom: -4px; width: 3px; height: 3px; border-radius: 2px; background: #0084ff; }
+.na-pick { position: absolute; left: 16px; top: 12px; width: 14px; height: 8px; border-radius: 5px; box-shadow: 0 0 0 3px rgba(255, 255, 255, .28);
+  animation: na-pick 6s cubic-bezier(.5, 0, .3, 1) .6s infinite; }
+/* posições da grade: coluna × 23 px, linha × 14 px — hoje (16) → 9 → 19 → 23 → 30 → hoje */
+@keyframes na-pick {
+  0%, 14% { transform: translate(46px, 28px); } 20%, 32% { transform: translate(46px, 14px); }
+  38%, 50% { transform: translate(115px, 28px); } 56%, 68% { transform: translate(46px, 42px); } 74%, 86% { transform: translate(46px, 56px); } 94%, 100% { transform: translate(46px, 28px); } }
+
+.lite .na-aib, .lite .na-sys-fg, .lite .na-bell, .lite .na-pick { animation: none !important; }
+.lite .na-sys-fg { stroke-dashoffset: calc(94.2 - 94.2 * var(--p) / 100); }
+:root[data-scheme="light"] .na-ai .na-island, :root[data-scheme="light"] .na-aib, :root[data-scheme="light"] .na-alarm, :root[data-scheme="light"] .na-month { box-shadow: 0 0 0 1px rgba(0, 0, 0, .9), 0 10px 22px rgba(17, 17, 17, .18); }
+:root[data-scheme="light"] .na-sys em { color: rgba(17, 17, 17, .6); }

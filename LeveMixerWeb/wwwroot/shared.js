@@ -569,17 +569,29 @@ window.Volum = (() => {
      Aparecem no popup do mixer (uma vez, depois de atualizar) e na página "Sobre" das configurações.
      Para a próxima versão: troque "version" e os itens (nos 3 idiomas). O ícone é uma chave de NEWS_ICONS. */
   const NEWS = {
-    version: '0.12.0',
-    // 0.11.0 (cara nova, ilha do seu jeito, avisos, mascote na água, mixer e bandeja) e anteriores: ver o histórico do git
+    version: '0.13.0',
+    // 0.12.0 (capa queimando, correções do Franklin) e anteriores: ver o histórico do git
     items: [
-      { icon: 'sparkle', art: 'island',
-        pt: ['Troca de música com faísca', 'Com a ilha aberta, ao trocar de música a capa antiga queima como papel e revela a nova. Quer mais? Nas configurações da ilha, a capa pode ocupar a ilha toda.'],
-        en: ['Song changes with a spark', 'With the island open, changing songs makes the old cover burn away like paper to reveal the new one. Want more? In the island settings, the cover can fill the whole island.'],
-        es: ['Cambio de canción con chispa', 'Con la isla abierta, al cambiar de canción la portada anterior se quema como papel y revela la nueva. ¿Quieres más? En la configuración de la isla, la portada puede ocupar toda la isla.'] },
-      { icon: 'fix', art: 'fix',
-        pt: ['Correções de bugs', '"Só com avisos" não abre mais a ilha ao passar o mouse, a hora escondida dá lugar à música e ao artista, e o texto não estica mais durante as animações. Obrigado pelos relatos!'],
-        en: ['Bug fixes', '"Only with alerts" no longer opens the island on hover, a hidden clock now gives way to the song and artist, and text no longer stretches during animations. Thanks for the reports!'],
-        es: ['Corrección de errores', '"Solo con avisos" ya no abre la isla al pasar el ratón, la hora oculta deja su lugar a la canción y el artista, y el texto ya no se estira durante las animaciones. ¡Gracias por los reportes!'] },
+      { icon: 'sparkle', art: 'ai',
+        pt: ['Uso das IAs', 'Veja quanto tempo você passa em cada IA, no app ou no navegador, e os tokens do Claude Code. Fixe na ilha ou ligue uma bolha ao lado dela. Tudo fica só no seu PC.'],
+        en: ['AI usage', 'See how much time you spend on each AI, in the app or the browser, plus Claude Code tokens. Pin it to the island or turn on a bubble next to it. Everything stays on your PC.'],
+        es: ['Uso de las IA', 'Mira cuánto tiempo pasas en cada IA, en la app o en el navegador, y los tokens de Claude Code. Fíjalo en la isla o activa una burbuja a su lado. Todo se queda en tu PC.'] },
+      { icon: 'gauge', art: 'sys',
+        pt: ['Página Sistema', 'Processador, placa de vídeo, memória, disco e internet numa página da ilha. Clique num número para fixá-lo na ilha fechada. Só mede enquanto você está olhando.'],
+        en: ['System page', 'Processor, graphics card, memory, disk and internet on an island page. Click a number to pin it to the closed island. It only measures while you’re looking.'],
+        es: ['Página Sistema', 'Procesador, tarjeta gráfica, memoria, disco e internet en una página de la isla. Haz clic en un número para fijarlo en la isla cerrada. Solo mide mientras la miras.'] },
+      { icon: 'alarm', art: 'alarm',
+        pt: ['Alarmes', 'Crie quantos quiser, escolha os dias da semana e o som. Na hora marcada, a ilha toca com Parar e Soneca.'],
+        en: ['Alarms', 'Create as many as you want and pick the weekdays and the sound. At the set time, the island rings with Stop and Snooze.'],
+        es: ['Alarmas', 'Crea todas las que quieras y elige los días de la semana y el sonido. A la hora fijada, la isla suena con Detener y Posponer.'] },
+      { icon: 'calendar', art: 'month',
+        pt: ['Agenda com o mês', 'A página da agenda mostra o mês inteiro, mesmo sem conectar uma agenda. Com o link do Google ou do Outlook, os seus compromissos aparecem junto.'],
+        en: ['Agenda with the month', 'The agenda page shows the whole month, even without connecting a calendar. With your Google or Outlook link, your events show up too.'],
+        es: ['Agenda con el mes', 'La página de la agenda muestra el mes entero, incluso sin conectar una agenda. Con el enlace de Google u Outlook, tus eventos también aparecen.'] },
+      { icon: 'bolt', art: 'settings',
+        pt: ['Mais leve e rápido', 'As configurações abrem na hora e a ilha gasta menos processador e memória. E, a cada atualização, um tour rápido mostra o que tem de novo.'],
+        en: ['Lighter and faster', 'Settings open instantly and the island uses less processor and memory. And after each update, a quick tour shows what’s new.'],
+        es: ['Más ligero y rápido', 'La configuración se abre al instante y la isla usa menos procesador y memoria. Y en cada actualización, un recorrido rápido muestra lo nuevo.'] },
       // Toda versão (inclusive de correção) termina com o apoio (link 'support' abre Configurações → Apoiar)
       { icon: 'heart', art: 'support', link: 'support',
         pt: ['Apoiar o Volum', 'O Volum é grátis, sem anúncio e feito por uma pessoa só. Se ele te ajuda no dia a dia, qualquer apoio ajuda a continuar. Sem pressão: usar e indicar já vale muito.', 'Apoiar o Volum'],
@@ -590,6 +602,8 @@ window.Volum = (() => {
 
   // Ícones de traço em caixa de 24 (os mesmos do mixer e das configurações; classe .ico no style.css)
   const NEWS_ICONS = {
+    gauge: '<path d="M4.5 16.5a8 8 0 1 1 15 0"/><path d="M12 14.5l3.5-4"/><circle cx="12" cy="15" r="1.3"/>',
+    alarm: '<circle cx="12" cy="13" r="7.2"/><path d="M12 9.6v3.6l2.3 1.4M5.2 3.8 2.8 6.2M18.8 3.8l2.4 2.4"/>',
     monitor: '<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M9 20h6M12 16.5V20"/><path d="M8.5 7.5h7" stroke-width="2"/>',
     eyeOff: '<path d="M3 3l18 18"/><path d="M10.6 5.2A9.6 9.6 0 0 1 12 5c5 0 8.5 4.6 9.3 6.2a1.7 1.7 0 0 1 0 1.6 15 15 0 0 1-2.6 3.3M6.5 6.6A15 15 0 0 0 2.7 11.2a1.7 1.7 0 0 0 0 1.6C3.5 14.4 7 19 12 19a9 9 0 0 0 4.4-1.1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
     speaker: '<path d="M11 5 6.5 9H4a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h2.5l4.5 4z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>',
@@ -650,6 +664,17 @@ window.Volum = (() => {
   const HELLO = { pt: 'Olá', en: 'Hello', es: 'Hola', de: 'Hallo', fr: 'Bonjour', it: 'Ciao', tr: 'Merhaba', pl: 'Cześć', id: 'Halo',
     vi: 'Xin chào', ru: 'Привет', ar: 'مرحبًا', ja: 'こんにちは', ko: '안녕하세요', 'zh-CN': '你好', 'zh-TW': '您好' };
   const NEWS_ARTS = {
+    // 0.13.0 — Uso das IAs: a ilha fechada com o brilho da IA e a bolha saindo de trás dela pela esquerda (tempo e barrinha de tokens)
+    ai: '<div class="na-ai"><div class="na-aib"><b>1h 42m</b><s></s></div><div class="na-island na-small"><svg class="na-spark" viewBox="0 0 24 24"><path d="M12 3c.6 4.6 3.4 7.4 8 8-4.6.6-7.4 3.4-8 8-.6-4.6-3.4-7.4-8-8 4.6-.6 7.4-3.4 8-8z" fill="currentColor"/></svg><b>14:30</b></div></div>',
+    // 0.13.0 — Sistema: quatro anéis enchendo (o último passa de 65% e fica laranja, como na ilha)
+    sys: '<div class="na-sys">' + [['32', 'CPU'], ['41', 'GPU'], ['62', 'RAM'], ['78', '']].map(([p, k], i) =>
+      '<span style="--p:' + p + ';--d:' + (i * .15).toFixed(2) + 's"' + (+p >= 65 ? ' class="hot"' : '') + '><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" class="na-sys-bg"/><circle cx="18" cy="18" r="15" class="na-sys-fg"/></svg><b>' + p + '</b>' +
+      (k ? '<em>' + k + '</em>' : '<em><svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="12" r="1.4" fill="currentColor"/></svg></em>') + '</span>').join('') + '</div>',
+    // 0.13.0 — Alarmes: sino tremendo, a hora grande e fina e os dias da semana (seg a sex acesos)
+    alarm: '<div class="na-alarm"><svg class="na-bell" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.2"/><path d="M12 9.6v3.6l2.3 1.4M5.2 3.8 2.8 6.2M18.8 3.8l2.4 2.4"/></svg><b>07:30</b>' +
+      '<span class="na-days">' + [0, 1, 1, 1, 1, 1, 0].map((on) => '<i' + (on ? ' class="on"' : '') + '></i>').join('') + '</span></div>',
+    // 0.13.0 — Agenda com o mês: grade do mês (sem números: vale para todos os idiomas), hoje aceso e a escolha andando pelos dias com compromisso
+    month: '<div class="na-month">' + Array.from({ length: 35 }, (_, i) => '<i' + (i === 16 ? ' class="today"' : [9, 19, 23, 30].includes(i) ? ' class="ev"' : i < 2 || i > 32 ? ' class="out"' : '') + '></i>').join('') + '<span class="na-pick"></span></div>',
     hello: (lang) => {
       const order = LANGS.map(([c]) => c);
       const start = Math.max(0, order.indexOf(lang));

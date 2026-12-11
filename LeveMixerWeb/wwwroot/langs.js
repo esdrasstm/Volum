@@ -7198,3 +7198,359 @@ Volum.addLangs({
   'zh-TW': { agendaToggle: '在動態島顯示行事曆', agendaToggleHint: '在動態島的頁面上查看整個月的日期和你的行程', calSync: '選用：匯入 Google、Outlook 或其他行事曆的行程，並提前 10 分鐘提醒',
     tourSetAgenda: '不連接行事曆也能在動態島上看整個月。填入連結後，外部行事曆的行程也會顯示。' },
 });
+
+
+/* Novidades da 0.13.0 (pt/en/es no shared.js): IAs, Sistema, Alarmes, Agenda com o mês, mais leve; termina com o apoio */
+Volum.addNews('0.13.0', {
+  "de": [
+    [
+      "KI-Nutzung",
+      "Sieh, wie viel Zeit du mit jeder KI verbringst, in der App oder im Browser, plus die Tokens von Claude Code. Heft sie an die Insel oder schalte eine Blase daneben ein. Alles bleibt auf deinem PC."
+    ],
+    [
+      "Seite System",
+      "Prozessor, Grafikkarte, Arbeitsspeicher, Datenträger und Internet auf einer Inselseite. Klicke auf eine Zahl, um sie an die geschlossene Insel zu heften. Gemessen wird nur, während du hinschaust."
+    ],
+    [
+      "Wecker",
+      "Erstelle so viele du willst und wähle Wochentage und Ton. Zur eingestellten Zeit klingelt die Insel mit Stopp und Schlummern."
+    ],
+    [
+      "Kalender mit Monat",
+      "Die Kalenderseite zeigt den ganzen Monat, auch ohne verbundenen Kalender. Mit deinem Google- oder Outlook-Link erscheinen auch deine Termine."
+    ],
+    [
+      "Leichter und schneller",
+      "Die Einstellungen öffnen sofort und die Insel braucht weniger Prozessor und Speicher. Und nach jedem Update zeigt eine kurze Tour, was neu ist."
+    ],
+    [
+      "Volum unterstützen",
+      "Volum ist kostenlos, ohne Werbung und wird von einer einzigen Person gemacht. Wenn es dir im Alltag hilft, hilft jede Unterstützung beim Weitermachen. Kein Druck: Nutzen und Weiterempfehlen bedeutet schon viel.",
+      "Volum unterstützen"
+    ]
+  ],
+  "fr": [
+    [
+      "Utilisation des IA",
+      "Voyez combien de temps vous passez sur chaque IA, dans l’app ou le navigateur, et les tokens de Claude Code. Épinglez-la sur l’île ou activez une bulle à côté. Tout reste sur votre PC."
+    ],
+    [
+      "Page Système",
+      "Processeur, carte graphique, mémoire, disque et internet sur une page de l’île. Cliquez sur un chiffre pour l’épingler sur l’île fermée. Ne mesure que quand vous regardez."
+    ],
+    [
+      "Alarmes",
+      "Créez-en autant que vous voulez, choisissez les jours et le son. À l’heure prévue, l’île sonne avec Arrêter et Répéter."
+    ],
+    [
+      "Agenda avec le mois",
+      "La page de l’agenda montre tout le mois, même sans agenda connecté. Avec votre lien Google ou Outlook, vos événements apparaissent aussi."
+    ],
+    [
+      "Plus léger et plus rapide",
+      "Les réglages s’ouvrent tout de suite et l’île consomme moins de processeur et de mémoire. Et à chaque mise à jour, une courte visite montre les nouveautés."
+    ],
+    [
+      "Soutenir Volum",
+      "Volum est gratuit, sans pub et fait par une seule personne. S’il vous aide au quotidien, tout soutien aide à continuer. Sans pression : l’utiliser et en parler compte déjà beaucoup.",
+      "Soutenir Volum"
+    ]
+  ],
+  "it": [
+    [
+      "Uso delle IA",
+      "Scopri quanto tempo passi su ogni IA, nell’app o nel browser, e i token di Claude Code. Fissala sull’isola o attiva una bolla accanto. Tutto resta sul tuo PC."
+    ],
+    [
+      "Pagina Sistema",
+      "Processore, scheda video, memoria, disco e internet in una pagina dell’isola. Clicca un numero per fissarlo sull’isola chiusa. Misura solo mentre la guardi."
+    ],
+    [
+      "Sveglie",
+      "Creane quante vuoi e scegli i giorni e il suono. All’ora fissata, l’isola suona con Ferma e Posticipa."
+    ],
+    [
+      "Agenda con il mese",
+      "La pagina dell’agenda mostra tutto il mese, anche senza collegare un’agenda. Con il link di Google o Outlook compaiono anche i tuoi impegni."
+    ],
+    [
+      "Più leggero e veloce",
+      "Le impostazioni si aprono subito e l’isola usa meno processore e memoria. E a ogni aggiornamento un breve tour mostra le novità."
+    ],
+    [
+      "Sostieni Volum",
+      "Volum è gratis, senza pubblicità e fatto da una persona sola. Se ti aiuta ogni giorno, qualsiasi supporto aiuta ad andare avanti. Nessuna pressione: usarlo e consigliarlo vale già tanto.",
+      "Sostieni Volum"
+    ]
+  ],
+  "tr": [
+    [
+      "Yapay zekâ kullanımı",
+      "Her yapay zekâda, uygulamada ya da tarayıcıda ne kadar zaman geçirdiğini ve Claude Code tokenlarını gör. Adaya sabitle ya da yanına bir balon aç. Her şey bilgisayarında kalır."
+    ],
+    [
+      "Sistem sayfası",
+      "İşlemci, ekran kartı, bellek, disk ve internet adanın bir sayfasında. Bir sayıya tıklayıp kapalı adaya sabitle. Yalnızca bakarken ölçer."
+    ],
+    [
+      "Alarmlar",
+      "İstediğin kadar oluştur, günleri ve sesi seç. Saati gelince ada Durdur ve Ertele ile çalar."
+    ],
+    [
+      "Aylık ajanda",
+      "Ajanda sayfası, takvim bağlamasan da tüm ayı gösterir. Google veya Outlook bağlantınla etkinliklerin de görünür."
+    ],
+    [
+      "Daha hafif ve hızlı",
+      "Ayarlar anında açılır, ada daha az işlemci ve bellek kullanır. Her güncellemede kısa bir tur yenilikleri gösterir."
+    ],
+    [
+      "Volum’u destekle",
+      "Volum ücretsiz, reklamsız ve tek bir kişi tarafından yapılıyor. Günlük işlerinde sana yardımcı oluyorsa, her destek devam etmesine yardım eder. Baskı yok: kullanman ve önermen bile çok değerli.",
+      "Volum’u destekle"
+    ]
+  ],
+  "pl": [
+    [
+      "Użycie AI",
+      "Zobacz, ile czasu spędzasz w każdej AI, w aplikacji lub przeglądarce, oraz tokeny Claude Code. Przypnij do wyspy albo włącz bańkę obok niej. Wszystko zostaje na twoim PC."
+    ],
+    [
+      "Strona System",
+      "Procesor, karta graficzna, pamięć, dysk i internet na stronie wyspy. Kliknij liczbę, by przypiąć ją do zamkniętej wyspy. Mierzy tylko, gdy patrzysz."
+    ],
+    [
+      "Alarmy",
+      "Twórz ile chcesz, wybierz dni tygodnia i dźwięk. O ustawionej porze wyspa dzwoni z Zatrzymaj i Drzemka."
+    ],
+    [
+      "Kalendarz z miesiącem",
+      "Strona kalendarza pokazuje cały miesiąc, nawet bez podłączonego kalendarza. Z linkiem Google lub Outlooka pojawią się też twoje wydarzenia."
+    ],
+    [
+      "Lżej i szybciej",
+      "Ustawienia otwierają się od razu, a wyspa zużywa mniej procesora i pamięci. A po każdej aktualizacji krótki przewodnik pokazuje nowości."
+    ],
+    [
+      "Wesprzyj Volum",
+      "Volum jest darmowy, bez reklam i tworzy go jedna osoba. Jeśli pomaga ci na co dzień, każde wsparcie pomaga go rozwijać. Bez presji: samo używanie i polecanie już wiele znaczy.",
+      "Wesprzyj Volum"
+    ]
+  ],
+  "id": [
+    [
+      "Penggunaan AI",
+      "Lihat berapa lama kamu memakai tiap AI, di aplikasi atau browser, plus token Claude Code. Sematkan di pulau atau nyalakan gelembung di sampingnya. Semuanya tetap di PC-mu."
+    ],
+    [
+      "Halaman Sistem",
+      "Prosesor, kartu grafis, memori, disk, dan internet di satu halaman pulau. Klik angka untuk menyematkannya di pulau tertutup. Hanya mengukur saat kamu melihat."
+    ],
+    [
+      "Alarm",
+      "Buat sebanyak yang kamu mau, pilih hari dan suaranya. Saat waktunya tiba, pulau berbunyi dengan Berhenti dan Tunda."
+    ],
+    [
+      "Agenda bulanan",
+      "Halaman agenda menampilkan sebulan penuh, bahkan tanpa menghubungkan kalender. Dengan tautan Google atau Outlook, acaramu ikut muncul."
+    ],
+    [
+      "Lebih ringan dan cepat",
+      "Pengaturan terbuka seketika dan pulau memakai lebih sedikit prosesor dan memori. Setiap pembaruan, tur singkat menunjukkan yang baru."
+    ],
+    [
+      "Dukung Volum",
+      "Volum gratis, tanpa iklan, dan dibuat oleh satu orang. Kalau Volum membantumu sehari-hari, dukungan apa pun membantunya terus berjalan. Tanpa paksaan: memakai dan merekomendasikannya saja sudah berarti.",
+      "Dukung Volum"
+    ]
+  ],
+  "vi": [
+    [
+      "Mức dùng AI",
+      "Xem bạn dành bao lâu cho mỗi AI, trong ứng dụng hay trình duyệt, cùng token của Claude Code. Ghim lên đảo hoặc bật bong bóng bên cạnh. Mọi thứ chỉ nằm trên máy bạn."
+    ],
+    [
+      "Trang Hệ thống",
+      "CPU, card đồ họa, bộ nhớ, ổ đĩa và mạng trên một trang của đảo. Nhấp vào một con số để ghim lên đảo khi đóng. Chỉ đo khi bạn đang xem."
+    ],
+    [
+      "Báo thức",
+      "Tạo bao nhiêu tùy thích, chọn ngày trong tuần và âm thanh. Đến giờ, đảo đổ chuông với Dừng và Báo lại."
+    ],
+    [
+      "Lịch theo tháng",
+      "Trang lịch hiển thị cả tháng, kể cả khi chưa kết nối lịch. Có liên kết Google hoặc Outlook thì sự kiện của bạn cũng hiện ra."
+    ],
+    [
+      "Nhẹ và nhanh hơn",
+      "Cài đặt mở ngay lập tức và đảo dùng ít CPU, bộ nhớ hơn. Sau mỗi lần cập nhật, một chuyến tham quan ngắn cho thấy điều mới."
+    ],
+    [
+      "Ủng hộ Volum",
+      "Volum miễn phí, không quảng cáo và do một người làm. Nếu nó giúp ích cho bạn mỗi ngày, mọi sự ủng hộ đều giúp Volum tiếp tục. Không áp lực: dùng và giới thiệu cho người khác cũng đã rất quý.",
+      "Ủng hộ Volum"
+    ]
+  ],
+  "ru": [
+    [
+      "Использование ИИ",
+      "Смотрите, сколько времени вы проводите в каждой ИИ, в приложении или браузере, и токены Claude Code. Закрепите на острове или включите пузырь рядом. Всё остаётся на вашем ПК."
+    ],
+    [
+      "Страница «Система»",
+      "Процессор, видеокарта, память, диск и интернет на странице острова. Нажмите на число, чтобы закрепить его на закрытом острове. Измеряет, только пока вы смотрите."
+    ],
+    [
+      "Будильники",
+      "Создавайте сколько угодно, выбирайте дни недели и звук. В нужное время остров звонит с кнопками «Стоп» и «Отложить»."
+    ],
+    [
+      "Календарь на месяц",
+      "Страница календаря показывает весь месяц, даже без подключённого календаря. Со ссылкой Google или Outlook появятся и ваши события."
+    ],
+    [
+      "Легче и быстрее",
+      "Настройки открываются мгновенно, а остров тратит меньше процессора и памяти. А после каждого обновления короткий тур покажет новое."
+    ],
+    [
+      "Поддержать Volum",
+      "Volum бесплатный, без рекламы, и его делает один человек. Если он помогает вам каждый день, любая поддержка помогает продолжать. Без давления: пользоваться и советовать друзьям — уже очень ценно.",
+      "Поддержать Volum"
+    ]
+  ],
+  "ar": [
+    [
+      "استخدام الذكاء الاصطناعي",
+      "اعرف كم من الوقت تقضيه في كل ذكاء اصطناعي، في التطبيق أو المتصفح، ورموز Claude Code. ثبّته على الجزيرة أو فعّل فقاعة بجانبها. كل شيء يبقى على جهازك."
+    ],
+    [
+      "صفحة النظام",
+      "المعالج وبطاقة الرسوميات والذاكرة والقرص والإنترنت في صفحة على الجزيرة. انقر رقمًا لتثبيته على الجزيرة المغلقة. لا يقيس إلا وأنت تنظر."
+    ],
+    [
+      "المنبهات",
+      "أنشئ ما تشاء واختر أيام الأسبوع والصوت. في الموعد ترن الجزيرة مع إيقاف وغفوة."
+    ],
+    [
+      "التقويم الشهري",
+      "صفحة التقويم تعرض الشهر كاملًا حتى دون ربط تقويم. مع رابط Google أو Outlook تظهر مواعيدك أيضًا."
+    ],
+    [
+      "أخف وأسرع",
+      "الإعدادات تفتح فورًا والجزيرة تستهلك معالجًا وذاكرة أقل. وبعد كل تحديث، جولة قصيرة تعرض الجديد."
+    ],
+    [
+      "ادعم Volum",
+      "‏Volum مجاني وبلا إعلانات ويصنعه شخص واحد. إن كان يساعدك في يومك، فأي دعم يساعده على الاستمرار. بلا ضغط: استخدامه والتوصية به يعنيان الكثير.",
+      "ادعم Volum"
+    ]
+  ],
+  "ja": [
+    [
+      "AIの使用状況",
+      "アプリやブラウザで各AIに使った時間と、Claude Codeのトークンを確認できます。アイランドに固定したり、横にバブルを表示したり。データはすべてPCの中だけです。"
+    ],
+    [
+      "システムページ",
+      "CPU、GPU、メモリ、ディスク、ネットワークをアイランドのページに表示。数字をクリックすると閉じたアイランドに固定できます。見ているときだけ計測します。"
+    ],
+    [
+      "アラーム",
+      "いくつでも作れて、曜日と音を選べます。時間になると、アイランドが「停止」と「スヌーズ」付きで鳴ります。"
+    ],
+    [
+      "月表示の予定",
+      "予定ページに1か月全体を表示。カレンダーをつながなくても使えます。GoogleやOutlookのリンクを入れると、予定も表示されます。"
+    ],
+    [
+      "より軽く、より速く",
+      "設定がすぐに開き、アイランドのCPUとメモリの使用量も減りました。アップデートのたびに、短いツアーで新機能を紹介します。"
+    ],
+    [
+      "Volum を応援",
+      "Volum は無料・広告なしで、ひとりで作っています。毎日の役に立っているなら、どんな応援も続ける力になります。無理なく：使って、誰かにすすめてくれるだけでも大きな支えです。",
+      "Volum を応援"
+    ]
+  ],
+  "ko": [
+    [
+      "AI 사용량",
+      "앱이나 브라우저에서 각 AI에 쓴 시간과 Claude Code 토큰을 확인하세요. 아일랜드에 고정하거나 옆에 버블을 켤 수 있어요. 모든 정보는 내 PC에만 있어요."
+    ],
+    [
+      "시스템 페이지",
+      "CPU, 그래픽카드, 메모리, 디스크, 인터넷을 아일랜드 페이지에서 확인하세요. 숫자를 클릭하면 닫힌 아일랜드에 고정돼요. 보고 있을 때만 측정해요."
+    ],
+    [
+      "알람",
+      "원하는 만큼 만들고 요일과 소리를 고르세요. 시간이 되면 아일랜드가 중지·다시 알림과 함께 울려요."
+    ],
+    [
+      "월간 일정",
+      "일정 페이지에서 캘린더를 연결하지 않아도 한 달 전체를 볼 수 있어요. Google이나 Outlook 링크를 넣으면 내 일정도 함께 보여요."
+    ],
+    [
+      "더 가볍고 빠르게",
+      "설정이 바로 열리고 아일랜드가 CPU와 메모리를 덜 써요. 업데이트할 때마다 짧은 투어로 새 기능을 보여줘요."
+    ],
+    [
+      "Volum 후원하기",
+      "Volum은 무료이고 광고가 없으며 한 사람이 만들어요. 매일 도움이 된다면 어떤 후원이든 계속 만드는 힘이 됩니다. 부담 없이: 사용하고 추천해 주는 것만으로도 큰 힘이에요.",
+      "Volum 후원하기"
+    ]
+  ],
+  "zh-CN": [
+    [
+      "AI 使用情况",
+      "查看你在每个 AI 上花的时间（应用或浏览器），以及 Claude Code 的 Token。可以固定到灵动岛，或在旁边打开气泡。数据只保存在你的电脑上。"
+    ],
+    [
+      "系统页面",
+      "在灵动岛的页面上查看 CPU、显卡、内存、磁盘和网络。点击数字即可固定到收起的灵动岛。只在你查看时测量。"
+    ],
+    [
+      "闹钟",
+      "想建几个就建几个，选择星期和铃声。到点时，灵动岛会响起，可停止或稍后提醒。"
+    ],
+    [
+      "月视图日程",
+      "日程页面显示整个月，不连接日历也能用。填入 Google 或 Outlook 链接后，你的安排也会显示。"
+    ],
+    [
+      "更轻更快",
+      "设置秒开，灵动岛占用的处理器和内存更少。每次更新后，还有简短导览介绍新内容。"
+    ],
+    [
+      "支持 Volum",
+      "Volum 免费、无广告，由一个人开发。如果它在日常中帮到了你，任何支持都能让它继续下去。没有压力：使用并推荐给别人就已经很有意义。",
+      "支持 Volum"
+    ]
+  ],
+  "zh-TW": [
+    [
+      "AI 使用情況",
+      "查看你在每個 AI 上花的時間（應用程式或瀏覽器），以及 Claude Code 的 Token。可以固定到動態島，或在旁邊開啟泡泡。資料只存在你的電腦上。"
+    ],
+    [
+      "系統頁面",
+      "在動態島的頁面上查看 CPU、顯示卡、記憶體、磁碟和網路。點擊數字即可固定到收起的動態島。只在你查看時測量。"
+    ],
+    [
+      "鬧鐘",
+      "想建幾個就建幾個，選擇星期和鈴聲。時間到時，動態島會響起，可停止或稍後提醒。"
+    ],
+    [
+      "月檢視行事曆",
+      "行事曆頁面顯示整個月，不連接行事曆也能用。填入 Google 或 Outlook 連結後，你的行程也會顯示。"
+    ],
+    [
+      "更輕更快",
+      "設定秒開，動態島使用的處理器和記憶體更少。每次更新後，還有簡短導覽介紹新內容。"
+    ],
+    [
+      "支持 Volum",
+      "Volum 免費、沒有廣告，由一個人開發。如果它在日常中幫到了你，任何支持都能讓它繼續下去。沒有壓力：使用並推薦給別人就已經很有意義。",
+      "支持 Volum"
+    ]
+  ]
+});

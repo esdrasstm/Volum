@@ -12,7 +12,7 @@
     <AssemblyName>Volum</AssemblyName>
     <Product>Volum</Product>
     <!-- Versão do app: suba a cada release (precisa bater com o -v do "vpk pack") -->
-    <Version>0.12.0</Version>
+    <Version>0.13.0</Version>
     <ApplicationIcon>Volum.ico</ApplicationIcon>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
